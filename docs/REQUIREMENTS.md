@@ -53,7 +53,7 @@ Alcor-Viewer 是面向 Windows、Linux 和 macOS 的轻量开源本地图片与�
 
 ## 2. 技术基线与模块边界
 
-建议首版使用 C++20、Qt 6 Widgets 和 CMake。先用 Qt 自带组件完成关键路径，减少跨平台部署的依赖数量。建议以 Qt 6.8 为最低候选基线，实际采用的补丁版本由三平台构建验证后锁定。
+建议首版使用 C++20、Qt 6 Widgets 和 CMake。先用 Qt 自带组件完成关键路径，减少跨平台部署的依赖数量。建议以 Qt 6.12 为最低候选基线，实际采用的补丁版本由三平台构建验证后锁定。
 
 ```mermaid
 flowchart TB
@@ -168,11 +168,11 @@ Alcor-Viewer/
 
 建议依赖 CMake 3.25+、Ninja、支持 C++20 的编译器及预编译 Qt。Qt 组件包括 Widgets、Multimedia、MultimediaWidgets 和 Concurrent，测试构建增加 Test。项目提交共享 `CMakePresets.json`，使用支持工作流的版本 6 格式。本机 Qt 路径通过 `CMAKE_PREFIX_PATH` 环境变量或未提交的 `CMakeUserPresets.json` 指定。
 
-| 目标平台            | 工具链                         | 首批发行建议      |
-| ------------------- | ------------------------------ | ----------------- |
-| Windows x64         | MSVC，使用已初始化的开发者终端 | ZIP 便携包        |
-| Linux x64           | GCC 或 Clang，固定发行版基线   | AppImage          |
-| macOS Apple Silicon | Apple Clang                    | `.app` 打包为 DMG |
+| 目标平台            | 工具链                        | 首批发行建议      |
+| ------------------- | ----------------------------- | ----------------- |
+| Windows x64         | GCC，使用已初始化的开发者终端 | ZIP 便携包        |
+| Linux x64           | GCC，固定发行版基线           | AppImage          |
+| macOS Apple Silicon | Apple Clang                   | `.app` 打包为 DMG |
 
 在依赖已就绪的干净源码目录内，三平台都应支持下列工作流。`release` 依次执行配置、编译和测试，任何步骤失败均返回非零状态。
 
