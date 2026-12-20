@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.25)
+project(Screenshot VERSION 0.1.0 LANGUAGES CXX)
+if(NOT TARGET Alcor::SDK)
+    find_package(AlcorViewerSDK 1 CONFIG REQUIRED)
+endif()
+alcor_add_plugin(Screenshot screenshot.cpp plugin.json)
+install(TARGETS Screenshot LIBRARY DESTINATION extensions COMPONENT Example EXCLUDE_FROM_ALL)

@@ -4,7 +4,7 @@
 
 Windows 另有 `window_frame` 原生窗口测试。它在隔离桌面上验证窗口与客户区四边对齐、首次激活和点击后的标题栏、八个缩放方向及光标、插件和窗口按钮、双击标题栏、最小化、最大化、还原和全屏。测试不会切换当前桌面。运行环境无法创建隔离桌面时，CTest 会将该组标记为跳过。可用 `ctest --preset release -R window_frame` 单独复测。
 
-执行仓库外插件验证时，在运行 `ctest --preset release -R integration` 前将 `ALCOR_TEST_PLUGIN` 指向使用已安装 SDK 单独编译的示例库。该目录仅放一个示例模块。将 `ALCOR_TEST_SCREENSHOTS` 设为已有文件夹可保存窗口快照。Windows 下测试会加载系统字体目录。Linux 与 macOS 的验证需在目标平台执行。
+执行仓库外插件验证时，可在运行 `ctest --preset release -R integration` 前将 `ALCOR_TEST_PLUGIN` 和 `ALCOR_TEST_SCREENSHOT_PLUGIN` 分别指向使用已安装 SDK 独立编译的图片尺寸标注库和视频截图库。`screenshotPlugin` 使用合成帧验证原始像素、双入口、仅视频可用、读取失败时保留剪贴板和过期请求丢弃。将 `ALCOR_TEST_SCREENSHOTS` 设为已有文件夹可保存窗口快照。Windows 下测试会加载系统字体目录。Linux 与 macOS 的验证需在目标平台执行。
 
 ## 可选视频用例
 
@@ -18,6 +18,8 @@ ctest --preset release --output-on-failure
 ```
 
 `video_tests` 覆盖带音轨 MP4、WebM、无音轨 MP4、静态 WebP、原始大小打开、播放中适应放大、双击、浮动播放条和音量面板显隐、拖动保护、暂停缩放和定位、音量静音、全屏、恢复视图、重播及换图。没有 WebP 解码器时该项显示跳过。恢复不依赖样本的默认配置可执行 `cmake --preset release -DALCOR_TEST_MEDIA=`。
+
+启用示例构建时，`video_tests` 还会在播放中点击左上角相机按钮，暂停、跳转、放大后点击右键菜单中的“截图”，比较离屏剪贴板与当前解码帧的像素，检查提示、播放状态以及切换到图片后的入口显隐。
 
 ## 本地性能复测
 

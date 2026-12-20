@@ -39,16 +39,18 @@ set_target_properties(Alcor-Viewer PROPERTIES
     MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
     MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION})
 
-option(ALCOR_BUILD_EXAMPLE "Build the sample extension (disabled in the viewer by default)" ON)
+option(ALCOR_BUILD_EXAMPLE "Build sample extensions (disabled in the viewer by default)" ON)
 if(ALCOR_BUILD_EXAMPLE)
     add_subdirectory(examples/hello-plugin)
+    add_subdirectory(examples/screenshot)
+    set(example_plugins ImageDimensions Screenshot)
     if(APPLE)
         set(extension_dir "${CMAKE_CURRENT_BINARY_DIR}/Alcor-Viewer.app/Contents/MacOS/extensions")
     else()
         set(extension_dir "${CMAKE_CURRENT_BINARY_DIR}/extensions")
     endif()
-    set_target_properties(ImageDimensions PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${extension_dir}")
-    add_dependencies(Alcor-Viewer ImageDimensions)
+    set_target_properties(${example_plugins} PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${extension_dir}")
+    add_dependencies(Alcor-Viewer ${example_plugins})
 endif()
 if(WIN32)
     set(ALCOR_IMAGEFORMATS_DIR "" CACHE PATH "Directory with compatible optional Qt image format plugins")
@@ -61,7 +63,7 @@ endif()
 install(TARGETS Alcor-Viewer BUNDLE DESTINATION . COMPONENT Runtime
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT Runtime)
 if(ALCOR_BUILD_EXAMPLE AND NOT APPLE)
-    install(TARGETS ImageDimensions LIBRARY DESTINATION ${CMAKE_INSTALL_BINDIR}/extensions COMPONENT Runtime)
+    install(TARGETS ${example_plugins} LIBRARY DESTINATION ${CMAKE_INSTALL_BINDIR}/extensions COMPONENT Runtime)
 endif()
 qt_generate_deploy_app_script(TARGET Alcor-Viewer OUTPUT_SCRIPT deploy_script
     NO_UNSUPPORTED_PLATFORM_ERROR NO_TRANSLATIONS)
@@ -79,5 +81,5 @@ install(FILES LICENSE README.md DESTINATION share/Alcor-Viewer COMPONENT Runtime
 install(DIRECTORY docs/ DESTINATION share/Alcor-Viewer/docs COMPONENT Runtime FILES_MATCHING PATTERN "*.md")
 install(FILES tests/README.md DESTINATION share/Alcor-Viewer/tests COMPONENT Runtime)
 install(FILES docs/PLUGINS.md DESTINATION share/AlcorViewerSDK COMPONENT SDK)
-install(DIRECTORY examples/hello-plugin/ DESTINATION examples/hello-plugin COMPONENT SDK
+install(DIRECTORY examples/hello-plugin examples/screenshot DESTINATION examples COMPONENT SDK
     FILES_MATCHING PATTERN "*.cpp" PATTERN "*.json" PATTERN "CMakeLists.txt")

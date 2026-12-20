@@ -1,10 +1,24 @@
+if(APPLE AND ALCOR_BUILD_EXAMPLE)
+    # Tests share one extensions directory outside the application bundle.
+    add_custom_target(test_extensions
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:integration>/extensions"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:ImageDimensions>" "$<TARGET_FILE:Screenshot>"
+            "$<TARGET_FILE_DIR:integration>/extensions/"
+        DEPENDS ${example_plugins}
+        VERBATIM)
+endif()
+
 function(viewer_test target)
     add_executable(${target} ${target}.cpp)
     target_link_libraries(${target} PRIVATE viewer Qt6::Test)
     set_target_properties(${target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
     if(ALCOR_BUILD_EXAMPLE)
-        add_dependencies(${target} ImageDimensions)
-        target_compile_definitions(${target} PRIVATE EXAMPLE_PLUGIN="$<TARGET_FILE:ImageDimensions>")
+        add_dependencies(${target} ${example_plugins})
+        target_compile_definitions(${target} PRIVATE EXAMPLE_PLUGIN="$<TARGET_FILE:ImageDimensions>"
+            SCREENSHOT_PLUGIN="$<TARGET_FILE:Screenshot>")
+        if(APPLE)
+            add_dependencies(${target} test_extensions)
+        endif()
     endif()
     add_test(NAME ${target} COMMAND ${target} -o -,txt -o ${target}.log,txt)
     set_tests_properties(${target} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
@@ -20,12 +34,6 @@ viewer_test(integration)
 if(WIN32)
     viewer_test(window_frame)
     set_tests_properties(window_frame PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows" SKIP_RETURN_CODE 77)
-endif()
-if(APPLE AND ALCOR_BUILD_EXAMPLE)
-    add_custom_command(TARGET integration POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:integration>/extensions"
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:ImageDimensions>" "$<TARGET_FILE_DIR:integration>/extensions/"
-        VERBATIM)
 endif()
 set(ALCOR_TEST_MEDIA "" CACHE PATH "Optional directory containing the FFmpeg test fixtures")
 if(ALCOR_TEST_MEDIA)

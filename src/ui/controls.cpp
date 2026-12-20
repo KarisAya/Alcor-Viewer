@@ -2,6 +2,7 @@
 
 #include <QIconEngine>
 #include <QMenu>
+#include <QMetaEnum>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -139,6 +140,11 @@ public:
             box(2, 4, 20, 16);
             p->drawPolygon(QPolygonF{{10,8},{16,12},{10,16}});
             break;
+        case Symbol::Camera:
+            lines({{2,8},{3.5,6.5},{7,6.5},{9,3.5},{15,3.5},{17,6.5},{20.5,6.5},
+                   {22,8},{22,19},{20.5,20.5},{3.5,20.5},{2,19},{2,8}});
+            p->drawEllipse(QPointF(12,13), 4.2, 4.2);
+            break;
         case Symbol::Dimensions:
             box(3, 4, 18, 16);
             lines({{7,11},{7,8},{10,8}});
@@ -192,6 +198,12 @@ constexpr int knob = 18;
 QIcon icon(Symbol symbol)
 {
     return QIcon(new LineIcon(symbol));
+}
+
+QIcon icon(const QString &name)
+{
+    const int value = QMetaEnum::fromType<Symbol>().keyToValue(name.toLatin1().constData());
+    return value < 0 ? QIcon{} : icon(static_cast<Symbol>(value));
 }
 
 Slider::Slider(QWidget *parent) : QSlider(Qt::Horizontal, parent)

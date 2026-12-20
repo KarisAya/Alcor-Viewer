@@ -58,6 +58,14 @@ void capture(QWidget &window, const QString &name)
     if (!directory.isEmpty())
         QVERIFY(window.grab().save(directory + '/' + name + ".png"));
 }
+
+QAction *findAction(const QList<QAction *> &actions, const QString &id)
+{
+    for (auto action : actions)
+        if (action->objectName() == id)
+            return action;
+    return nullptr;
+}
 }
 
 class Integration final : public QObject {
@@ -380,13 +388,11 @@ private slots:
         PluginManager manager;
         manager.discover({QFileInfo(plugin).absolutePath(), temp.path()}, false);
         QCOMPARE(manager.problems().size(), 2);
-        QCOMPARE(manager.switches().size(), 1);
-        const auto first = manager.commands("toolbar.topLeft");
-        const auto second = manager.commands("viewer.context");
-        QCOMPARE(first.size(), 1);
-        QCOMPARE(first, second);
-        auto action = first.first();
-        auto toggle = manager.switches().first();
+        auto toggle = findAction(manager.switches(), "org.alcorviewer.example");
+        auto action = findAction(manager.commands("toolbar.topLeft"), "org.alcorviewer.example.toggle");
+        auto context = findAction(manager.commands("viewer.context"), "org.alcorviewer.example.toggle");
+        QVERIFY(toggle && action);
+        QCOMPARE(action, context);
         QVERIFY(!toggle->isChecked() && !action->isVisible());
         toggle->setChecked(true);
         toggle->setChecked(true);
@@ -415,7 +421,7 @@ private slots:
         manager.paint(painter);
         painter.end();
         QVERIFY(before != overlay);
-        second.first()->trigger();
+        context->trigger();
         QVERIFY(!action->isChecked());
         QVERIFY(!manager.press({200, 200}));
         action->trigger();
@@ -449,14 +455,8 @@ private slots:
         auto extensions = window.findChild<QToolButton *>("extensions");
         auto toolbar = window.findChild<QToolBar *>("tools");
         QVERIFY(extensions && toolbar);
-        auto find = [](const QList<QAction *> &actions, const QString &id) -> QAction * {
-            for (auto action : actions)
-                if (action->objectName() == id)
-                    return action;
-            return nullptr;
-        };
-        auto enable = find(extensions->menu()->actions(), "org.alcorviewer.example");
-        auto command = find(toolbar->actions(), "org.alcorviewer.example.toggle");
+        auto enable = findAction(extensions->menu()->actions(), "org.alcorviewer.example");
+        auto command = findAction(toolbar->actions(), "org.alcorviewer.example.toggle");
         QVERIFY(enable && command);
         QVERIFY(!enable->isChecked());
         QVERIFY(!command->isVisible());
@@ -522,6 +522,77 @@ private slots:
         manager.commands("viewer.context").first()->trigger();
         QVERIFY(!toggle->isChecked() && !toggle->isEnabled());
         QVERIFY(!manager.problems().isEmpty());
+    }
+#endif
+
+#ifdef SCREENSHOT_PLUGIN
+    void screenshotPlugin()
+    {
+        if (QGuiApplication::platformName() != "offscreen")
+            QSKIP("Use the offscreen clipboard");
+        const auto plugin = qEnvironmentVariable("ALCOR_TEST_SCREENSHOT_PLUGIN", QStringLiteral(SCREENSHOT_PLUGIN));
+        PluginManager manager;
+        manager.discover({QFileInfo(plugin).absolutePath()}, false);
+        auto enable = findAction(manager.switches(), "org.alcorviewer.screenshot");
+        auto command = findAction(manager.commands("toolbar.topLeft"), "org.alcorviewer.screenshot.copy");
+        QVERIFY(enable && command);
+        QCOMPARE(command, findAction(manager.commands("viewer.context"), command->objectName()));
+        QVERIFY(!command->icon().isNull() && command->isIconVisibleInMenu());
+        QVERIFY(!enable->isChecked() && !command->isVisible());
+        enable->setChecked(true);
+        Alcor::Media media;
+        media.kind = Alcor::Kind::Video;
+        manager.update(Alcor::Event::Changed, media);
+        QVERIFY(!command->isVisible());
+
+        Canvas canvas(manager);
+        const QVideoFrame frame(image({800, 600}));
+        canvas.setVideo(frame, frame.size());
+        canvas.zoom(3);
+        media.ready = true;
+        media.pixelSize = frame.size();
+        manager.update(Alcor::Event::Ready, media);
+        QVERIFY(command->isVisible() && command->isEnabled());
+        PluginManager::ImageReply reply;
+        manager.setImageProvider([&](auto callback) { reply = std::move(callback); });
+        QSignalSpy messages(&manager, &PluginManager::message);
+        auto clipboard = QApplication::clipboard();
+        clipboard->setText("preserved");
+        command->trigger();
+        QVERIFY(reply);
+        reply({}, "no frame");
+        QCOMPARE(clipboard->text(), "preserved");
+        QCOMPARE(messages.size(), 1);
+        QVERIFY(messages.takeFirst().first().toString().contains("no frame"));
+
+        command->trigger();
+        auto previous = reply;
+        enable->setChecked(false);
+        QVERIFY(!command->isVisible() && !command->isEnabled());
+        enable->setChecked(true);
+        command->trigger();
+        previous(canvas.videoFrameImage(), {});
+        ++media.serial;
+        media.kind = Alcor::Kind::Image;
+        manager.update(Alcor::Event::Changed, media);
+        reply(canvas.videoFrameImage(), {});
+        reply = {};
+        command->trigger();
+        QVERIFY(!command->isVisible() && !command->isEnabled() && !reply);
+        QCOMPARE(clipboard->text(), "preserved");
+        QVERIFY(messages.isEmpty());
+
+        ++media.serial;
+        media.kind = Alcor::Kind::Video;
+        manager.update(Alcor::Event::Ready, media);
+        command->trigger();
+        QVERIFY(reply);
+        reply(canvas.videoFrameImage(), {});
+        QCOMPARE(clipboard->image().size(), frame.size());
+        QCOMPARE(clipboard->image(), frame.toImage());
+        QCOMPARE(messages.size(), 1);
+        canvas.setImage(image(), {320, 180});
+        QVERIFY(canvas.videoFrameImage().isNull());
     }
 #endif
 

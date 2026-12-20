@@ -200,13 +200,20 @@ void MainWindow::setupPlugins()
 {
     const auto userDir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/extensions";
     m_plugins.discover({QCoreApplication::applicationDirPath() + "/extensions", userDir});
-    m_plugins.setImageProvider([this](PluginManager::ImageReply reply) { fullImage(std::move(reply)); });
+    m_plugins.setImageProvider([this](PluginManager::ImageReply reply) {
+        if (m_media.isVideo()) {
+            const auto image = m_canvas->videoFrameImage();
+            reply(image, image.isNull() ? tr("无法读取当前视频帧。") : QString{});
+        } else {
+            fullImage(std::move(reply));
+        }
+    });
     connect(&m_plugins, &PluginManager::message, this, &MainWindow::notify);
     const auto commands = m_plugins.commands("toolbar.topLeft");
     ui->tools->addActions(commands);
     for (auto command : commands) {
         if (auto button = qobject_cast<QToolButton *>(ui->tools->widgetForAction(command)))
-            button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+            button->setToolButtonStyle(command->icon().isNull() ? Qt::ToolButtonTextOnly : Qt::ToolButtonIconOnly);
     }
     auto menu = new QMenu(tr("插件"), this);
     Controls::styleMenu(menu);
@@ -638,8 +645,9 @@ void MainWindow::contextMenu(QPoint pos)
     Controls::styleMenu(&menu);
     if (m_media.isImage())
         menu.addActions(m_imageActions);
-    const auto extras = m_plugins.commands("viewer.context");
-    if (std::any_of(extras.begin(), extras.end(), [](auto action) { return action->isVisible(); })) {
+    auto extras = m_plugins.commands("viewer.context");
+    extras.removeIf([](auto action) { return !action->isVisible(); });
+    if (!extras.isEmpty()) {
         if (!menu.isEmpty())
             menu.addSeparator();
         menu.addActions(extras);

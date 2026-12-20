@@ -6,12 +6,15 @@
 class QMenu;
 
 namespace Controls {
+Q_NAMESPACE
 enum class Symbol {
     Copy, Trash, Path, Save, Folder, Extensions, Previous, Next, Fit, Original,
-    ZoomOut, ZoomIn, Fullscreen, Restore, Image, Video, Dimensions, Play, Pause,
+    ZoomOut, ZoomIn, Fullscreen, Restore, Image, Video, Camera, Dimensions, Play, Pause,
     Volume, Muted, Back10, Ahead30, Down, Minimize, Maximize, RestoreWindow, Close
 };
+Q_ENUM_NS(Symbol)
 QIcon icon(Symbol symbol);
+QIcon icon(const QString &name);
 QString viewerStyle();
 void styleMenu(QMenu *menu);
 

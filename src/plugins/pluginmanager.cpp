@@ -1,4 +1,5 @@
 #include "pluginmanager.h"
+#include "ui/controls.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -55,10 +56,10 @@ struct PluginManager::Extension final : Alcor::Host {
         emit owner->message(text);
     }
     void requestImage(quint64 tag) override {
-        if(!owner->m_provider || !owner->m_media.isImage() || !instance) return;
+        if(!owner->m_provider || !owner->m_media.ready || !instance) return;
         owner->m_provider([this, guard = QPointer<PluginManager>(owner), tag, generation = activation,
                            serial = owner->m_media.serial](const QImage& image, const QString& error) {
-            if(guard && instance && generation == activation && serial == owner->m_media.serial && owner->m_media.isImage())
+            if(guard && instance && generation == activation && serial == owner->m_media.serial && owner->m_media.ready)
                 instance->imageReady(tag, image, error);
         });
     }
@@ -119,7 +120,8 @@ void PluginManager::discover(const QStringList& directories, bool remember) {
                    (when != "media.isImage" && when != "media.isVideo" && when != "media.ready"))
                     break;
                 localIds.insert(id);
-                auto action = new QAction(title, &ext.loader);
+                auto action = new QAction(Controls::icon(cmd.value("icon").toString()), title, &ext.loader);
+                action->setIconVisibleInMenu(true);
                 action->setObjectName(id);
                 action->setCheckable(cmd.value("checkable").toBool());
                 ext.commands.append({action, cmd.value("order").toInt(100), locations, when});
@@ -194,7 +196,7 @@ void PluginManager::refresh() {
         for(const auto& cmd : std::as_const(ext->commands)) {
             const bool available = ext->toggle->isChecked() && m_media.ready &&
                                    (cmd.when == "media.ready" || (cmd.when == "media.isImage" && m_media.isImage()) ||
-                                    (cmd.when == "media.isVideo" && m_media.kind == Alcor::Kind::Video));
+                                    (cmd.when == "media.isVideo" && m_media.isVideo()));
             cmd.action->setVisible(available);
             cmd.action->setEnabled(available);
         }

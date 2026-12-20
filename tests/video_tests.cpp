@@ -2,23 +2,33 @@
 #include "canvas/canvas.h"
 #include "media/playback.h"
 #include <QAudioOutput>
+#include <QClipboard>
+#include <QContextMenuEvent>
 #include <QImageReader>
 #include <QLabel>
 #include <QMediaPlayer>
+#include <QMenu>
+#include <QSettings>
 #include <QSlider>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
+#include <QToolBar>
 #include <QToolButton>
 #include <QWindow>
 
 class VideoTests final : public QObject {
     Q_OBJECT
+    QTemporaryDir m_settings;
+
 private slots:
     void initTestCase()
     {
         QStandardPaths::setTestModeEnabled(true);
         QCoreApplication::setOrganizationName("AlcorViewerTests");
         QCoreApplication::setApplicationName("VideoTests");
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settings.path());
     }
 
     void playback_data()
@@ -183,6 +193,107 @@ private slots:
         QTest::keyClick(&window, Qt::Key_1, Qt::ControlModifier);
         QCOMPARE(canvas->view().ratio(), 1.0);
     }
+
+#ifdef SCREENSHOT_PLUGIN
+    void screenshot_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<QSize>("size");
+        QTest::newRow("avc-aac") << QStringLiteral("电影 2.mp4") << QSize(1920, 1080);
+        QTest::newRow("vp9-opus") << QStringLiteral("电影 10.webm") << QSize(1280, 720);
+        QTest::newRow("no-audio") << QStringLiteral("silent.mp4") << QSize(1920, 1080);
+    }
+
+    void screenshot()
+    {
+        if (QGuiApplication::platformName() != "offscreen")
+            QSKIP("Use the offscreen clipboard");
+        QFETCH(QString, name);
+        QFETCH(QSize, size);
+        const auto directory = qEnvironmentVariable("ALCOR_TEST_MEDIA");
+        const auto screens = qEnvironmentVariable("ALCOR_TEST_SCREENSHOTS");
+        QVideoFrame current;
+        MainWindow window;
+        window.resize(780, 500);
+        window.show();
+        auto toolbar = window.findChild<QToolBar *>("tools");
+        auto extensions = window.findChild<QToolButton *>("extensions");
+        auto canvas = window.findChild<Canvas *>();
+        auto playback = window.findChild<Playback *>();
+        auto notice = window.findChild<QLabel *>("notice");
+        QVERIFY(toolbar && extensions && canvas && playback && notice);
+        QAction *enable = nullptr;
+        for (auto action : extensions->menu()->actions())
+            if (action->objectName() == "org.alcorviewer.screenshot")
+                enable = action;
+        QVERIFY(enable && !enable->isChecked());
+        enable->trigger();
+        QAction *command = nullptr;
+        for (auto action : toolbar->actions())
+            if (action->objectName() == "org.alcorviewer.screenshot.copy")
+                command = action;
+        QVERIFY(command && !command->isVisible());
+        auto button = qobject_cast<QToolButton *>(toolbar->widgetForAction(command));
+        QVERIFY(button && !button->icon().isNull());
+        QCOMPARE(button->toolButtonStyle(), Qt::ToolButtonIconOnly);
+        connect(playback, &Playback::frameReady, &window, [&](const QVideoFrame &frame) { current = frame; });
+        window.findChild<QSlider *>("volume")->setValue(0);
+        window.open(directory + '/' + name);
+        QTRY_VERIFY_WITH_TIMEOUT(window.media().isVideo() && window.media().playing && button->isVisible(), 12000);
+        canvas->fit();
+        auto clipboard = QApplication::clipboard();
+        clipboard->setText("before capture");
+        QTest::mouseClick(button, Qt::LeftButton);
+        QVERIFY(window.media().playing);
+        const auto playing = clipboard->image();
+        QCOMPARE(playing.size(), size);
+        QCOMPARE(playing, current.toImage());
+        QVERIFY(notice->isVisible());
+        QCOMPARE(notice->text(), QStringLiteral("截图已复制到剪贴板"));
+
+        playback->toggle();
+        QTRY_VERIFY(!window.media().playing);
+        playback->player()->setPosition(3000);
+        QTRY_VERIFY(qAbs(current.startTime() - 3000000) < 200000);
+        canvas->zoom(4.0);
+        const auto view = canvas->view().rect();
+        const auto expected = current.toImage();
+        QVERIFY(expected != playing);
+        const auto center = canvas->rect().center();
+        playback->pointerMoved(center);
+        QVERIFY(playback->isVisible());
+        notice->hide();
+        QTimer::singleShot(10, &window, [&] {
+            auto menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+            if (!menu)
+                return;
+            const auto actions = menu->actions();
+            if (!screens.isEmpty())
+                menu->grab().save(screens + "/screenshot-menu-" + name + ".png");
+            if (actions == QList<QAction *>{command})
+                QTest::mouseClick(menu, Qt::LeftButton, {}, menu->actionGeometry(command).center());
+            menu->close();
+            QCOMPARE(actions.size(), 1);
+            QCOMPARE(actions.first(), command);
+        });
+        QContextMenuEvent event(QContextMenuEvent::Mouse, center, canvas->mapToGlobal(center));
+        QApplication::sendEvent(canvas, &event);
+        QCOMPARE(clipboard->image(), expected);
+        QVERIFY(notice->isVisible() && !window.media().playing);
+        QCOMPARE(canvas->view().rect(), view);
+        if (!screens.isEmpty())
+            QVERIFY(window.grab().save(screens + "/screenshot-" + name + ".png"));
+
+        window.open(directory + QStringLiteral("/照片 1.jpg"));
+        QTRY_VERIFY(window.media().isImage());
+        QVERIFY(!button->isVisible() && !command->isVisible() && !command->isEnabled());
+        QVERIFY(canvas->videoFrameImage().isNull());
+        command->trigger();
+        QCOMPARE(clipboard->image(), expected);
+        QVERIFY(!notice->isVisible());
+        enable->trigger();
+    }
+#endif
 
     void webp()
     {

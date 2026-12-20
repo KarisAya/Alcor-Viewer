@@ -22,6 +22,7 @@ struct Media {
     QSize viewport;
 
     bool isImage() const { return ready && kind == Kind::Image; }
+    bool isVideo() const { return ready && kind == Kind::Video; }
     QPointF toMedia(QPointF point) const { return mediaToView.inverted().map(point); }
 };
 
@@ -33,8 +34,9 @@ public:
     virtual Media media() const = 0;
     virtual void invalidate(QRectF mediaRect = {}) = 0;
     virtual void notify(const QString &message) = 0;
-    // Replies are dropped if the file or the activation has changed in the meantime.
-    virtual void requestImage(quint64 tag) = 0;
+    // Request the full image or current native video frame, without view transforms or overlays.
+    // imageReady() may run immediately. Changing file or activation discards pending replies.
+    virtual void requestImage(quint64 tag = 0) = 0;
 };
 
 class Plugin {
