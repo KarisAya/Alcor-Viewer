@@ -632,6 +632,16 @@ void MainWindow::fullImage(PluginManager::ImageReply reply) {
 
 void MainWindow::fileCommand(const QString& id, quint64 serial) {
     if(!checkFile(serial)) return;
+    if(id == "file.copyPath") {
+        QApplication::clipboard()->setText(QDir::toNativeSeparators(m_file.path));
+        notify(tr("已复制文件路径"));
+        return;
+    }
+    if(id == "file.reveal") {
+        if(!Files::reveal(m_file.path)) notify(tr("无法打开文件所在目录。"));
+        return;
+    }
+
     const auto source = m_file;
     if(id == "file.copy") {
         const auto copy = [url = QUrl::fromLocalFile(source.path)](const QImage& image = {}) {
@@ -645,41 +655,38 @@ void MainWindow::fileCommand(const QString& id, quint64 serial) {
             notify(tr("已复制视频文件"));
             return;
         }
-        fullImage([this, serial, copy](const QImage& image, const QString& error) {
-            if(!checkFile(serial)) return;
-            if(image.isNull()) {
-                notify(tr("复制失败，剪贴板内容已保留。%1").arg(error));
-                return;
-            }
+        fullImage([this, copy](const QImage& image, const QString& error) {
+            if(image.isNull()) return notify(tr("复制失败，剪贴板内容已保留。%1").arg(error));
             copy(image);
             notify(tr("已复制完整图片"));
         });
-    } else if(id == "file.copyPath") {
-        QApplication::clipboard()->setText(QDir::toNativeSeparators(source.path));
-        notify(tr("已复制文件路径"));
-    } else if(id == "file.reveal") {
-        if(!Files::reveal(source.path)) notify(tr("无法打开文件所在目录。"));
-    } else if(id == "file.saveAs") {
+        return;
+    }
+
+    const auto confirm = [this](const QString& title, const QString& message) {
+        return QMessageBox::question(this, title, message, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) ==
+               QMessageBox::Yes;
+    };
+    if(id == "file.saveAs") {
         const auto path = QFileDialog::getSaveFileName(this, tr("另存为原始文件"), source.path, tr("所有文件 (*)"), nullptr,
                                                        QFileDialog::DontConfirmOverwrite);
         if(path.isEmpty() || !checkFile(serial)) return;
         const auto target = FileStamp::read(path);
-        if(Files::sameFile(source, target)) {
-            notify(tr("请选择不同于原文件的保存位置。"));
-            return;
-        }
-        if(target.valid() &&
-           QMessageBox::question(this, tr("确认覆盖"), tr("替换已有文件“%1”？").arg(QDir::toNativeSeparators(path)),
-                                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
-            return;
+        if(Files::sameFile(source, target)) return notify(tr("请选择不同于原文件的保存位置。"));
+
+        const auto displayPath = QDir::toNativeSeparators(path);
+        if(target.valid() && !confirm(tr("确认覆盖"), tr("替换已有文件“%1”？").arg(displayPath))) return;
         if(!checkFile(serial)) return;
         const auto error = Files::saveCopy(source, target, [this, serial] { return m_media.serial == serial; });
-        notify(error.isEmpty() ? tr("已保存副本。%1").arg(QDir::toNativeSeparators(path)) : error);
-    } else if(id == "file.trash") {
-        if(QMessageBox::question(this, tr("移入回收站"), tr("将“%1”移入回收站？").arg(QFileInfo(source.path).fileName()),
-                                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes ||
-           !checkFile(serial))
-            return;
+        notify(error.isEmpty() ? tr("已保存副本。%1").arg(displayPath) : error);
+        return;
+    }
+
+    if(id == "file.trash") {
+        const auto name = QFileInfo(source.path).fileName();
+        if(!confirm(tr("移入回收站"), tr("将“%1”移入回收站？").arg(name))) return;
+        if(!checkFile(serial)) return;
+
         // Release the open video file before Windows tries to move it to the recycle bin.
         if(auto player = m_playback->player()) {
             m_playback->stop();
