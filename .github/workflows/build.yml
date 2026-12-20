@@ -1,7 +1,10 @@
 name: Alcor Viewer
 on:
   push:
-  pull_request:
+    tags:
+      - 'v*'
+  # push:
+  # pull_request:
   workflow_dispatch:
 permissions:
   contents: read
