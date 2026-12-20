@@ -7,10 +7,14 @@ qt_standard_project_setup()
 
 qt_add_executable(Alcor-Viewer
     WIN32 MACOSX_BUNDLE
-    main.cpp
-    mainwindow.cpp
-    mainwindow.h
-    mainwindow.ui
+    src/app/main.cpp
+    src/ui/mainwindow.cpp
+    src/ui/mainwindow.h
+    src/ui/mainwindow.ui
+)
+
+target_include_directories(Alcor-Viewer
+    PRIVATE src/ui
 )
 
 target_link_libraries(Alcor-Viewer
