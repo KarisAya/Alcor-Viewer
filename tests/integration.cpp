@@ -21,11 +21,12 @@
 #include <QSlider>
 #include <QStackedWidget>
 #include <QStandardPaths>
-#include <QStatusBar>
+#include <QPushButton>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QToolButton>
 #include <QToolBar>
+#include <QWindow>
 
 namespace {
 bool writeFile(const QString &path, const QByteArray &data)
@@ -204,6 +205,89 @@ private slots:
         QCOMPARE(queue.cacheBytes(), 0);
     }
 
+    void mediaChrome()
+    {
+        QTemporaryDir temp;
+        const auto first = temp.filePath("01.png");
+        const auto last = temp.filePath("02.jpg");
+        QVERIFY(image().save(first));
+        QVERIFY(image({3200, 1800}).save(last));
+        MainWindow window;
+        window.resize(1000, 650);
+        window.show();
+        window.open(first);
+        auto back = window.findChild<QToolButton *>("previous");
+        auto next = window.findChild<QToolButton *>("next");
+        auto fit = window.findChild<QToolButton *>("toggleFit");
+        auto fullscreen = window.findChild<QToolButton *>("fullscreen");
+        auto zoom = window.findChild<QSlider *>("zoom");
+        auto canvas = window.findChild<Canvas *>();
+        QVERIFY(back && next && fit && canvas && zoom && fullscreen);
+        // Use window-local coordinates even when a scaled window exceeds the virtual screen.
+        auto moveOverCanvas = [&](QPoint point) {
+            QTest::mouseMove(window.windowHandle(), canvas->mapTo(&window, point));
+        };
+        QTRY_VERIFY(window.media().isImage() && next->isEnabled());
+        QVERIFY(!window.findChild<QPushButton *>("choose")->isVisible());
+        QCOMPARE(window.findChild<QLabel *>("format")->text(), "PNG");
+        QCOMPARE(window.findChild<QLabel *>("details")->text(), QStringLiteral("320 × 180"));
+        QVERIFY(!window.findChild<QLabel *>("fileSize")->text().isEmpty());
+        QCOMPARE(canvas->view().mode(), Viewport::Mode::Original);
+        QCOMPARE(canvas->view().ratio(), 1.0);
+        QCOMPARE(canvas->view().rect().center(), canvas->view().center());
+        QCOMPARE(canvas->grab().toImage().pixelColor(1, 1), QColor(Qt::black));
+        moveOverCanvas(canvas->rect().center());
+        QVERIFY(!back->isVisible() && !next->isVisible());
+        moveOverCanvas({2, canvas->height() / 2});
+        QVERIFY(!back->isVisible() && !next->isVisible());
+        QTest::mouseClick(fit, Qt::LeftButton);
+        QCOMPARE(canvas->view().mode(), Viewport::Mode::Fit);
+        QVERIFY(canvas->view().ratio() > 1.);
+        QCOMPARE(canvas->view().rect().width(), double(canvas->width()));
+        window.resize(950, 440);
+        QTRY_COMPARE(canvas->view().rect().height(), double(canvas->height()));
+        QTest::mouseClick(fit, Qt::LeftButton);
+        QCOMPARE(canvas->view().mode(), Viewport::Mode::Original);
+        QCOMPARE(canvas->view().ratio(), 1.0);
+        QTest::mouseClick(zoom, Qt::LeftButton, {}, {zoom->width() * 3 / 4, zoom->height() / 2});
+        QCOMPARE(canvas->view().mode(), Viewport::Mode::Manual);
+        QVERIFY(canvas->view().ratio() > 1.);
+        QTest::keyClick(&window, Qt::Key_0, Qt::ControlModifier);
+        QCOMPARE(canvas->view().mode(), Viewport::Mode::Fit);
+        moveOverCanvas({canvas->width() - 3, canvas->height() / 2});
+        QTRY_VERIFY(next->isVisible() && !back->isVisible());
+        capture(window, "edge");
+        QTest::mouseClick(next, Qt::LeftButton);
+        QTRY_VERIFY(window.media().isImage() && window.media().filePath == last);
+        QVERIFY(!next->isVisible());
+        QCOMPARE(canvas->view().ratio(), 1.0);
+        QCOMPARE(window.findChild<QLabel *>("format")->text(), "JPG");
+        QTRY_VERIFY(window.findChild<QLabel *>("preview")->text().isEmpty());
+        moveOverCanvas({2, canvas->height() / 2});
+        QTRY_VERIFY(back->isVisible() && !next->isVisible());
+        moveOverCanvas(canvas->rect().center());
+        QTRY_VERIFY(!back->isVisible());
+        QTest::mouseClick(fit, Qt::LeftButton);
+        QVERIFY(canvas->view().ratio() < 1.);
+        QCOMPARE(canvas->view().rect().height(), double(canvas->height()));
+        QTest::mouseClick(fullscreen, Qt::LeftButton);
+        QTRY_VERIFY(window.isFullScreen());
+        QTRY_COMPARE(canvas->size(), window.size());
+        moveOverCanvas({canvas->width() / 2, canvas->height() - 1});
+        QTRY_VERIFY(fullscreen->isVisible());
+        QTest::mouseClick(fullscreen, Qt::LeftButton);
+        QTRY_VERIFY(!window.isFullScreen());
+        QTest::keyClick(&window, Qt::Key_1, Qt::ControlModifier);
+        QCOMPARE(canvas->view().mode(), Viewport::Mode::Original);
+        window.resize(460, 300);
+        QTRY_VERIFY(fit->isVisible() && fullscreen->isVisible());
+        for (auto id : {"details", "fileSize", "format"}) {
+            auto label = window.findChild<QLabel *>(id);
+            QTRY_VERIFY_WITH_TIMEOUT(label->width() >= label->fontMetrics().horizontalAdvance(label->text()), 500);
+        }
+        capture(window, "small");
+    }
+
     void windowNavigationAndClipboard()
     {
         QTemporaryDir temp;
@@ -217,6 +301,10 @@ private slots:
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         capture(window, "empty");
+        QVERIFY(window.findChild<QPushButton *>("choose")->isVisible());
+        auto open = window.findChild<QAction *>("file.open");
+        QVERIFY(open && open->shortcut() == QKeySequence(QKeySequence::Open));
+        QVERIFY(!window.findChild<QToolBar *>("tools")->actions().contains(open));
         auto copy = window.findChild<QAction *>("image.copy");
         auto copyPath = window.findChild<QAction *>("file.copyPath");
         auto next = window.findChild<QAction *>("media.next");
@@ -259,6 +347,9 @@ private slots:
         QVERIFY(!next->isEnabled());
         auto canvas = window.findChild<Canvas *>();
         QVERIFY(canvas);
+        QCOMPARE(canvas->view().mode(), Viewport::Mode::Original);
+        QTest::mouseDClick(canvas, Qt::LeftButton, {}, canvas->rect().center());
+        QCOMPARE(canvas->view().mode(), Viewport::Mode::Fit);
         QTest::mouseDClick(canvas, Qt::LeftButton, {}, canvas->rect().center());
         QCOMPARE(canvas->view().mode(), Viewport::Mode::Original);
         QTest::keyClick(&window, Qt::Key_F11);
@@ -393,6 +484,7 @@ private slots:
             auto menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
             if (!menu)
                 return;
+            capture(*menu, "menu");
             auto actions = menu->actions();
             menu->close();
             QCOMPARE(actions.size(), 7);

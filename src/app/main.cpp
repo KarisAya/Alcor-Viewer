@@ -4,6 +4,7 @@
 #include <QPointer>
 #include <QLibraryInfo>
 #include <QTranslator>
+#include <QStyleHints>
 
 class ViewerApp final : public QApplication {
 public:
@@ -28,6 +29,7 @@ public:
 int main(int argc, char *argv[])
 {
     ViewerApp app(argc, argv);
+    app.styleHints()->setColorScheme(Qt::ColorScheme::Dark);
     QApplication::setOrganizationName("AlcorViewer");
     QApplication::setApplicationName("Alcor-Viewer");
     QApplication::setApplicationVersion("0.1.0");

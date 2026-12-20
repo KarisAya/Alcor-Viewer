@@ -10,6 +10,8 @@ namespace Ui { class MainWindow; }
 class Canvas;
 class Playback;
 class QLabel;
+class QToolButton;
+class ViewBar;
 
 class MainWindow final : public QMainWindow {
     Q_OBJECT
@@ -20,12 +22,17 @@ public:
     const Alcor::Media &media() const { return m_media; }
 
 protected:
+    bool eventFilter(QObject *obj, QEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;
     void dropEvent(QDropEvent *event) override;
     void changeEvent(QEvent *event) override;
 
 private:
     void setupActions();
+    void updateCaption();
+    void positionOverlays();
+    void showNavigation();
+    void updateChrome();
     void setupPlugins();
     void chooseFile();
     void navigate(int step);
@@ -55,12 +62,19 @@ private:
     QSize m_requestedSize;
     Canvas *m_canvas = nullptr;
     Playback *m_playback = nullptr;
-    QLabel *m_count = nullptr;
-    QLabel *m_info = nullptr;
+    QLabel *m_caption = nullptr;
+    QLabel *m_notice = nullptr;
+    QTimer m_noticeTimer;
+    QToolButton *m_back = nullptr;
+    QToolButton *m_forward = nullptr;
+    ViewBar *m_footer = nullptr;
+    QPoint m_pointer{-1, -1};
     QAction *m_previous = nullptr;
     QAction *m_next = nullptr;
     QAction *m_fit = nullptr;
     QAction *m_original = nullptr;
+    QAction *m_zoomIn = nullptr;
+    QAction *m_zoomOut = nullptr;
     QAction *m_fullscreen = nullptr;
     QAction *m_play = nullptr;
     QList<QAction *> m_imageActions;

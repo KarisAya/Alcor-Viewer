@@ -32,7 +32,6 @@ void Canvas::clear()
     m_view.reset({});
     m_image = {};
     m_frame = {};
-    m_playing = false;
     update();
 }
 
@@ -59,15 +58,6 @@ void Canvas::setVideo(const QVideoFrame &frame, QSize size)
         changed();
     } else {
         update();
-    }
-}
-
-void Canvas::setPlaying(bool playing)
-{
-    m_playing = playing;
-    if (playing) {
-        cancelInput();
-        fit();
     }
 }
 
@@ -121,10 +111,10 @@ bool Canvas::event(QEvent *event)
 void Canvas::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
-    p.fillRect(rect(), QColor(27, 29, 33));
+    p.fillRect(rect(), Qt::black);
     if (m_view.media().isEmpty())
         return;
-    p.setRenderHint(QPainter::SmoothPixmapTransform, m_view.ratio() < 3);
+    p.setRenderHint(QPainter::SmoothPixmapTransform, m_view.mode() == Viewport::Mode::Fit || m_view.ratio() < 3);
     const auto target = m_view.rect();
     if (!m_image.isNull()) {
         if (m_image.hasAlphaChannel()) {

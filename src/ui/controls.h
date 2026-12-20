@@ -1,0 +1,30 @@
+#pragma once
+
+#include <QIcon>
+#include <QSlider>
+
+class QMenu;
+
+namespace Controls {
+enum class Symbol {
+    Copy, Trash, Path, Save, Folder, Extensions, Previous, Next, Fit, Original,
+    ZoomOut, ZoomIn, Fullscreen, Restore, Image, Video, Dimensions, Play, Pause,
+    Volume, Muted, Back10, Ahead30, Down
+};
+QIcon icon(Symbol symbol);
+QString viewerStyle();
+void styleMenu(QMenu *menu);
+
+// Clicking anywhere on the track starts a drag at that position.
+class Slider final : public QSlider {
+public:
+    explicit Slider(QWidget *parent);
+protected:
+    void paintEvent(QPaintEvent *) override;
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
+private:
+    void moveTo(qreal x);
+};
+}

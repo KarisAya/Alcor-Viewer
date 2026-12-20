@@ -9,7 +9,12 @@ private slots:
         Viewport view;
         view.resize({800, 600}, 1.5);
         view.reset({2400, 1800});
+        QCOMPARE(view.mode(), Viewport::Mode::Original);
+        QCOMPARE(view.ratio(), 1.0);
+        QCOMPARE(view.rect(), QRectF(-400, -300, 1600, 1200));
+        view.fit();
         QCOMPARE(view.ratio(), 0.5);
+        QCOMPARE(view.rect(), QRectF(0, 0, 800, 600));
         view.original(view.center());
         QCOMPARE(view.scale(), 1.0 / 1.5);
         const QPointF anchor(250, 180);
@@ -26,6 +31,24 @@ private slots:
         view.reset({240, 160});
         QCOMPARE(view.ratio(), 1.0);
         QCOMPARE(view.rect().center(), view.center());
+        view.fit();
+        QCOMPARE(view.ratio(), 6.5);
+        QCOMPARE(view.rect(), QRectF(0, 25, 780, 520));
+        view.resize({960, 360}, 1.25);
+        QCOMPARE(view.rect(), QRectF(210, 0, 540, 360));
+        view.original(view.center());
+        QCOMPARE(view.rect(), QRectF(384, 116, 192, 128));
+    }
+
+    void tinyImage()
+    {
+        Viewport view;
+        view.resize({1000, 700}, 1);
+        view.reset({2, 1});
+        view.fit();
+        QCOMPARE(view.rect(), QRectF(0, 100, 1000, 500));
+        view.zoom(0.9, view.center());
+        QCOMPARE(view.ratio(), 450.0);
     }
 };
 QTEST_MAIN(ViewerTests)

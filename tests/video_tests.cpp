@@ -9,6 +9,7 @@
 #include <QStandardPaths>
 #include <QTest>
 #include <QToolButton>
+#include <QWindow>
 
 class VideoTests final : public QObject {
     Q_OBJECT
@@ -57,17 +58,34 @@ private slots:
         QCOMPARE(volume->isEnabled(), audio);
         QCOMPARE(mute->isEnabled(), audio);
         QCOMPARE(player->hasAudio(), audio);
-        canvas->original();
+        const auto initial = canvas->size();
+        QCOMPARE(canvas->view().mode(), Viewport::Mode::Original);
+        QCOMPARE(canvas->view().ratio(), 1.0);
+        QCOMPARE(canvas->view().rect().center(), canvas->view().center());
+        QTest::mouseMove(window.windowHandle(), {125, 155});
+        QTRY_VERIFY_WITH_TIMEOUT(playback->isVisible(), 400);
+        QCOMPARE(canvas->size(), initial);
+        QVERIFY(canvas->rect().contains(playback->geometry()));
+        QCOMPARE(playback->parentWidget(), canvas);
+        auto toggle = window.findChild<QToolButton *>("toggleFit");
+        QVERIFY(toggle && toggle->isEnabled());
+        QTest::mouseClick(toggle, Qt::LeftButton);
         QCOMPARE(canvas->view().mode(), Viewport::Mode::Fit);
+        const auto ratio = std::min(double(canvas->width()) / window.media().pixelSize.width(),
+                                    double(canvas->height()) / window.media().pixelSize.height()) * canvas->devicePixelRatioF();
+        QCOMPARE(canvas->view().ratio(), ratio);
+        QTest::mouseClick(toggle, Qt::LeftButton);
+        QCOMPARE(canvas->view().mode(), Viewport::Mode::Original);
         QTest::mouseDClick(canvas, Qt::LeftButton, {}, canvas->rect().center());
+        QTest::mouseRelease(canvas, Qt::LeftButton, {}, canvas->rect().center());
         QCOMPARE(canvas->view().mode(), Viewport::Mode::Fit);
-        QTest::keyClick(&window, Qt::Key_F11);
-        QTRY_VERIFY(window.isFullScreen());
-        QCOMPARE(playback->player(), player);
-        QTest::keyClick(&window, Qt::Key_Escape);
-        QTRY_VERIFY(!window.isFullScreen());
         QTest::keyClick(&window, Qt::Key_Space);
         QTRY_VERIFY(!window.media().playing);
+        QCOMPARE(canvas->view().mode(), Viewport::Mode::Fit);
+        QTest::mouseMove(window.windowHandle(), {100, 105});
+        QTRY_VERIFY_WITH_TIMEOUT(playback->isVisible(), 400);
+        QTest::mouseMove(window.windowHandle(), mute->mapTo(&window, mute->rect().center()));
+        QTRY_COMPARE_WITH_TIMEOUT(volume->isVisible(), audio, 400);
         if (audio) {
             volume->setValue(36);
             mute->click();
@@ -77,8 +95,25 @@ private slots:
             QCOMPARE(volume->value(), 36);
             QVERIFY(!player->audioOutput()->isMuted());
         }
+        const auto screens = qEnvironmentVariable("ALCOR_TEST_SCREENSHOTS");
+        if (!screens.isEmpty())
+            QVERIFY(window.grab().save(screens + "/floating-" + name + ".png"));
+        QTest::mouseMove(window.windowHandle(), {300, 14});
+        QTRY_VERIFY_WITH_TIMEOUT(!playback->isVisible() && !volume->isVisible(), 400);
+        QCOMPARE(canvas->size(), initial);
+        QTest::mouseMove(window.windowHandle(), {165, 145});
+        QTRY_VERIFY_WITH_TIMEOUT(playback->isVisible(), 400);
+        QTest::keyClick(&window, Qt::Key_F11);
+        QTRY_VERIFY(window.isFullScreen());
+        QTRY_COMPARE_WITH_TIMEOUT(canvas->size(), window.size(), 1500);
+        QCOMPARE(playback->player(), player);
+        QTest::keyClick(&window, Qt::Key_Escape);
+        QTRY_VERIFY(!window.isFullScreen());
+        QTRY_COMPARE_WITH_TIMEOUT(canvas->size(), initial, 1500);
+        QCOMPARE(canvas->view().mode(), Viewport::Mode::Fit);
+        QTest::mouseMove(window.windowHandle(), {188, 152});
         canvas->original();
-        canvas->zoom(1.8);
+        canvas->zoom(2.2);
         const auto afterZoom = canvas->view().rect();
         const auto center = canvas->rect().center();
         QTest::mousePress(canvas, Qt::LeftButton, {}, center);
@@ -87,18 +122,23 @@ private slots:
         QVERIFY(canvas->view().rect() != afterZoom);
         const auto moved = canvas->view().rect();
         QTest::mousePress(seek, Qt::LeftButton, {}, seek->rect().center());
+        QEvent leave(QEvent::Leave);
+        QApplication::sendEvent(canvas, &leave);
+        QVERIFY(playback->isVisible());
         QTest::mouseRelease(seek, Qt::LeftButton, {}, seek->rect().center());
+        QVERIFY(!playback->isVisible());
+        QTest::mouseMove(window.windowHandle(), {160, 181});
         QTRY_VERIFY(qAbs(player->position() - player->duration() / 2) < 220);
         QCOMPARE(canvas->view().rect(), moved);
         QVERIFY(!playback->playing());
-        const auto screens = qEnvironmentVariable("ALCOR_TEST_SCREENSHOTS");
         if (!screens.isEmpty())
             QVERIFY(window.grab().save(screens + "/video-" + name + ".png"));
         if (audio)
             mute->click();
         playback->toggle();
         QTRY_VERIFY(window.media().playing);
-        QCOMPARE(canvas->view().mode(), Viewport::Mode::Fit);
+        QCOMPARE(canvas->view().mode(), Viewport::Mode::Manual);
+        QCOMPARE(canvas->view().rect(), moved);
         const auto quarter = QPoint(seek->width() / 4, seek->height() / 2);
         QTest::mousePress(seek, Qt::LeftButton, {}, quarter);
         QTest::mouseRelease(seek, Qt::LeftButton, {}, quarter);
@@ -122,6 +162,26 @@ private slots:
         }
         window.open(directory + QStringLiteral("/照片 1.jpg"));
         QTRY_VERIFY(window.media().isImage());
+    }
+
+    void fitSmallVideo()
+    {
+        const auto path = qEnvironmentVariable("ALCOR_TEST_MEDIA") + "/silent.mp4";
+        MainWindow window;
+        window.resize(2304, 1440);
+        window.show();
+        window.open(path);
+        auto canvas = window.findChild<Canvas *>();
+        QTRY_VERIFY_WITH_TIMEOUT(window.media().ready && window.media().playing, 12000);
+        QCOMPARE(canvas->view().ratio(), 1.0);
+        QTest::keyClick(&window, Qt::Key_0, Qt::ControlModifier);
+        QVERIFY(canvas->view().ratio() > 1.0);
+        QCOMPARE(canvas->view().rect().width(), double(canvas->width()));
+        auto playback = window.findChild<Playback *>();
+        QTRY_VERIFY(playback->player()->position() > 150);
+        QCOMPARE(canvas->view().mode(), Viewport::Mode::Fit);
+        QTest::keyClick(&window, Qt::Key_1, Qt::ControlModifier);
+        QCOMPARE(canvas->view().ratio(), 1.0);
     }
 
     void webp()

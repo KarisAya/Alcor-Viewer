@@ -1,6 +1,6 @@
 # 验证方法
 
-安装 Qt Test 后运行 `cmake --workflow --preset release`。测试用临时目录创建图片，不需要网络、媒体库或 OCR 模型。`viewer_tests` 覆盖视图变换，`integration` 验证目录自然排序和过期结果、删除后选项、另存保护、EXIF、原图预算、缓存、拖入文件、剪贴板、错误恢复、全屏、插件双入口、拖动、停用和损坏插件。使用 Qt offscreen 平台，剪贴板断言仅在离屏环境执行。日志位于 `build/release/tests/*.log`。
+安装 Qt Test 后运行 `cmake --workflow --preset release`。测试用临时目录创建图片，不需要网络、媒体库或 OCR 模型。`viewer_tests` 覆盖原始大小居中、双向适应、极小图片和高 DPI 视图变换。`integration` 验证目录自然排序和过期结果、删除后选项、另存保护、EXIF、原图预算、缓存、拖入文件、剪贴板、错误恢复、边缘箭头、底栏信息、缩放切换、最小窗口、全屏和插件双入口、拖动、停用和损坏插件。使用 Qt offscreen 平台，剪贴板断言仅在离屏环境执行。日志位于 `build/release/tests/*.log`。
 
 执行仓库外插件验证时，在运行 `ctest --preset release -R integration` 前将 `ALCOR_TEST_PLUGIN` 指向使用已安装 SDK 单独编译的示例库。该目录仅放一个示例模块。将 `ALCOR_TEST_SCREENSHOTS` 设为已有文件夹可保存窗口快照。Windows 下测试会加载系统字体目录。Linux 与 macOS 的验证需在目标平台执行。
 
@@ -15,7 +15,7 @@ cmake --build --preset release
 ctest --preset release --output-on-failure
 ```
 
-`video_tests` 覆盖带音轨 MP4、WebM、无音轨 MP4、静态 WebP、暂停缩放和定位、音量静音、全屏、重播及换图。没有 WebP 解码器时该项显示跳过。恢复不依赖样本的默认配置可执行 `cmake --preset release -DALCOR_TEST_MEDIA=`。
+`video_tests` 覆盖带音轨 MP4、WebM、无音轨 MP4、静态 WebP、原始大小打开、播放中适应放大、双击、浮动播放条和音量面板显隐、拖动保护、暂停缩放和定位、音量静音、全屏、恢复视图、重播及换图。没有 WebP 解码器时该项显示跳过。恢复不依赖样本的默认配置可执行 `cmake --preset release -DALCOR_TEST_MEDIA=`。
 
 ## 本地性能复测
 

@@ -18,6 +18,8 @@ add_library(viewer STATIC
     src/canvas/canvas.cpp src/canvas/canvas.h
     src/platform/files.cpp src/platform/files.h
     src/plugins/pluginmanager.cpp src/plugins/pluginmanager.h
+    src/ui/viewbar.cpp src/ui/viewbar.h
+    src/ui/controls.cpp src/ui/controls.h
     src/ui/mainwindow.cpp src/ui/mainwindow.h src/ui/mainwindow.ui
 )
 target_include_directories(viewer PUBLIC src)

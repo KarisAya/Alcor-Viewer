@@ -24,10 +24,11 @@ public:
     bool canPan() const { return rect().width() > m_size.width() || rect().height() > m_size.height(); }
 
 private:
+    qreal fitRatio() const;
     void limit();
     QSize m_size{1, 1};
     QSize m_media;
-    Mode m_mode = Mode::Fit;
+    Mode m_mode = Mode::Original;
     qreal m_dpr = 1;
     qreal m_ratio = 1;
     QPointF m_offset;

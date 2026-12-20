@@ -14,7 +14,6 @@ public:
     void clear();
     void setImage(const QImage &pixels, QSize original);
     void setVideo(const QVideoFrame &frame, QSize size);
-    void setPlaying(bool playing);
     void fit();
     void original();
     void zoom(qreal factor);
@@ -38,12 +37,11 @@ protected:
 private:
     void changed();
     void hover(QPointF pos);
-    bool interactive() const { return !m_playing && !m_view.media().isEmpty(); }
+    bool interactive() const { return !m_view.media().isEmpty(); }
     PluginManager &m_plugins;
     Viewport m_view;
     QImage m_image;
     QVideoFrame m_frame;
     QPointF m_previous;
     Qt::MouseButton m_panButton = Qt::NoButton;
-    bool m_playing = false;
 };
