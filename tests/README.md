@@ -1,6 +1,8 @@
 # 验证方法
 
-安装 Qt Test 后运行 `cmake --workflow --preset release`。测试用临时目录创建图片，不需要网络、媒体库或 OCR 模型。`viewer_tests` 覆盖原始大小居中、双向适应、极小图片和高 DPI 视图变换。`integration` 验证目录自然排序和过期结果、删除后选项、另存保护、EXIF、原图预算、缓存、拖入文件、剪贴板、错误恢复、边缘箭头、底栏信息、缩放切换、最小窗口、全屏和插件双入口、拖动、停用和损坏插件。使用 Qt offscreen 平台，剪贴板断言仅在离屏环境执行。日志位于 `build/release/tests/*.log`。
+安装 Qt Test 后运行 `cmake --workflow --preset release`。测试用临时目录创建图片，不需要网络、媒体库或 OCR 模型。`viewer_tests` 覆盖原始大小居中、双向适应、极小图片和高 DPI 视图变换。`integration` 验证目录自然排序和过期结果、删除后选项、另存保护、EXIF、原图预算、缓存、拖入文件、剪贴板、错误恢复、边缘箭头、底栏信息、缩放切换、最小窗口、全屏和插件双入口、拖动、停用和损坏插件。这两组测试使用 Qt offscreen 平台，剪贴板断言仅在离屏环境执行。日志位于 `build/release/tests/*.log`。
+
+Windows 另有 `window_frame` 原生窗口测试。它在隔离桌面上验证窗口与客户区四边对齐、首次激活和点击后的标题栏、八个缩放方向及光标、插件和窗口按钮、双击标题栏、最小化、最大化、还原和全屏。测试不会切换当前桌面。运行环境无法创建隔离桌面时，CTest 会将该组标记为跳过。可用 `ctest --preset release -R window_frame` 单独复测。
 
 执行仓库外插件验证时，在运行 `ctest --preset release -R integration` 前将 `ALCOR_TEST_PLUGIN` 指向使用已安装 SDK 单独编译的示例库。该目录仅放一个示例模块。将 `ALCOR_TEST_SCREENSHOTS` 设为已有文件夹可保存窗口快照。Windows 下测试会加载系统字体目录。Linux 与 macOS 的验证需在目标平台执行。
 

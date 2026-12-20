@@ -22,12 +22,18 @@ public:
     const Alcor::Media &media() const { return m_media; }
 
 protected:
+#ifdef Q_OS_WIN
+    bool nativeEvent(const QByteArray &eventType, void *message, qintptr *result) override;
+#endif
     bool eventFilter(QObject *obj, QEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;
     void dropEvent(QDropEvent *event) override;
     void changeEvent(QEvent *event) override;
 
 private:
+#ifdef Q_OS_WIN
+    void setupWindowButtons();
+#endif
     void setupActions();
     void updateCaption();
     void positionOverlays();
@@ -67,6 +73,7 @@ private:
     QTimer m_noticeTimer;
     QToolButton *m_back = nullptr;
     QToolButton *m_forward = nullptr;
+    QToolButton *m_maximize = nullptr;
     ViewBar *m_footer = nullptr;
     QPoint m_pointer{-1, -1};
     QAction *m_previous = nullptr;

@@ -17,6 +17,10 @@ function(viewer_test target)
 endfunction()
 viewer_test(viewer_tests)
 viewer_test(integration)
+if(WIN32)
+    viewer_test(window_frame)
+    set_tests_properties(window_frame PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows" SKIP_RETURN_CODE 77)
+endif()
 if(APPLE AND ALCOR_BUILD_EXAMPLE)
     add_custom_command(TARGET integration POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:integration>/extensions"

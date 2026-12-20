@@ -87,6 +87,16 @@ public:
         case Symbol::Previous: lines({{15,5},{8,12},{15,19}}); break;
         case Symbol::Next: lines({{9,5},{16,12},{9,19}}); break;
         case Symbol::Down: lines({{5,9},{12,16},{19,9}}); break;
+        case Symbol::Minimize: lines({{4,12},{20,12}}); break;
+        case Symbol::Maximize: box(4,4,16,16,1); break;
+        case Symbol::RestoreWindow:
+            box(4,8,12,12,1);
+            lines({{8,8},{8,4},{20,4},{20,16},{16,16}});
+            break;
+        case Symbol::Close:
+            lines({{4,4},{20,20}});
+            lines({{20,4},{4,20}});
+            break;
         case Symbol::Fit:
             box(2, 4, 20, 16);
             lines({{6,10},{6,8},{9,8}});
@@ -272,6 +282,9 @@ QString viewerStyle()
         QToolButton:pressed, #zoomPercent:pressed, #extensions:pressed { background: #505050; }
         QToolButton:disabled { color: #808080; }
         QToolButton:focus { border-color: #b4dfff; }
+        #windowButtons QToolButton { border-radius: 0; }
+        #windowClose:hover { background: #c42b1c; }
+        #windowClose:pressed { background: #a62317; }
         #tools QToolButton { min-width: 34px; min-height: 32px; padding: 0 3px; }
         #previous, #next { background: rgba(31,31,31,200); border: 1px solid rgba(255,255,255,35);
                            border-radius: 9px; }
