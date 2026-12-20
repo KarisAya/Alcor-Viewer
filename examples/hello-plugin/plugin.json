@@ -1,0 +1,16 @@
+{
+  "id": "org.alcorviewer.example",
+  "name": "图片尺寸标注",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "commands": [
+    {
+      "id": "org.alcorviewer.example.toggle",
+      "title": "尺寸标注",
+      "checkable": true,
+      "when": "media.isImage",
+      "locations": ["toolbar.topLeft", "viewer.context"],
+      "order": 100
+    }
+  ]
+}

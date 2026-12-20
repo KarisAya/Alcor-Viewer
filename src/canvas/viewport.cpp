@@ -1,0 +1,63 @@
+#include "viewport.h"
+#include <algorithm>
+
+void Viewport::resize(QSize viewport, qreal dpr)
+{
+    const auto focus = toMedia(center());
+    m_size = viewport.expandedTo({1, 1});
+    m_dpr = dpr;
+    if (m_mode == Mode::Fit) {
+        fit();
+    } else {
+        m_offset = center() - focus * scale();
+        limit();
+    }
+}
+
+void Viewport::reset(QSize media)
+{
+    m_media = media;
+    fit();
+}
+
+void Viewport::fit()
+{
+    m_mode = Mode::Fit;
+    m_ratio = m_media.isEmpty() ? 1 : std::min({1.0, m_size.width() * m_dpr / m_media.width(),
+                                               m_size.height() * m_dpr / m_media.height()});
+    limit();
+}
+
+void Viewport::original(QPointF anchor)
+{
+    const auto mediaPoint = toMedia(anchor);
+    m_mode = Mode::Original;
+    m_ratio = 1;
+    m_offset = anchor - mediaPoint * scale();
+    limit();
+}
+
+void Viewport::zoom(qreal factor, QPointF anchor)
+{
+    const auto mediaPoint = toMedia(anchor);
+    m_mode = Mode::Manual;
+    const auto minRatio = std::min(0.01, 16.0 / std::max(1, std::max(m_media.width(), m_media.height())));
+    m_ratio = std::clamp(m_ratio * factor, minRatio, 64.0);
+    m_offset = anchor - mediaPoint * scale();
+    limit();
+}
+
+void Viewport::pan(QPointF delta)
+{
+    m_offset += delta;
+    limit();
+}
+
+void Viewport::limit()
+{
+    auto bound = [](qreal pos, qreal available, qreal content) {
+        return content <= available ? (available - content) / 2 : std::clamp(pos, available - content, 0.0);
+    };
+    m_offset.setX(bound(m_offset.x(), m_size.width(), m_media.width() * scale()));
+    m_offset.setY(bound(m_offset.y(), m_size.height(), m_media.height() * scale()));
+}

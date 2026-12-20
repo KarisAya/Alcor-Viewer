@@ -1,0 +1,32 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "release",
+      "displayName": "Alcor-Viewer Release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true,
+        "BUILD_TESTING": true,
+        "ALCOR_BUILD_EXAMPLE": true
+      }
+    }
+  ],
+  "buildPresets": [{ "name": "release", "configurePreset": "release" }],
+  "testPresets": [{
+    "name": "release", "configurePreset": "release",
+    "output": { "outputOnFailure": true },
+    "execution": { "noTestsAction": "error" }
+  }],
+  "workflowPresets": [{
+    "name": "release",
+    "steps": [
+      { "type": "configure", "name": "release" },
+      { "type": "build", "name": "release" },
+      { "type": "test", "name": "release" }
+    ]
+  }]
+}

@@ -1,0 +1,86 @@
+name: Alcor Viewer
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            arch: win64_mingw
+            tools: tools_mingw,qt.tools.win64_mingw1510
+          - os: ubuntu-24.04
+            arch: linux_gcc_64
+          - os: macos-15
+            arch: clang_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.1'
+          arch: ${{ matrix.arch }}
+          modules: qtmultimedia qtimageformats
+          tools: ${{ matrix.tools }}
+          aqtversion: '>=3.3.0'
+          cache: true
+      - name: Configure toolchain
+        shell: pwsh
+        run: |
+          python -m pip install ninja
+          if ($IsWindows) {
+            $compiler = Get-ChildItem "$env:QT_ROOT_DIR/../../Tools" -Recurse -Filter g++.exe | Where-Object FullName -Match 'mingw1510_64' | Select-Object -First 1
+            if (!$compiler) { throw 'Missing Qt MinGW compiler' }
+            $compiler.DirectoryName | Out-File $env:GITHUB_PATH -Append
+            "CXX=$($compiler.FullName)" | Out-File $env:GITHUB_ENV -Append
+          }
+      - name: Configure, build and test
+        run: cmake --workflow --preset release
+      - name: Install SDK and build the plugin independently
+        shell: pwsh
+        run: |
+          cmake --install build/release --prefix build/sdk --component SDK
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $sample = Join-Path $env:RUNNER_TEMP 'independent-plugin'
+          Copy-Item -LiteralPath build/sdk/examples/hello-plugin -Destination $sample -Recurse
+          $config = Get-ChildItem build/sdk -Recurse -Filter AlcorViewerSDKConfig.cmake | Select-Object -First 1
+          cmake -S $sample -B "$sample/build" -G Ninja -DCMAKE_BUILD_TYPE=Release "-DAlcorViewerSDK_DIR=$($config.DirectoryName)"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build "$sample/build"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --install "$sample/build" --prefix "$sample/output" --component Example
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:ALCOR_TEST_PLUGIN = (Get-ChildItem "$sample/output/extensions" -File | Select-Object -First 1).FullName
+          ctest --preset release -R integration --output-on-failure
+      - name: Stage runtime
+        if: runner.os != 'Windows'
+        run: cmake --install build/release --prefix build/portable --component Runtime
+      - name: Bundle Linux runtime
+        if: runner.os == 'Linux'
+        run: tar -czf build/Alcor-Viewer-linux.tar.gz -C build/portable .
+      - name: Bundle macOS app
+        if: runner.os == 'macOS'
+        run: hdiutil create -fs HFS+ -srcfolder build/portable -volname Alcor-Viewer build/Alcor-Viewer.dmg
+      - name: Bundle Windows runtime
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./packaging/windows.ps1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Alcor-Viewer-${{ matrix.os }}
+          path: |
+            build/dist/*.zip
+            build/dist/*.sha256
+            build/Alcor-Viewer*.tar.gz
+            build/Alcor-Viewer*.dmg
+            build/sdk
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: Logs-${{ matrix.os }}
+          path: build/release/tests/*.log

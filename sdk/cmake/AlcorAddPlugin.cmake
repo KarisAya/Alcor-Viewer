@@ -1,0 +1,8 @@
+function(alcor_add_plugin target)
+    add_library(${target} MODULE ${ARGN})
+    set_target_properties(${target} PROPERTIES AUTOMOC ON PREFIX "")
+    target_link_libraries(${target} PRIVATE Alcor::SDK)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /utf-8)
+    endif()
+endfunction()
