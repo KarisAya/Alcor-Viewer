@@ -593,8 +593,7 @@ void MainWindow::contextMenu(QPoint pos) {
     if(!m_media.ready) return;
     QMenu menu(this);
     Controls::styleMenu(&menu);
-    menu.addActions({m_fit, m_original, m_fullscreen});
-
+    menu.addActions(m_imageActions);
     auto extras = m_plugins.commands("viewer.context");
     extras.removeIf([](auto action) { return !action->isVisible(); });
     if(!extras.isEmpty()) {
