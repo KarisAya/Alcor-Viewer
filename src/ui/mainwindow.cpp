@@ -644,22 +644,21 @@ void MainWindow::fileCommand(const QString& id, quint64 serial) {
 
     const auto source = m_file;
     if(id == "file.copy") {
-        const auto copy = [url = QUrl::fromLocalFile(source.path)](const QImage& image = {}) {
-            auto data = new QMimeData;
-            data->setUrls({url});
-            if(!image.isNull()) data->setImageData(image);
-            QApplication::clipboard()->setMimeData(data);
-        };
         if(m_media.isVideo()) {
-            copy();
+            auto data = new QMimeData;
+            data->setUrls({QUrl::fromLocalFile(source.path)});
+            QApplication::clipboard()->setMimeData(data);
             notify(tr("已复制视频文件"));
-            return;
+        } else {
+            fullImage([this, url = QUrl::fromLocalFile(source.path)](const QImage& image, const QString& error) {
+                if(image.isNull()) return notify(tr("复制失败，剪贴板内容已保留。%1").arg(error));
+                auto data = new QMimeData;
+                data->setUrls({url});
+                data->setImageData(image);
+                QApplication::clipboard()->setMimeData(data);
+                notify(tr("已复制完整图片"));
+            });
         }
-        fullImage([this, copy](const QImage& image, const QString& error) {
-            if(image.isNull()) return notify(tr("复制失败，剪贴板内容已保留。%1").arg(error));
-            copy(image);
-            notify(tr("已复制完整图片"));
-        });
         return;
     }
 
