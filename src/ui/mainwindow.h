@@ -54,8 +54,8 @@ private:
     void notify(const QString &text);
     void toggleFullscreen();
     void contextMenu(QPoint pos);
-    bool checkImage(quint64 serial);
-    void imageCommand(const QString &id, quint64 serial);
+    bool checkFile(quint64 serial);
+    void fileCommand(const QString &id, quint64 serial);
     void fullImage(PluginManager::ImageReply reply);
     std::unique_ptr<Ui::MainWindow> ui;
     DirectoryIndex m_directory;
@@ -84,7 +84,7 @@ private:
     QAction *m_zoomOut = nullptr;
     QAction *m_fullscreen = nullptr;
     QAction *m_play = nullptr;
-    QList<QAction *> m_imageActions;
+    QList<QAction *> m_fileActions;
     quint64 m_menuSerial = 0;
     bool m_wasMaximized = false;
 };

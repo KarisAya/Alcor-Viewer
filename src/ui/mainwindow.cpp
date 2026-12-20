@@ -8,6 +8,7 @@
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QHoverEvent>
+#include <QMediaPlayer>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
@@ -177,11 +178,11 @@ void MainWindow::setupActions() {
     });
     m_play = add("video.toggle", tr("播放或暂停"), Qt::Key_Space, [this] { m_playback->toggle(); });
     auto command = [this, add](const QString& id, const QString& title, Symbol symbol, QKeySequence key = {}) {
-        auto action = add(id, title, key, [this, id] { imageCommand(id, m_menuSerial ? m_menuSerial : m_media.serial); }, symbol);
-        m_imageActions.append(action);
+        auto action = add(id, title, key, [this, id] { fileCommand(id, m_menuSerial ? m_menuSerial : m_media.serial); }, symbol);
+        m_fileActions.append(action);
         return action;
     };
-    auto copy = command("image.copy", tr("复制"), Symbol::Copy, QKeySequence::Copy);
+    auto copy = command("file.copy", tr("复制"), Symbol::Copy, QKeySequence::Copy);
     auto trash = command("file.trash", tr("删除"), Symbol::Trash, QKeySequence::Delete);
     command("file.copyPath", tr("复制为路径"), Symbol::Path, QKeySequence("Ctrl+Shift+C"));
     auto save = command("file.saveAs", tr("另存为…"), Symbol::Save, QKeySequence::SaveAs);
@@ -335,9 +336,9 @@ void MainWindow::refresh() {
     m_previous->setEnabled(m_directory.canStep(-1));
     m_next->setEnabled(m_directory.canStep(1));
     m_footer->setPosition(m_directory.position(), m_directory.count());
-    for(auto action : std::as_const(m_imageActions)) {
-        action->setEnabled(m_media.isImage());
-        action->setVisible(m_media.isImage());
+    for(auto action : std::as_const(m_fileActions)) {
+        action->setEnabled(m_media.ready);
+        action->setVisible(m_media.ready);
     }
     m_play->setEnabled(m_playback->player() != nullptr);
     for(auto action : {m_fit, m_original, m_zoomIn, m_zoomOut}) action->setEnabled(m_media.ready);
@@ -593,7 +594,7 @@ void MainWindow::contextMenu(QPoint pos) {
     if(!m_media.ready) return;
     QMenu menu(this);
     Controls::styleMenu(&menu);
-    menu.addActions(m_imageActions);
+    menu.addActions(m_fileActions);
     auto extras = m_plugins.commands("viewer.context");
     extras.removeIf([](auto action) { return !action->isVisible(); });
     if(!extras.isEmpty()) {
@@ -610,36 +611,47 @@ void MainWindow::contextMenu(QPoint pos) {
     m_menuSerial = 0;
 }
 
-bool MainWindow::checkImage(quint64 serial) {
-    if(m_media.serial == serial && m_media.isImage() && m_file.current()) return true;
-    notify(tr("当前图片已切换、移走或被替换，操作已取消。请重新打开。"));
+bool MainWindow::checkFile(quint64 serial) {
+    if(m_media.serial == serial && m_media.ready && m_file.current()) return true;
+    notify(tr("当前文件已切换、移走或被替换，操作已取消。请重新打开。"));
     return false;
 }
 
 void MainWindow::fullImage(PluginManager::ImageReply reply) {
     const auto serial = m_media.serial;
-    if(!checkImage(serial)) return;
+    if(!m_media.isImage() || !checkFile(serial)) return;
     if(m_decoded.full()) {
         const QImage snapshot = m_decoded.pixels;
         reply(snapshot, {});
         return;
     }
     m_images.request(m_file, {}, [this, serial, reply = std::move(reply)](const Decoded& image) {
-        if(checkImage(serial)) reply(image.pixels, image.error);
+        if(checkFile(serial)) reply(image.pixels, image.error);
     });
 }
 
-void MainWindow::imageCommand(const QString& id, quint64 serial) {
-    if(!checkImage(serial)) return;
+void MainWindow::fileCommand(const QString& id, quint64 serial) {
+    if(!checkFile(serial)) return;
     const auto source = m_file;
-    if(id == "image.copy") {
-        fullImage([this, serial](const QImage& image, const QString& error) {
-            if(!checkImage(serial)) return;
+    if(id == "file.copy") {
+        const auto copy = [url = QUrl::fromLocalFile(source.path)](const QImage& image = {}) {
+            auto data = new QMimeData;
+            data->setUrls({url});
+            if(!image.isNull()) data->setImageData(image);
+            QApplication::clipboard()->setMimeData(data);
+        };
+        if(m_media.isVideo()) {
+            copy();
+            notify(tr("已复制视频文件"));
+            return;
+        }
+        fullImage([this, serial, copy](const QImage& image, const QString& error) {
+            if(!checkFile(serial)) return;
             if(image.isNull()) {
                 notify(tr("复制失败，剪贴板内容已保留。%1").arg(error));
                 return;
             }
-            QApplication::clipboard()->setImage(image);
+            copy(image);
             notify(tr("已复制完整图片"));
         });
     } else if(id == "file.copyPath") {
@@ -650,7 +662,7 @@ void MainWindow::imageCommand(const QString& id, quint64 serial) {
     } else if(id == "file.saveAs") {
         const auto path = QFileDialog::getSaveFileName(this, tr("另存为原始文件"), source.path, tr("所有文件 (*)"), nullptr,
                                                        QFileDialog::DontConfirmOverwrite);
-        if(path.isEmpty() || !checkImage(serial)) return;
+        if(path.isEmpty() || !checkFile(serial)) return;
         const auto target = FileStamp::read(path);
         if(Files::sameFile(source, target)) {
             notify(tr("请选择不同于原文件的保存位置。"));
@@ -660,16 +672,22 @@ void MainWindow::imageCommand(const QString& id, quint64 serial) {
            QMessageBox::question(this, tr("确认覆盖"), tr("替换已有文件“%1”？").arg(QDir::toNativeSeparators(path)),
                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
             return;
-        if(!checkImage(serial)) return;
+        if(!checkFile(serial)) return;
         const auto error = Files::saveCopy(source, target, [this, serial] { return m_media.serial == serial; });
         notify(error.isEmpty() ? tr("已保存副本。%1").arg(QDir::toNativeSeparators(path)) : error);
     } else if(id == "file.trash") {
         if(QMessageBox::question(this, tr("移入回收站"), tr("将“%1”移入回收站？").arg(QFileInfo(source.path).fileName()),
                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes ||
-           !checkImage(serial))
+           !checkFile(serial))
             return;
+        // Release the open video file before Windows tries to move it to the recycle bin.
+        if(auto player = m_playback->player()) {
+            m_playback->stop();
+            player->setSource({});
+        }
         const auto error = Files::trash(source);
         if(!error.isEmpty()) {
+            if(m_media.isVideo() && m_media.serial == serial) load(source.path);
             notify(error);
             return;
         }
