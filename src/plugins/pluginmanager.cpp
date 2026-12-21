@@ -4,6 +4,8 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QLibrary>
 #include <QPluginLoader>
 #include <QPointer>
 #include <QSet>
@@ -13,6 +15,34 @@
 
 namespace
 {
+QStringList entryNames(const QString &name)
+{
+#if defined(Q_OS_WIN)
+    return {name + ".dll"};
+#elif defined(Q_OS_MACOS)
+    return {name + ".so", name + ".dylib", "lib" + name + ".so", "lib" + name + ".dylib"};
+#else
+    return {name + ".so", "lib" + name + ".so"};
+#endif
+}
+
+QFileInfoList pluginCandidates(const QDir &root)
+{
+    // Keep single-file plugins first, and never scan a package's dependencies.
+    auto candidates = root.entryInfoList(QDir::Files, QDir::Name);
+    for (const auto &folder : root.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+        const QDir package(folder.absoluteFilePath());
+        for (const auto &name : entryNames(folder.fileName())) {
+            const QFileInfo entry(package, name);
+            if (entry.isFile()) {
+                candidates.append(entry);
+                break;
+            }
+        }
+    }
+    return candidates;
+}
+
 QString fingerprint(const QString &path)
 {
     QFile file(path);
@@ -80,7 +110,8 @@ void PluginManager::discover(const QStringList &directories, bool remember)
             commandIds.insert(command.action->objectName());
     }
     for (const auto &directory : directories) {
-        for (const auto &file : QDir(directory).entryInfoList(QDir::Files, QDir::Name)) {
+        const QDir root(directory);
+        for (const auto &file : pluginCandidates(root)) {
             const auto path = file.canonicalFilePath();
             if (!QLibrary::isLibrary(path) || paths.contains(path))
                 continue;
@@ -89,7 +120,7 @@ void PluginManager::discover(const QStringList &directories, bool remember)
             auto &ext = *extension;
             const auto meta = ext.loader.metaData();
             const auto reject = [&](const QString &reason) {
-                m_errors.append(tr("%1 — %2").arg(file.fileName(), reason));
+                m_errors.append(tr("%1 — %2").arg(root.relativeFilePath(file.absoluteFilePath()), reason));
             };
             if (meta.value("IID").toString() != ALCOR_PLUGIN_IID) {
                 reject(tr("Invalid plugin or incompatible API version"));
@@ -168,9 +199,13 @@ void PluginManager::run(Extension &extension, qsizetype index)
         if (extension.digest.isEmpty() || fingerprint(extension.loader.fileName()) != extension.digest)
             error = tr("The plugin file has changed or is missing. Restart the viewer and enable the plugin again.");
         else {
-            extension.instance = qobject_cast<Alcor::Plugin *>(extension.loader.instance());
-            if (!extension.instance)
+            auto *object = extension.loader.instance();
+            extension.instance = qobject_cast<Alcor::Plugin *>(object);
+            if (!extension.instance) {
                 error = extension.loader.errorString();
+            } else if (auto *resources = qobject_cast<Alcor::PluginResources *>(object)) {
+                resources->setPluginDirectory(QFileInfo(extension.loader.fileName()).absolutePath());
+            }
         }
         if (!extension.instance) {
             const auto reason = tr("Could not load %1. %2").arg(extension.toggle->text(), error);

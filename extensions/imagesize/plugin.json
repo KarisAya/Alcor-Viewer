@@ -1,0 +1,27 @@
+{
+  "id": "org.alcorviewer.imagesize",
+  "name": "Image Dimensions",
+  "version": "0.1.0",
+  "commands": [
+    {
+      "id": "org.alcorviewer.imagesize.show",
+      "title": "Show Image Dimensions",
+      "modes": ["still", "animation"],
+      "locations": ["viewer.context"]
+    }
+  ],
+  "translations": {
+    "zh_CN": {
+      "name": "图片尺寸",
+      "commands": { "org.alcorviewer.imagesize.show": "显示图片尺寸" }
+    },
+    "zh_TW": {
+      "name": "圖片尺寸",
+      "commands": { "org.alcorviewer.imagesize.show": "顯示圖片尺寸" }
+    },
+    "ja": {
+      "name": "画像サイズ",
+      "commands": { "org.alcorviewer.imagesize.show": "画像サイズを表示" }
+    }
+  }
+}

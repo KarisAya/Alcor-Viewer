@@ -6,9 +6,9 @@ install(TARGETS Alcor-Viewer
 # A macOS bundle already contains its extensions beside the executable.
 get_target_property(extensions Alcor-Viewer ALCOR_EXTENSIONS)
 if(extensions AND NOT APPLE)
-    install(TARGETS ${extensions}
-        LIBRARY DESTINATION "${CMAKE_INSTALL_BINDIR}/extensions" COMPONENT Runtime
-    )
+    foreach(extension IN LISTS extensions)
+        alcor_install_plugin(${extension} "${CMAKE_INSTALL_BINDIR}/extensions" COMPONENT Runtime)
+    endforeach()
 endif()
 
 qt_generate_deploy_app_script(
@@ -31,6 +31,8 @@ install(FILES LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}" COM
 install(FILES docs/THIRD_PARTY.md DESTINATION "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}" COMPONENT Runtime OPTIONAL)
 install(DIRECTORY extensions/videoframe DESTINATION examples COMPONENT SDK
     FILES_MATCHING PATTERN "*.cpp" PATTERN "*.json" PATTERN "*.ts" PATTERN "CMakeLists.txt")
+install(DIRECTORY extensions/imagesize DESTINATION examples COMPONENT SDK
+    FILES_MATCHING PATTERN "*.cpp" PATTERN "*.json" PATTERN "*.txt")
 
 set(CPACK_INSTALL_CMAKE_PROJECTS "${PROJECT_BINARY_DIR};${PROJECT_NAME};Runtime;/")
 set(CPACK_PACKAGE_DIRECTORY "${PROJECT_BINARY_DIR}/packages")

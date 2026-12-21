@@ -1,10 +1,14 @@
 # 编写 Alcor-Viewer 插件
 
-宿主与插件使用 `alcor/plugin.h` 中的 `ALCOR_PLUGIN_IID` 标识接口版本。视频视频帧示例使用公开 SDK 和 Qt Gui，构建译文需要 Qt LinguistTools。
+宿主与插件使用 `alcor/plugin.h` 中的 `ALCOR_PLUGIN_IID` 标识接口版本。视频帧示例使用公开 SDK 和 Qt Gui，构建译文需要 Qt LinguistTools。
 
 [`extensions/videoframe`](../extensions/videoframe) 展示一次性命令。`plugin.json` 声明相机图标和视频可见条件。用户点击后，插件调用 `host.requestImage()`，在 `imageReady()` 中复制当前帧并调用 `host.notify()` 提示结果。
 
+[`extensions/imagesize`](../extensions/imagesize) 是随 SDK 提供的目录插件示例。它从插件目录读取 `size.txt` 和 `formats/` 下的本地化模板，在右键菜单中显示图片尺寸。独立构建时把下面命令中的 `videoframe` 换成 `imagesize` 即可。
+
 ## 独立构建
+
+项目尚未发布，SDK 版本 `0.1.0` 是开发期占位符。公开接口可能在版本号不变的情况下调整。请使用与宿主同一份源码生成的 SDK，接口变更后重新安装 SDK 并重新构建插件。
 
 先按主项目 README 设置 Qt 和编译器环境。以下命令从仓库根目录安装 SDK，再把示例源码复制到独立目录。请使用与宿主相同的系统、CPU、Qt 补丁版本、编译器、C++ 运行库和构建类型。本次实测组合为 Windows x64、Qt 6.12.1 MinGW、GCC 15.1.0、Release。
 
@@ -28,7 +32,72 @@ find_package(AlcorViewerSDK 0.1 CONFIG REQUIRED)
 alcor_add_plugin(MyPlugin myplugin.cpp plugin.json)
 ```
 
-在应用的“插件 → 打开插件目录”中放入生成的 `.dll` 或 `.so` 模块并重启。也可放到可执行文件旁的 `extensions/`。Qt 的 `Q_PLUGIN_METADATA` 在编译时嵌入 `plugin.json`，安装时只需动态库。若要验证同名示例，请用 `-DALCOR_BUILD_EXTENSIONS=OFF` 构建宿主，避免和随包样例重复。发现顺序为程序目录、用户目录，各目录只扫描一层。重复 ID 保留先发现的有效插件，冲突和不兼容项可在插件菜单查看。
+## 安装与发现
+
+在应用的“插件 → 打开插件目录”中放入单个插件库或整个插件文件夹，然后重启。也可以放到可执行文件旁的 `extensions/`。Qt 的 `Q_PLUGIN_METADATA` 在编译时嵌入 `plugin.json`，无需单独分发清单。若要独立安装视频帧示例，可用 `-DALCOR_BUILD_EXTENSIONS=OFF` 构建宿主，避免与随包插件重复。
+
+```text
+extensions/
+├── MyPlugin.dll
+└── MyPlugin2/
+    ├── MyPlugin2.dll
+    ├── data.bin
+    ├── helper.dll
+    └── others/
+        └── example.dat
+```
+
+宿主先扫描程序目录，再扫描用户目录。在每个目录中，先按名称扫描根目录的动态库，再按名称检查一级子目录。每个子目录只取下表中第一个存在的同名入口，找不到就跳过。上例会发现 `MyPlugin.dll` 和 `MyPlugin2/MyPlugin2.dll`，忽略 `helper.dll`，也不会递归扫描 `others/`。
+
+| `MyPlugin2/` 所在平台 | 入口文件名，按优先级排列 |
+| --- | --- |
+| Windows | `MyPlugin2.dll` |
+| Linux | `MyPlugin2.so`、`libMyPlugin2.so` |
+| macOS | `MyPlugin2.so`、`MyPlugin2.dylib`、`libMyPlugin2.so`、`libMyPlugin2.dylib` |
+
+文件夹名用于定位入口，插件 ID 仍由清单声明。插件或命令 ID 重复时保留先发现的有效插件。冲突、不兼容或清单错误可在插件菜单查看。启用记录只关联入口库的摘要，修改外部资源不会重置启用状态。
+
+## 打包和读取外部资源
+
+在 `alcor_add_plugin()` 后调用 `alcor_package_plugin()` 即可生成目录插件。`RESOURCES` 接受相对于插件源码目录的文件和文件夹，保留相对路径。以下示例会把 `data.bin` 和整个 `others/` 放到入口库旁。
+
+```cmake
+cmake_minimum_required(VERSION 3.25)
+project(MyPlugin2 LANGUAGES CXX)
+find_package(AlcorViewerSDK 0.1 CONFIG REQUIRED)
+alcor_add_plugin(MyPlugin2 myplugin2.cpp plugin.json)
+alcor_package_plugin(MyPlugin2 RESOURCES data.bin others/)
+```
+
+独立构建时，单配置生成器输出到 `<构建目录>/extensions/MyPlugin2/`，多配置生成器输出到 `<构建目录>/<配置>/extensions/MyPlugin2/`。安装后从 `<安装前缀>/extensions/` 复制整个 `MyPlugin2/` 文件夹即可。分发时建议安装到空目录，以免带上已删除的旧资源或调试文件。
+
+要从插件中访问文件，继承可选接口 `Alcor::PluginResources`，并在 `Q_INTERFACES` 中同时声明两个接口。宿主在 `activate()` 前设置入口库所在的绝对目录，单文件插件和目录插件都可以使用。
+
+```cpp
+class MyPlugin2 final : public QObject, public Alcor::Plugin, public Alcor::PluginResources {
+    Q_OBJECT
+    Q_PLUGIN_METADATA(IID ALCOR_PLUGIN_IID FILE "plugin.json")
+    Q_INTERFACES(Alcor::Plugin Alcor::PluginResources)
+
+public:
+    void activate(Alcor::Host &host) override
+    {
+        if (pluginDirectory().isEmpty())
+            return; // 旧宿主未提供资源目录
+        QFile data(resourcePath("data.bin"));
+        if (!data.open(QIODevice::ReadOnly)) {
+            host.notify(data.errorString());
+            return;
+        }
+        // 按需读取 data，嵌套文件可用 resourcePath("others/example.dat")。
+    }
+    // 还需实现 deactivate() 和 execute()。
+};
+```
+
+`pluginDirectory()` 对 `MyPlugin.dll` 返回 `…/extensions`，对 `MyPlugin2/MyPlugin2.dll` 返回 `…/extensions/MyPlugin2`。`resourcePath()` 返回拼接后的绝对路径，目录未设置、路径为空、使用绝对路径或规范化后越出目录时返回空字符串。它不检查文件是否存在，也不跟踪符号链接来限制访问。请检查打开结果，避免依赖或修改进程工作目录。
+
+将模型、字体、模板和默认配置等随包资源视为只读。用户配置可放在 `QStandardPaths::AppConfigLocation` 下的 `extensions/<插件 ID>/`，缓存可放在 `QStandardPaths::CacheLocation` 下的同名子目录。插件自行创建所需目录。第三方动态库依赖仍需按目标平台配置加载路径。
 
 ## 插件声明和生命周期
 

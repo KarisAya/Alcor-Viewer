@@ -1,6 +1,7 @@
 #pragma once
 
 #include "media.h"
+#include <QDir>
 #include <QImage>
 #include <QPainter>
 #include <QtPlugin>
@@ -40,7 +41,29 @@ public:
     virtual void release(bool /*cancelled*/) {}
 };
 
+// Optional Qt interface. The host supplies the module's directory before activate().
+// Keeping this separate preserves the Host and Plugin virtual interfaces.
+class PluginResources {
+public:
+    QString pluginDirectory() const { return m_directory; }
+    QString resourcePath(const QString &relativePath) const
+    {
+        const auto path = QDir::cleanPath(QDir::fromNativeSeparators(relativePath));
+        if (m_directory.isEmpty() || path.isEmpty() || path == "." || path == ".." || path.startsWith("../") ||
+            path.contains(':') || QDir::isAbsolutePath(path))
+            return {};
+        return QDir(m_directory).filePath(path);
+    }
+
+    // Called by the viewer. Older viewers leave the directory empty.
+    void setPluginDirectory(const QString &directory) { m_directory = directory; }
+
+private:
+    QString m_directory;
+};
+
 } // namespace Alcor
 
 #define ALCOR_PLUGIN_IID "org.alcorviewer.Plugin/0.1"
 Q_DECLARE_INTERFACE(Alcor::Plugin, ALCOR_PLUGIN_IID)
+Q_DECLARE_INTERFACE(Alcor::PluginResources, "org.alcorviewer.PluginResources/0.1")
