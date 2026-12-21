@@ -1,32 +1,12 @@
 #pragma once
 
+#include "media.h"
 #include <QImage>
 #include <QPainter>
-#include <QTransform>
 #include <QtPlugin>
 #include <optional>
 
 namespace Alcor {
-
-// Keep the original API 1 values stable for existing extensions.
-enum class Kind { None = 0, Image = 1, Video = 2, Animation = 3 };
-enum class Event { Changed, Ready, View, Playback };
-
-struct Media {
-    quint64 serial = 0;
-    QString filePath;
-    Kind kind = Kind::None;
-    QSize pixelSize;
-    bool ready = false;
-    bool playing = false;
-    QTransform mediaToView;
-    QSize viewport;
-
-    bool isImage() const { return ready && kind == Kind::Image; }
-    bool isAnimation() const { return ready && kind == Kind::Animation; }
-    bool isVideo() const { return ready && kind == Kind::Video; }
-    QPointF toMedia(QPointF point) const { return mediaToView.inverted().map(point); }
-};
 
 // All callbacks and host services run on the GUI thread. The host is valid only
 // between activate() and deactivate(). Never retain the painter or a reference to Media.
@@ -60,5 +40,5 @@ public:
 
 } // namespace Alcor
 
-#define ALCOR_PLUGIN_IID "org.alcorviewer.Plugin/1.0"
+#define ALCOR_PLUGIN_IID "org.alcorviewer.Plugin/0.1"
 Q_DECLARE_INTERFACE(Alcor::Plugin, ALCOR_PLUGIN_IID)

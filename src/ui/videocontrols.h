@@ -2,37 +2,26 @@
 
 #include <QFrame>
 #include <QTimer>
-#include <QVideoFrame>
 
-class QAudioOutput;
+class VideoPlayer;
 class QMediaPlayer;
-class QVideoSink;
 class QSlider;
 class QToolButton;
 class QLabel;
 
-class Playback final : public QFrame {
+class VideoControls final : public QFrame {
     Q_OBJECT
 public:
-    explicit Playback(QWidget *parent);
-    ~Playback() override;
-    void open(const QString &path);
-    void stop();
-    void toggle();
+    VideoControls(VideoPlayer &video, QWidget *parent);
+    ~VideoControls() override;
     void pointerMoved(QPoint position);
-    bool playing() const;
-    QMediaPlayer *player() const { return m_player; }
-
-signals:
-    void frameReady(const QVideoFrame &frame, QSize size);
-    void failed(const QString &reason);
-    void playingChanged(bool playing);
 
 protected:
     bool eventFilter(QObject *object, QEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
 
 private:
+    void bind(QMediaPlayer *player);
     void positionControls();
     void dismiss();
     void jump(qint64 delta);
@@ -40,9 +29,8 @@ private:
     void updateTime(qint64 position);
     void updateVolume();
     void seek(int value);
+    VideoPlayer &m_video;
     QMediaPlayer *m_player = nullptr;
-    QAudioOutput *m_audio = nullptr;
-    QVideoSink *m_sink = nullptr;
     QToolButton *m_play;
     QToolButton *m_back;
     QToolButton *m_ahead;
@@ -58,6 +46,4 @@ private:
     QSlider *m_volume;
     QLabel *m_level;
     int m_lastVolume = 80;
-    bool m_scrubbing = false;
-    bool m_resume = false;
 };

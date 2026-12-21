@@ -1,6 +1,5 @@
 #pragma once
 
-#include <alcor/plugin.h>
 #include <QObject>
 #include <QStringList>
 #include <QThreadPool>
@@ -8,8 +7,8 @@
 #include <atomic>
 
 namespace MediaFiles {
-// Directory scan only. Single and multi-frame images share file extensions.
-Alcor::Kind kind(const QString &path);
+enum class Candidate { Unsupported, Picture, Video };
+Candidate candidate(const QString &path);
 QString dialogFilter();
 bool less(const QString &a, const QString &b);
 }

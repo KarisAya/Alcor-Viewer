@@ -12,22 +12,28 @@ qt_standard_project_setup()
 
 add_subdirectory(sdk)
 add_library(viewer STATIC
-    src/core/media.cpp src/core/media.h
+    src/core/directoryindex.cpp src/core/directoryindex.h
+    src/media/imagereader.cpp src/media/imagereader.h
     src/media/imagequeue.cpp src/media/imagequeue.h
     src/media/framereader.cpp src/media/framereader.h
     src/media/animation.cpp src/media/animation.h
-    src/media/playback.cpp src/media/playback.h
+    src/media/videoplayer.cpp src/media/videoplayer.h
+    src/media/mediasession.cpp src/media/mediasession.h
     src/canvas/viewport.cpp src/canvas/viewport.h
     src/canvas/canvas.cpp src/canvas/canvas.h
     src/platform/files.cpp src/platform/files.h
+    src/plugins/manifest.cpp src/plugins/manifest.h
     src/plugins/pluginmanager.cpp src/plugins/pluginmanager.h
+    src/ui/videocontrols.cpp src/ui/videocontrols.h
     src/ui/viewbar.cpp src/ui/viewbar.h
     src/ui/controls.cpp src/ui/controls.h
     src/ui/mainwindow.cpp src/ui/mainwindow.h src/ui/mainwindow.ui
 )
 target_include_directories(viewer PUBLIC src)
+set_target_properties(viewer PROPERTIES AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/src/ui")
 target_link_libraries(viewer PUBLIC Alcor::SDK Qt6::Widgets Qt6::Concurrent Qt6::Multimedia PRIVATE webpdemux avif)
 if(WIN32)
+    target_sources(viewer PRIVATE src/platform/window_win.cpp)
     target_link_libraries(viewer PRIVATE shell32)
 endif()
 if(MSVC)
@@ -79,9 +85,7 @@ if(WIN32)
             DESTINATION plugins/imageformats COMPONENT Runtime OPTIONAL)
     endif()
 endif()
-install(FILES LICENSE README.md DESTINATION share/Alcor-Viewer COMPONENT Runtime)
-install(DIRECTORY docs/ DESTINATION share/Alcor-Viewer/docs COMPONENT Runtime FILES_MATCHING PATTERN "*.md")
-install(FILES tests/README.md DESTINATION share/Alcor-Viewer/tests COMPONENT Runtime)
-install(FILES docs/PLUGINS.md DESTINATION share/AlcorViewerSDK COMPONENT SDK)
+install(FILES LICENSE DESTINATION share/Alcor-Viewer COMPONENT Runtime)
+install(FILES docs/THIRD_PARTY.md DESTINATION share/Alcor-Viewer COMPONENT Runtime OPTIONAL)
 install(DIRECTORY extensions/screenshot DESTINATION examples COMPONENT SDK
     FILES_MATCHING PATTERN "*.cpp" PATTERN "*.json" PATTERN "CMakeLists.txt")

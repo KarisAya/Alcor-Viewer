@@ -52,7 +52,26 @@ if(qt)
     message(STATUS "Using Qt kit ${qt}")
 endif()
 
-execute_process(COMMAND "${CMAKE_COMMAND}" --workflow --preset release
+# Ninja already tracks CMake inputs. Avoid regenerating libaom headers on every launch.
+set(stamp "${build}/.alcor-toolchain")
+set(toolchain "${qt}|$ENV{CC}|$ENV{CXX}|$ENV{CMAKE_TOOLCHAIN_FILE}|${CMAKE_VERSION}")
+if(EXISTS "${stamp}")
+    file(READ "${stamp}" previous)
+endif()
+if(NOT EXISTS "${build}/build.ninja" OR NOT EXISTS "${build}/CMakeCache.txt" OR
+   NOT previous STREQUAL toolchain OR "${root}/CMakePresets.json" IS_NEWER_THAN "${stamp}" OR
+   "${build}/CMakeCache.txt" IS_NEWER_THAN "${stamp}")
+    set(configure_args)
+    if(DEFINED previous AND NOT previous STREQUAL toolchain)
+        list(APPEND configure_args --fresh)
+    endif()
+    execute_process(COMMAND "${CMAKE_COMMAND}" --preset release ${configure_args}
+        WORKING_DIRECTORY "${root}" COMMAND_ERROR_IS_FATAL ANY)
+endif()
+execute_process(COMMAND "${CMAKE_COMMAND}" --build --preset release
+    WORKING_DIRECTORY "${root}" COMMAND_ERROR_IS_FATAL ANY)
+file(WRITE "${stamp}" "${toolchain}")
+execute_process(COMMAND "${CMAKE_CTEST_COMMAND}" --preset release
     WORKING_DIRECTORY "${root}" COMMAND_ERROR_IS_FATAL ANY)
 execute_process(COMMAND "${CMAKE_COMMAND}" --install "${build}" --prefix "${stage}" --component Runtime
     WORKING_DIRECTORY "${root}" COMMAND_ERROR_IS_FATAL ANY)

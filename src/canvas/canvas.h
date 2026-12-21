@@ -14,7 +14,6 @@ public:
     void clear();
     void setImage(const QImage &pixels, QSize original);
     void setVideo(const QVideoFrame &frame, QSize size);
-    QImage videoFrameImage() const { return m_frame.isValid() ? m_frame.toImage() : QImage{}; }
     void fit();
     void original();
     void zoom(qreal factor);

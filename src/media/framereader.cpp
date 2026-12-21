@@ -37,6 +37,8 @@ class GifReader final : public FrameReader {
 public:
     GifReader(QByteArray bytes, qint64 budget) : m_reader(&m_data, "gif"), m_budget(budget)
     {
+        // This read-only buffer follows the decoder from the loading pool to playback.
+        m_data.moveToThread(nullptr);
         m_data.setData(bytes);
         m_data.open(QIODevice::ReadOnly);
     }
@@ -196,11 +198,8 @@ private:
 };
 } // namespace
 
-std::unique_ptr<FrameReader> FrameReader::open(const FileStamp &file, qint64 budget)
+std::unique_ptr<FrameReader> FrameReader::open(QFile &input, qint64 budget)
 {
-    QFile input(file.path);
-    if (!input.open(QIODevice::ReadOnly))
-        return std::make_unique<InvalidReader>(input.errorString());
     const auto header = input.peek(4096);
     const auto gif = header.startsWith("GIF89a") || header.startsWith("GIF87a");
     const auto webp = header.startsWith("RIFF") && header.mid(8, 4) == "WEBP";
@@ -209,10 +208,13 @@ std::unique_ptr<FrameReader> FrameReader::open(const FileStamp &file, qint64 bud
                        header.mid(8, 4) == "avif" || header.mid(8, 4) == "avis");
     if (!gif && !webp && !avif)
         return {}; // Use Qt's normal still-image path, including its scalable preview support.
-    if (file.bytes > 256LL * 1024 * 1024)
+    const auto length = input.size();
+    if (length <= 0)
+        return std::make_unique<InvalidReader>(QStringLiteral("无法读取图片源文件。"));
+    if (length > 256LL * 1024 * 1024)
         return std::make_unique<InvalidReader>(QStringLiteral("图片源文件超过 256 MiB 读取上限。"));
-    auto bytes = input.read(file.bytes);
-    if (bytes.size() != file.bytes)
+    auto bytes = input.read(length);
+    if (bytes.size() != length)
         return std::make_unique<InvalidReader>(QStringLiteral("读取图片时文件发生变化。"));
     if (gif)
         return std::make_unique<GifReader>(std::move(bytes), budget);

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(AlcorViewerSDK VERSION 1.0.0 LANGUAGES CXX)
+project(AlcorViewerSDK VERSION 0.1.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 find_package(Qt6 6.8 REQUIRED COMPONENTS Gui)
@@ -16,7 +16,7 @@ set(package_dir ${CMAKE_INSTALL_LIBDIR}/cmake/AlcorViewerSDK)
 configure_package_config_file(cmake/AlcorViewerSDKConfig.cmake.in
     ${CMAKE_CURRENT_BINARY_DIR}/AlcorViewerSDKConfig.cmake INSTALL_DESTINATION ${package_dir})
 write_basic_package_version_file(${CMAKE_CURRENT_BINARY_DIR}/AlcorViewerSDKConfigVersion.cmake
-    COMPATIBILITY SameMajorVersion)
+    COMPATIBILITY SameMinorVersion)
 install(TARGETS SDK EXPORT AlcorViewerSDKTargets COMPONENT SDK)
 install(EXPORT AlcorViewerSDKTargets NAMESPACE Alcor:: DESTINATION ${package_dir} COMPONENT SDK)
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT SDK)

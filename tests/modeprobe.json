@@ -1,9 +1,10 @@
 {
-  "id": "test.modes", "name": "Mode probe", "version": "1", "apiVersion": 1,
+  "id": "test.modes", "name": "Mode probe", "version": "1",
   "commands": [
-    {"id":"test.modes.still", "title":"Still", "when":"media.isImage", "locations":["toolbar.topLeft"]},
-    {"id":"test.modes.motion", "title":"Motion", "when":"media.isAnimation", "locations":["toolbar.topLeft"]},
-    {"id":"test.modes.video", "title":"Video", "when":"media.isVideo", "locations":["toolbar.topLeft"]},
-    {"id":"test.modes.all", "title":"All", "when":"media.ready", "locations":["viewer.context"]}
+    {"id":"test.modes.still", "title":"Still", "modes":["still"], "locations":["toolbar.topLeft"]},
+    {"id":"test.modes.motion", "title":"Motion", "modes":["animation"], "locations":["toolbar.topLeft"]},
+    {"id":"test.modes.video", "title":"Video", "modes":["video"], "locations":["toolbar.topLeft"]},
+    {"id":"test.modes.moving", "title":"Moving", "modes":["animation", "video"], "locations":["viewer.context"]},
+    {"id":"test.modes.all", "title":"All", "modes":["still", "animation", "video"], "locations":["viewer.context"]}
   ]
 }

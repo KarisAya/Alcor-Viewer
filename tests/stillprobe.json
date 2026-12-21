@@ -1,6 +1,6 @@
 {
-  "id": "test.static", "name": "Still-only probe", "version": "1", "apiVersion": 1,
+  "id": "test.static", "name": "Still-only probe", "version": "1",
   "commands": [
-    {"id":"test.static.start", "title":"Static only", "when":"media.isImage", "locations":["toolbar.topLeft"]}
+    {"id":"test.static.start", "title":"Static only", "modes":["still"], "locations":["toolbar.topLeft"]}
   ]
 }

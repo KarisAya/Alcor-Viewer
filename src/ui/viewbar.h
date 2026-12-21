@@ -1,7 +1,7 @@
 #pragma once
 
 #include <QFrame>
-#include <alcor/plugin.h>
+#include <alcor/media.h>
 
 class Canvas;
 class QLabel;
@@ -12,7 +12,7 @@ class ViewBar final : public QFrame {
 public:
     ViewBar(Canvas *canvas, QAction *fit, QAction *original, QAction *zoomOut,
             QAction *zoomIn, QAction *fullscreen, QWidget *parent);
-    void setFile(const QString &format, QSize size, qint64 bytes, Alcor::Kind kind);
+    void setFile(const QString &format, QSize size, qint64 bytes, Alcor::MediaMode mode);
     void setPosition(int position, int count);
     void setPreview(const QString &text);
     void updateZoom();

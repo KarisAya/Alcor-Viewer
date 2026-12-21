@@ -15,7 +15,7 @@ public:
     {
         if (event == Alcor::Event::Changed)
             record("cleared");
-        else if (!media.isImage())
+        else if (!media.isStillImage())
             record("unexpected event");
         else if (event == Alcor::Event::Ready)
             record("ready");

@@ -1,4 +1,5 @@
-#include "playback.h"
+#include "videocontrols.h"
+#include "media/videoplayer.h"
 #include "ui/controls.h"
 
 #include <QAudioOutput>
@@ -8,9 +9,7 @@
 #include <QSlider>
 #include <QWheelEvent>
 #include <QToolButton>
-#include <QVideoSink>
 #include <algorithm>
-#include <utility>
 
 using Controls::Symbol;
 
@@ -26,7 +25,7 @@ QString timestamp(qint64 ms)
 }
 }
 
-Playback::Playback(QWidget *parent) : QFrame(parent)
+VideoControls::VideoControls(VideoPlayer &video, QWidget *parent) : QFrame(parent), m_video(video)
 {
     setObjectName("playback");
     setFixedHeight(50);
@@ -90,7 +89,7 @@ Playback::Playback(QWidget *parent) : QFrame(parent)
     m_idle.setInterval(2500);
     m_closeVolume.setSingleShot(true);
     m_closeVolume.setInterval(240);
-    connect(&m_idle, &QTimer::timeout, this, &Playback::dismiss);
+    connect(&m_idle, &QTimer::timeout, this, &VideoControls::dismiss);
     connect(&m_closeVolume, &QTimer::timeout, m_volumePanel, &QWidget::hide);
     connect(m_back, &QToolButton::clicked, this, [this] { jump(-10000); });
     connect(m_ahead, &QToolButton::clicked, this, [this] { jump(30000); });
@@ -98,34 +97,26 @@ Playback::Playback(QWidget *parent) : QFrame(parent)
     parent->installEventFilter(this);
     m_mute->installEventFilter(this);
     m_volumePanel->installEventFilter(this);
-    connect(m_play, &QToolButton::clicked, this, &Playback::toggle);
-    connect(m_volume, &QSlider::valueChanged, this, &Playback::updateVolume);
+    connect(m_play, &QToolButton::clicked, &m_video, &VideoPlayer::toggle);
+    connect(&m_video, &VideoPlayer::playerChanged, this, &VideoControls::bind);
+    connect(&m_video, &VideoPlayer::playingChanged, this, &VideoControls::syncControls);
+    connect(m_volume, &QSlider::valueChanged, this, &VideoControls::updateVolume);
     connect(m_mute, &QToolButton::clicked, this, [this] {
         m_volume->setValue(m_volume->value() ? 0 : m_lastVolume);
     });
-    connect(m_progress, &QSlider::sliderPressed, this, [this] {
-        if (!m_player)
-            return;
-        m_resume = playing();
-        m_scrubbing = true;
-        if (m_resume)
-            m_player->pause();
-    });
+    connect(m_progress, &QSlider::sliderPressed, &m_video, &VideoPlayer::beginScrub);
     connect(m_progress, &QSlider::sliderMoved, this, [this](int value) {
-        if (m_player && m_scrubbing)
+        if (m_player && m_video.scrubbing())
             updateTime(m_player->duration() * value / steps);
     });
     connect(m_progress, &QSlider::sliderReleased, this, [this] {
-        if (!m_scrubbing || !m_player)
+        if (!m_video.scrubbing() || !m_player)
             return;
-        const int value = m_progress->sliderPosition();
-        m_scrubbing = false;
-        seek(value);
-        if (m_player && m_resume)
-            m_player->play();
+        seek(m_progress->sliderPosition());
+        m_video.endScrub();
     });
     connect(m_progress, &QSlider::actionTriggered, this, [this] {
-        if (!m_scrubbing && m_player)
+        if (!m_video.scrubbing() && m_player)
             seek(m_progress->sliderPosition());
     });
     for (auto slider : {m_volume, m_progress}) {
@@ -136,13 +127,12 @@ Playback::Playback(QWidget *parent) : QFrame(parent)
     hide();
 }
 
-Playback::~Playback()
+VideoControls::~VideoControls()
 {
-    stop();
     delete m_volumePanel;
 }
 
-void Playback::positionControls()
+void VideoControls::positionControls()
 {
     const auto area = parentWidget()->size();
     const int width = std::min(820, area.width() - 32);
@@ -153,7 +143,7 @@ void Playback::positionControls()
     m_volumePanel->move(std::max(8, center - m_volumePanel->width() / 2), y() - m_volumePanel->height() - 3);
 }
 
-void Playback::pointerMoved(QPoint position)
+void VideoControls::pointerMoved(QPoint position)
 {
     if (!m_player)
         return;
@@ -178,15 +168,15 @@ void Playback::pointerMoved(QPoint position)
     } else if (m_volumePanel->isVisible() && !m_closeVolume.isActive()) {
         m_closeVolume.start();
     }
-    if (geometry().contains(position) || onVolume || m_scrubbing || m_volume->isSliderDown())
+    if (geometry().contains(position) || onVolume || m_video.scrubbing() || m_volume->isSliderDown())
         m_idle.stop();
     else
         m_idle.start();
 }
 
-void Playback::dismiss()
+void VideoControls::dismiss()
 {
-    if (m_scrubbing || m_volume->isSliderDown())
+    if (m_video.scrubbing() || m_volume->isSliderDown())
         return;
     m_idle.stop();
     m_closeVolume.stop();
@@ -194,7 +184,7 @@ void Playback::dismiss()
     hide();
 }
 
-bool Playback::eventFilter(QObject *object, QEvent *event)
+bool VideoControls::eventFilter(QObject *object, QEvent *event)
 {
     if (object == parentWidget()) {
         if (event->type() == QEvent::Resize)
@@ -210,111 +200,42 @@ bool Playback::eventFilter(QObject *object, QEvent *event)
     return QFrame::eventFilter(object, event);
 }
 
-void Playback::wheelEvent(QWheelEvent *event)
+void VideoControls::wheelEvent(QWheelEvent *event)
 {
     // Never let unhandled wheel events on the bar zoom the underlying video.
     event->accept();
 }
 
-void Playback::jump(qint64 delta)
+void VideoControls::jump(qint64 delta)
 {
     if (m_player && m_player->isSeekable())
         m_player->setPosition(std::clamp<qint64>(m_player->position() + delta, 0, m_player->duration()));
 }
 
-void Playback::open(const QString &path)
+void VideoControls::bind(QMediaPlayer *player)
 {
-    stop();
-    m_player = new QMediaPlayer(this);
-    m_audio = new QAudioOutput(m_player);
-    m_sink = new QVideoSink(m_player);
-    m_player->setAudioOutput(m_audio);
-    m_player->setVideoSink(m_sink);
-    // Check the source for queued notifications that outlive a media switch.
-    auto player = m_player;
-    connect(m_sink, &QVideoSink::videoFrameChanged, this, [this, player](const QVideoFrame &frame) {
-        if (player == m_player && frame.isValid()) {
-            auto size = m_sink->videoSize();
-            emit frameReady(frame, size.isEmpty() ? frame.size() : size);
-        }
-    });
-    connect(player, &QMediaPlayer::errorOccurred, this, [this, player](QMediaPlayer::Error, const QString &reason) {
-        if (player == m_player)
-            emit failed(reason.isEmpty() ? tr("没有可用的视频解码器。") : reason);
-    });
-    connect(player, &QMediaPlayer::mediaStatusChanged, this, [this, player](QMediaPlayer::MediaStatus status) {
-        if (player != m_player)
-            return;
-        if ((status == QMediaPlayer::LoadedMedia || status == QMediaPlayer::BufferedMedia) && !player->hasVideo()) {
-            emit failed(tr("此文件没有可播放的视频轨道。"));
-            return;
-        }
-        if (status == QMediaPlayer::InvalidMedia) {
-            emit failed(player->errorString().isEmpty() ? tr("无法打开视频，请检查文件与解码器。") : player->errorString());
-            return;
-        }
-        syncControls();
-    });
-    connect(player, &QMediaPlayer::positionChanged, this, [this, player](qint64 value) {
-        if (player == m_player && !m_scrubbing)
-            updateTime(value);
-    });
-    connect(player, &QMediaPlayer::playingChanged, this, [this, player](bool playing) {
-        if (player == m_player && !m_scrubbing) {
-            syncControls();
-            emit playingChanged(playing);
-        }
-    });
-    connect(player, &QMediaPlayer::durationChanged, this, &Playback::syncControls);
-    connect(player, &QMediaPlayer::seekableChanged, this, &Playback::syncControls);
-    connect(player, &QMediaPlayer::hasAudioChanged, this, &Playback::syncControls);
-    updateVolume();
-    syncControls();
-    positionControls();
-    player->setSource(QUrl::fromLocalFile(path));
-    if (player == m_player)
-        player->play();
-}
-
-void Playback::stop()
-{
-    m_scrubbing = m_resume = false;
+    if (m_player)
+        m_player->disconnect(this);
+    m_player = player;
     m_pointer = {-1, -1};
     m_progress->setSliderDown(false);
     m_volume->setSliderDown(false);
-    if (auto player = std::exchange(m_player, nullptr)) {
-        player->disconnect(this);
-        m_sink->disconnect(this);
-        m_audio->setMuted(true);
-        player->stop();
-        player->setVideoSink(nullptr);
-        player->setAudioOutput(nullptr);
-        m_audio = nullptr;
-        m_sink = nullptr;
-        player->deleteLater();
-    }
     dismiss();
-}
-
-bool Playback::playing() const
-{
-    return m_player && (m_scrubbing ? m_resume : m_player->isPlaying());
-}
-
-void Playback::toggle()
-{
-    if (!m_player || m_scrubbing)
+    if (!m_player)
         return;
-    if (playing()) {
-        m_player->pause();
-    } else {
-        if (m_player->mediaStatus() == QMediaPlayer::EndOfMedia)
-            m_player->setPosition(0);
-        m_player->play();
-    }
+    connect(player, &QMediaPlayer::positionChanged, this, [this, player](qint64 value) {
+        if (player == m_player && !m_video.scrubbing())
+            updateTime(value);
+    });
+    connect(player, &QMediaPlayer::durationChanged, this, &VideoControls::syncControls);
+    connect(player, &QMediaPlayer::seekableChanged, this, &VideoControls::syncControls);
+    connect(player, &QMediaPlayer::hasAudioChanged, this, &VideoControls::syncControls);
+    updateVolume();
+    syncControls();
+    positionControls();
 }
 
-void Playback::seek(int value)
+void VideoControls::seek(int value)
 {
     if (m_player && m_player->isSeekable()) {
         const qint64 position = m_player->duration() * value / steps;
@@ -323,13 +244,13 @@ void Playback::seek(int value)
     }
 }
 
-void Playback::syncControls()
+void VideoControls::syncControls()
 {
     if (!m_player)
         return;
-    m_play->setAccessibleName(playing() ? tr("暂停") : tr("播放"));
+    m_play->setAccessibleName(m_video.playing() ? tr("暂停") : tr("播放"));
     m_play->setToolTip(m_play->accessibleName() + tr("  空格"));
-    m_play->setIcon(Controls::icon(playing() ? Symbol::Pause : Symbol::Play));
+    m_play->setIcon(Controls::icon(m_video.playing() ? Symbol::Pause : Symbol::Play));
     if (!m_player->hasAudio())
         m_volumePanel->hide();
     m_volume->setEnabled(m_player->hasAudio());
@@ -338,29 +259,30 @@ void Playback::syncControls()
     m_progress->setEnabled(m_player->isSeekable() && m_player->duration() > 0);
     m_back->setEnabled(m_progress->isEnabled());
     m_ahead->setEnabled(m_progress->isEnabled());
-    if (!m_scrubbing)
+    if (!m_video.scrubbing())
         updateTime(m_player->position());
 }
 
-void Playback::updateTime(qint64 position)
+void VideoControls::updateTime(qint64 position)
 {
     if (!m_player)
         return;
     const auto duration = m_player->duration();
-    if (!m_scrubbing)
+    if (!m_video.scrubbing())
         m_progress->setValue(duration > 0 ? int(steps * position / duration) : 0);
     m_time->setText(timestamp(position));
     m_duration->setText(duration > 0 ? timestamp(duration) : "--:--");
 }
 
-void Playback::updateVolume()
+void VideoControls::updateVolume()
 {
     const auto value = m_volume->value();
     if (value > 0)
         m_lastVolume = value;
-    if (m_audio) {
-        m_audio->setVolume(value / 100.0f);
-        m_audio->setMuted(!value);
+    if (m_player && m_player->audioOutput()) {
+        auto audio = m_player->audioOutput();
+        audio->setVolume(value / 100.0f);
+        audio->setMuted(!value);
     }
     for (auto icon : {m_mute, m_volumeIcon}) {
         icon->setIcon(Controls::icon(value ? Symbol::Volume : Symbol::Muted));

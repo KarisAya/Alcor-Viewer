@@ -1,4 +1,4 @@
-#include "media.h"
+#include "directoryindex.h"
 
 #include <QDir>
 #include <QDirListing>
@@ -27,12 +27,15 @@ bool samePath(const QString &a, const QString &b)
 }
 }
 
-Alcor::Kind MediaFiles::kind(const QString &path)
+MediaFiles::Candidate MediaFiles::candidate(const QString &path)
 {
-    const auto suffix = QFileInfo(path).suffix().toLower();
-    if (pictures.contains(suffix))
-        return Alcor::Kind::Image;
-    return movies.contains(suffix) ? Alcor::Kind::Video : Alcor::Kind::None;
+    const auto dot = path.lastIndexOf('.');
+    if (dot < 0)
+        return Candidate::Unsupported;
+    const auto suffix = QStringView(path).sliced(dot + 1);
+    if (pictures.contains(suffix, Qt::CaseInsensitive))
+        return Candidate::Picture;
+    return movies.contains(suffix, Qt::CaseInsensitive) ? Candidate::Video : Candidate::Unsupported;
 }
 
 QString MediaFiles::dialogFilter()
@@ -137,7 +140,7 @@ void DirectoryIndex::scan(const QString &path)
             const auto p = entry.filePath();
             if (samePath(p, path))
                 found = true;
-            else if (MediaFiles::kind(p) == Alcor::Kind::None)
+            else if (MediaFiles::candidate(p) == MediaFiles::Candidate::Unsupported)
                 continue;
             result.paths.append(p);
         }
@@ -169,7 +172,7 @@ QStringList DirectoryIndex::neighbours() const
     const int dir = m_lastStep ? m_lastStep : 1;
     QStringList result;
     for (int delta : {dir, m_streak >= 2 ? 2 * dir : -dir}) {
-        if (canStep(delta) && MediaFiles::kind(m_paths.at(m_position + delta)) == Alcor::Kind::Image)
+        if (canStep(delta) && MediaFiles::candidate(m_paths.at(m_position + delta)) == MediaFiles::Candidate::Picture)
             result.append(m_paths.at(m_position + delta));
     }
     return result;

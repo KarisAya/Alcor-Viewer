@@ -1,56 +1,41 @@
 #include "animation.h"
-#include <algorithm>
 
-struct Animation::Worker : QObject {
-    std::unique_ptr<FrameReader> reader;
-};
+#include <QtConcurrentRun>
+#include <algorithm>
 
 Animation::Animation(QObject *parent) : QObject(parent)
 {
+    m_pool.setMaxThreadCount(1);
     m_timer.setSingleShot(true);
     m_timer.setTimerType(Qt::PreciseTimer);
     connect(&m_timer, &QTimer::timeout, this, &Animation::advance);
 }
 
-Animation::~Animation()
-{
-    if (m_thread.isRunning()) {
-        m_thread.quit();
-        m_thread.wait();
-    }
-}
-
-void Animation::start(const FileStamp &file, const Decoded &first, qint64 budget)
+void Animation::start(const FileStamp &file, LoadedImage loaded)
 {
     stop();
-    if (!m_worker) {
-        m_worker = new Worker;
-        m_worker->moveToThread(&m_thread);
-        connect(&m_thread, &QThread::finished, m_worker, &QObject::deleteLater);
-        m_thread.start();
-    }
+    Q_ASSERT(loaded.sequence && loaded.image.animated());
     m_file = file;
-    m_first = first;
-    m_current = first.pixels;
-    m_budget = budget;
-    m_repeats = first.repeats;
+    m_reader = std::move(loaded.sequence);
+    m_current = std::move(loaded.image.pixels);
+    m_count = loaded.image.frameCount;
+    m_repeats = loaded.image.repeats;
     m_index = 0;
     m_finished = false;
     m_playing = true;
-    prepare(first.delayMs);
+    m_checked.start();
+    prepare(loaded.image.delayMs);
 }
 
 void Animation::stop()
 {
-    if (m_current.isNull())
-        return;
     ++m_generation;
     m_timer.stop();
+    m_pool.clear();
+    m_reader.reset();
     m_current = {};
-    m_first = {};
     m_next.reset();
     m_playing = false;
-    QMetaObject::invokeMethod(m_worker, [worker = m_worker] { worker->reader.reset(); });
 }
 
 void Animation::setPlaying(bool playing)
@@ -63,7 +48,7 @@ void Animation::setPlaying(bool playing)
 
 void Animation::toggle()
 {
-    if (m_current.isNull())
+    if (!m_reader)
         return;
     if (m_playing) {
         m_remaining = std::max(0, m_timer.remainingTime());
@@ -71,13 +56,9 @@ void Animation::toggle()
         setPlaying(false);
     } else if (m_finished) {
         m_finished = false;
-        QMetaObject::invokeMethod(m_worker, [worker = m_worker] { worker->reader.reset(); });
-        m_index = 0;
-        m_repeats = m_first.repeats;
-        m_current = m_first.pixels;
-        emit frameReady(m_current);
+        m_index = -1;
+        prepare(0);
         setPlaying(true);
-        prepare(m_first.delayMs);
     } else {
         m_timer.start(m_remaining);
         setPlaying(true);
@@ -86,31 +67,31 @@ void Animation::toggle()
 
 void Animation::prepare(int delayMs)
 {
-    m_timer.start(std::max(10, delayMs));
-    const bool wrap = m_index + 1 == m_first.frameCount;
-    if (wrap && !m_repeats)
+    m_timer.start(m_index < 0 ? 0 : std::max(10, delayMs));
+    if (lastFrame())
         return;
-    QMetaObject::invokeMethod(m_worker, [this, worker = m_worker, generation = m_generation, file = m_file,
-                                        budget = m_budget, wrap] {
+
+    const bool rewind = m_index < 0 || m_index + 1 == m_count;
+    const bool check = m_index < 0 || m_checked.hasExpired(250);
+    if (check)
+        m_checked.restart();
+    // At most one decode is outstanding. The worker retains its own reader during a file switch.
+    auto decode = [reader = m_reader, file = m_file, rewind, check] {
         ImageFrame frame;
-        if (!worker->reader) {
-            worker->reader = FrameReader::open(file, budget);
-            if (worker->reader)
-                frame = worker->reader->next(); // The queue already displayed the first frame.
-        } else if (wrap && !worker->reader->rewind()) {
-            frame.error = QStringLiteral("无法重新播放动图。");
-        }
-        if (worker->reader && frame.error.isEmpty())
-            frame = worker->reader->next();
-        if (!file.current())
+        if (check && !file.current())
             frame.error = QStringLiteral("播放时文件发生变化，请重新打开。");
-        QMetaObject::invokeMethod(this, [this, generation, frame = std::move(frame)] {
-            if (generation != m_generation)
-                return;
-            m_next = frame;
-            if (m_playing && !m_timer.isActive())
-                advance();
-        });
+        else if (rewind && !reader->rewind())
+            frame.error = QStringLiteral("无法重新播放动图。");
+        else
+            frame = reader->next();
+        return frame;
+    };
+    QtConcurrent::run(&m_pool, std::move(decode)).then(this, [this, generation = m_generation](ImageFrame frame) {
+        if (generation != m_generation)
+            return;
+        m_next = std::move(frame);
+        if (m_playing && !m_timer.isActive())
+            advance();
     });
 }
 
@@ -118,26 +99,28 @@ void Animation::advance()
 {
     if (!m_playing)
         return;
-    if (m_index + 1 == m_first.frameCount && !m_repeats) {
+    if (lastFrame()) {
         m_finished = true;
         setPlaying(false);
         return;
     }
     if (!m_next)
         return;
-    const auto frame = std::move(*m_next);
+    auto frame = std::move(*m_next);
     m_next.reset();
-    if (!frame.error.isEmpty() || frame.pixels.size() != m_first.original || frame.count != m_first.frameCount) {
+    if (!frame.error.isEmpty() || frame.pixels.size() != m_current.size() || frame.frameCount != m_count) {
         stop();
         emit failed(frame.error.isEmpty() ? tr("动图帧数据无效，请检查文件。") : frame.error);
         return;
     }
-    if (++m_index == m_first.frameCount) {
+    if (m_index < 0)
+        m_repeats = frame.repeats;
+    if (++m_index == m_count) {
         m_index = 0;
         if (m_repeats > 0)
             --m_repeats;
     }
-    m_current = frame.pixels;
-    emit frameReady(m_current);
+    m_current = std::move(frame.pixels);
     prepare(frame.delayMs);
+    emit frameReady(m_current);
 }

@@ -75,6 +75,8 @@ QString Files::saveCopy(const FileStamp &source, const FileStamp &target, const 
         return output.errorString();
     QByteArray buffer(1024 * 1024, Qt::Uninitialized);
     while (true) {
+        if (!stillCurrent())
+            return QStringLiteral("已取消保存副本。");
         const qint64 read = input.read(buffer.data(), buffer.size());
         if (read < 0)
             return input.errorString();
@@ -83,7 +85,7 @@ QString Files::saveCopy(const FileStamp &source, const FileStamp &target, const 
         if (output.write(buffer.constData(), read) != read)
             return output.errorString();
     }
-    if (!source.current() || target != FileStamp::read(target.path) || !stillCurrent())
+    if (input.pos() != source.bytes || !source.current() || target != FileStamp::read(target.path) || !stillCurrent())
         return QStringLiteral("文件已变化，未覆盖目标文件。");
     if (!output.commit())
         return output.errorString();

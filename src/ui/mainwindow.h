@@ -1,14 +1,14 @@
 #pragma once
 
-#include "core/media.h"
-#include "media/animation.h"
+#include "core/directoryindex.h"
+#include "media/mediasession.h"
 #include "plugins/pluginmanager.h"
 #include <QMainWindow>
 #include <QTimer>
 
 namespace Ui { class MainWindow; }
 class Canvas;
-class Playback;
+class VideoControls;
 class QLabel;
 class QToolButton;
 class ViewBar;
@@ -19,7 +19,7 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
     void open(const QString &path);
-    const Alcor::Media &media() const { return m_media; }
+    const Alcor::Media &media() const { return m_session.media(); }
 
 protected:
 #ifdef Q_OS_WIN
@@ -43,32 +43,27 @@ private:
     void chooseFile();
     void navigate(int step);
     void load(const QString &path);
-    void reset();
+    void showSource();
     void fail(const QString &reason);
-    void ready(QSize size);
+    void ready();
     void refresh();
     void updateView();
-    void refine();
+    void syncView();
     void prefetch();
     QSize targetSize() const;
     void notify(const QString &text);
     void toggleFullscreen();
     void contextMenu(QPoint pos);
     bool checkFile(quint64 serial);
-    void fileCommand(const QString &id, quint64 serial);
-    void fullImage(PluginManager::ImageReply reply);
+    void copyFile();
+    void saveAs();
+    void trash();
     std::unique_ptr<Ui::MainWindow> ui;
     DirectoryIndex m_directory;
-    ImageQueue m_images;
-    Animation m_animation;
+    MediaSession m_session;
     PluginManager m_plugins;
-    Alcor::Media m_media;
-    FileStamp m_file;
-    Decoded m_decoded;
-    QTimer m_detailDelay;
-    QSize m_requestedSize;
     Canvas *m_canvas = nullptr;
-    Playback *m_playback = nullptr;
+    VideoControls *m_controls = nullptr;
     QLabel *m_caption = nullptr;
     QLabel *m_notice = nullptr;
     QTimer m_noticeTimer;
@@ -86,6 +81,8 @@ private:
     QAction *m_fullscreen = nullptr;
     QAction *m_play = nullptr;
     QAction *m_animationPlay = nullptr;
+    QAction *m_saveAs = nullptr;
+    QAction *m_trash = nullptr;
     QList<QAction *> m_fileActions;
     quint64 m_menuSerial = 0;
     bool m_wasMaximized = false;

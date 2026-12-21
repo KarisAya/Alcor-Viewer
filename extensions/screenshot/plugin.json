@@ -2,13 +2,12 @@
   "id": "org.alcorviewer.screenshot",
   "name": "视频截图",
   "version": "0.1.0",
-  "apiVersion": 1,
   "commands": [
     {
       "id": "org.alcorviewer.screenshot.copy",
       "title": "截图",
       "icon": "Camera",
-      "when": "media.isVideo",
+      "modes": ["video"],
       "locations": ["toolbar.topLeft", "viewer.context"]
     }
   ]

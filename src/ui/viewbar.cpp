@@ -111,12 +111,12 @@ ViewBar::ViewBar(Canvas *canvas, QAction *fit, QAction *original, QAction *zoomO
     hide();
 }
 
-void ViewBar::setFile(const QString &format, QSize size, qint64 bytes, Alcor::Kind kind)
+void ViewBar::setFile(const QString &format, QSize size, qint64 bytes, Alcor::MediaMode mode)
 {
-    const auto symbol = kind == Alcor::Kind::Animation ? Symbol::Animation :
-                        kind == Alcor::Kind::Video ? Symbol::Video : Symbol::Image;
+    const auto symbol = mode == Alcor::MediaMode::Animation ? Symbol::Animation :
+                        mode == Alcor::MediaMode::Video ? Symbol::Video : Symbol::Image;
     m_mediaIcon->setPixmap(Controls::icon(symbol).pixmap({17,17}, devicePixelRatioF()));
-    m_format->setText(kind == Alcor::Kind::Animation ? tr("%1 动图").arg(format) : format);
+    m_format->setText(mode == Alcor::MediaMode::Animation ? tr("%1 动图").arg(format) : format);
     m_dimensions->setText(tr("%1 × %2").arg(size.width()).arg(size.height()));
     m_bytes->setText(bytes < 1024 ? QString::number(bytes) + " B" :
                      QLocale::c().formattedDataSize(bytes, 1, QLocale::DataSizeTraditionalFormat).replace("kB", "KB"));

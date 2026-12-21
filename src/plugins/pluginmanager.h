@@ -1,5 +1,6 @@
 #pragma once
 
+#include "manifest.h"
 #include <alcor/plugin.h>
 #include <QAction>
 #include <functional>
@@ -16,7 +17,7 @@ public:
     void discover(const QStringList &directories, bool remember = true);
     void setImageProvider(ImageProvider provider) { m_provider = std::move(provider); }
     QList<QAction *> switches() const;
-    QList<QAction *> commands(const QString &location) const;
+    QList<QAction *> commands(Plugins::Location location) const;
     QStringList problems() const { return m_errors; }
     void update(Alcor::Event event, const Alcor::Media &media);
     void paint(QPainter &painter);
@@ -35,7 +36,7 @@ signals:
 private:
     struct Extension;
     void enable(Extension &extension, bool enabled);
-    void run(Extension &extension, QAction *action);
+    void run(Extension &extension, qsizetype index);
     void refresh();
     Alcor::Media m_media;
     std::vector<std::unique_ptr<Extension>> m_extensions;
