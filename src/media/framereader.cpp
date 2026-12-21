@@ -1,6 +1,7 @@
 #include "framereader.h"
 
 #include <QBuffer>
+#include <QCoreApplication>
 #include <QFile>
 #include <QImageReader>
 #include <QTransform>
@@ -12,8 +13,6 @@
 #include <limits>
 
 namespace {
-const auto tooLarge = QStringLiteral("图片超出单次解码上限，无法读取完整像素。");
-
 bool fits(quint32 w, quint32 h, qint64 budget)
 {
     return w && h && budget >= 4 && quint64(w) * h <= quint64(budget / 4);
@@ -22,6 +21,11 @@ bool fits(quint32 w, quint32 h, qint64 budget)
 ImageFrame failure(const QString &error)
 {
     return {{}, 0, 0, 0, error};
+}
+
+ImageFrame tooLarge()
+{
+    return failure(QCoreApplication::translate("FrameReader", "The full image exceeds the decoding limit."));
 }
 
 class InvalidReader final : public FrameReader {
@@ -47,18 +51,20 @@ public:
     {
         if (!m_count) {
             if (!m_reader.canRead())
-                return failure(QStringLiteral("无法读取 GIF，请检查文件和 Qt GIF 插件。"));
+                return failure(QCoreApplication::translate(
+                    "FrameReader", "Could not read the GIF. Check the file and the Qt GIF plugin."));
             const auto size = m_reader.size();
             if (size.isEmpty() || !fits(size.width(), size.height(), m_budget))
-                return failure(tooLarge);
+                return tooLarge();
             m_count = m_reader.imageCount();
             m_repeats = m_reader.loopCount();
         }
         QImage image = m_reader.read();
         if (image.isNull() || m_count < 1)
-            return failure(QStringLiteral("无法解码 GIF 帧。%1").arg(m_reader.errorString()));
+            return failure(QCoreApplication::translate("FrameReader", "Could not decode the GIF frame. %1")
+                               .arg(m_reader.errorString()));
         if (image.sizeInBytes() > m_budget)
-            return failure(tooLarge);
+            return tooLarge();
         image.setDevicePixelRatio(1);
         return {image, m_reader.nextImageDelay(), m_count, m_repeats, {}};
     }
@@ -84,31 +90,34 @@ public:
 
     ImageFrame next() override
     {
-        const auto invalid = QStringLiteral("无法解码 WebP，请检查文件是否完整。");
+        const auto invalid = [] {
+            return failure(QCoreApplication::translate(
+                "FrameReader", "Could not decode the WebP image. Check that the file is complete."));
+        };
         if (!m_decoder) {
             const WebPData data{reinterpret_cast<const uint8_t *>(m_bytes.constData()), size_t(m_bytes.size())};
             WebPBitstreamFeatures features{};
             if (WebPGetFeatures(data.bytes, data.size, &features) != VP8_STATUS_OK)
-                return failure(invalid);
+                return invalid();
             if (!fits(features.width, features.height, m_budget))
-                return failure(tooLarge);
+                return tooLarge();
             if (!features.has_animation) {
                 QImage pixels(features.width, features.height, QImage::Format_RGBA8888);
                 if (pixels.isNull() || !WebPDecodeRGBAInto(data.bytes, data.size, pixels.bits(),
                                                           pixels.sizeInBytes(), int(pixels.bytesPerLine())))
-                    return failure(invalid);
+                    return invalid();
                 return {pixels, 0, 1, 0, {}};
             }
             m_decoder.reset(WebPAnimDecoderNew(&data, nullptr));
             if (!m_decoder || !WebPAnimDecoderGetInfo(m_decoder.get(), &m_info) || !m_info.frame_count ||
                 m_info.frame_count > quint32(std::numeric_limits<int>::max()) ||
                 !fits(m_info.canvas_width, m_info.canvas_height, m_budget))
-                return failure(invalid);
+                return invalid();
         }
         uint8_t *rgba = nullptr;
         int timestamp = 0;
         if (!WebPAnimDecoderGetNext(m_decoder.get(), &rgba, &timestamp) || timestamp < m_timestamp)
-            return failure(invalid);
+            return invalid();
         // libwebp reuses the composited canvas when decoding the next frame.
         QImage pixels = QImage(rgba, int(m_info.canvas_width), int(m_info.canvas_height), QImage::Format_RGBA8888).copy();
         const int delay = timestamp - m_timestamp;
@@ -139,12 +148,13 @@ public:
     ImageFrame next() override
     {
         const auto invalid = [](avifResult result) {
-            return failure(QStringLiteral("无法解码 AVIF。%1").arg(QString::fromLatin1(avifResultToString(result))));
+            return failure(QCoreApplication::translate("FrameReader", "Could not decode the AVIF image. %1")
+                               .arg(QString::fromLatin1(avifResultToString(result))));
         };
         if (!m_decoder) {
             m_decoder.reset(avifDecoderCreate());
             if (!m_decoder)
-                return failure(tooLarge);
+                return tooLarge();
             m_decoder->maxThreads = 2;
             m_decoder->ignoreXMP = AVIF_TRUE;
             auto result = avifDecoderSetIOMemory(m_decoder.get(), reinterpret_cast<const uint8_t *>(m_bytes.constData()),
@@ -154,7 +164,7 @@ public:
             if (result != AVIF_RESULT_OK)
                 return invalid(result);
             if (!fits(m_decoder->image->width, m_decoder->image->height, m_budget))
-                return failure(tooLarge);
+                return tooLarge();
             m_decoder->imageSizeLimit = quint32(std::min<qint64>(m_decoder->imageSizeLimit, m_budget / 4));
         }
         const auto result = avifDecoderNextImage(m_decoder.get());
@@ -162,10 +172,10 @@ public:
             return invalid(result);
         const auto image = m_decoder->image;
         if (!fits(image->width, image->height, m_budget))
-            return failure(tooLarge);
+            return tooLarge();
         QImage pixels(int(image->width), int(image->height), QImage::Format_RGBA8888);
         if (pixels.isNull())
-            return failure(tooLarge);
+            return tooLarge();
         avifRGBImage rgb{};
         avifRGBImageSetDefaults(&rgb, image);
         rgb.format = AVIF_RGB_FORMAT_RGBA;
@@ -178,7 +188,7 @@ public:
         if (image->transformFlags & AVIF_TRANSFORM_CLAP) {
             avifCropRect crop{};
             if (!avifCropRectFromCleanApertureBox(&crop, &image->clap, image->width, image->height, nullptr))
-                return failure(QStringLiteral("AVIF 裁剪区域无效。"));
+                return failure(QCoreApplication::translate("FrameReader", "The AVIF crop area is invalid."));
             pixels = pixels.copy(int(crop.x), int(crop.y), int(crop.width), int(crop.height));
         }
         if (image->transformFlags & AVIF_TRANSFORM_IROT)
@@ -210,12 +220,15 @@ std::unique_ptr<FrameReader> FrameReader::open(QFile &input, qint64 budget)
         return {}; // Use Qt's normal still-image path, including its scalable preview support.
     const auto length = input.size();
     if (length <= 0)
-        return std::make_unique<InvalidReader>(QStringLiteral("无法读取图片源文件。"));
+        return std::make_unique<InvalidReader>(
+            QCoreApplication::translate("FrameReader", "Could not read the image file."));
     if (length > 256LL * 1024 * 1024)
-        return std::make_unique<InvalidReader>(QStringLiteral("图片源文件超过 256 MiB 读取上限。"));
+        return std::make_unique<InvalidReader>(
+            QCoreApplication::translate("FrameReader", "The image file exceeds the 256 MiB read limit."));
     auto bytes = input.read(length);
     if (bytes.size() != length)
-        return std::make_unique<InvalidReader>(QStringLiteral("读取图片时文件发生变化。"));
+        return std::make_unique<InvalidReader>(
+            QCoreApplication::translate("FrameReader", "The file changed while the image was being read."));
     if (gif)
         return std::make_unique<GifReader>(std::move(bytes), budget);
     if (webp)

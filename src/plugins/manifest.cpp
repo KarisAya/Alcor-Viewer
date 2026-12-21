@@ -1,5 +1,6 @@
 #include "manifest.h"
 
+#include <QCoreApplication>
 #include <QJsonArray>
 #include <QRegularExpression>
 
@@ -26,7 +27,7 @@ template <typename T> QSet<T> parseSet(const QJsonValue &value, const QHash<QStr
 }
 } // namespace
 
-std::optional<Manifest> Manifest::parse(const QJsonObject &data, QString &error)
+std::optional<Manifest> Manifest::parse(const QJsonObject &data, const QString &uiLanguage, QString &error)
 {
     static const QRegularExpression identifier(R"(^[a-zA-Z][a-zA-Z0-9_-]*(\.[a-zA-Z0-9_-]+)+$)");
     error.clear();
@@ -36,13 +37,20 @@ std::optional<Manifest> Manifest::parse(const QJsonObject &data, QString &error)
     const auto commands = data.value("commands").toArray();
     if (!identifier.match(manifest.id).hasMatch() || manifest.name.isEmpty() ||
         data.value("version").toString().trimmed().isEmpty()) {
-        error = QStringLiteral("插件 id、name 或 version 无效。");
+        error = QCoreApplication::translate("PluginManifest", "Invalid plugin id, name, or version.");
         return {};
     }
     if (commands.isEmpty()) {
-        error = QStringLiteral("插件缺少 commands 列表。");
+        error = QCoreApplication::translate("PluginManifest", "The plugin is missing its commands list.");
         return {};
     }
+    // Metadata is available before the plugin is enabled or its code is loaded.
+    const auto translation = uiLanguage == "en" ? QJsonObject{}
+                                                : data.value("translations").toObject().value(uiLanguage).toObject();
+    const auto name = translation.value("name").toString().trimmed();
+    if (!name.isEmpty())
+        manifest.name = name;
+    const auto titles = translation.value("commands").toObject();
     QSet<QString> ids;
     for (const auto &entry : commands) {
         const auto object = entry.toObject();
@@ -53,15 +61,21 @@ std::optional<Manifest> Manifest::parse(const QJsonObject &data, QString &error)
         command.locations = parseSet(object.value("locations"), locationNames);
         if (!identifier.match(command.id).hasMatch() || !command.id.startsWith(manifest.id + '.') ||
             ids.contains(command.id))
-            error = QStringLiteral("第 %1 条命令的 id 无效或重复。").arg(ids.size() + 1);
+            error = QCoreApplication::translate("PluginManifest", "Command %1 has an invalid or duplicate id.")
+                        .arg(ids.size() + 1);
         else if (command.title.isEmpty())
-            error = QStringLiteral("命令 %1 缺少 title。").arg(command.id);
+            error = QCoreApplication::translate("PluginManifest", "Command %1 is missing its title.").arg(command.id);
         else if (command.modes.isEmpty())
-            error = QStringLiteral("命令 %1 的 modes 无效，应列出不重复的 still、animation 或 video。").arg(command.id);
+            error = QCoreApplication::translate(
+                        "PluginManifest", "Invalid modes for command %1. Use still, animation, or video without duplicates.")
+                        .arg(command.id);
         else if (command.locations.isEmpty())
-            error = QStringLiteral("命令 %1 的 locations 无效。").arg(command.id);
+            error = QCoreApplication::translate("PluginManifest", "Invalid locations for command %1.").arg(command.id);
         if (!error.isEmpty())
             return {};
+        const auto title = titles.value(command.id).toString().trimmed();
+        if (!title.isEmpty())
+            command.title = title;
         command.icon = object.value("icon").toString();
         command.checkable = object.value("checkable").toBool();
         command.order = object.value("order").toInt(100);

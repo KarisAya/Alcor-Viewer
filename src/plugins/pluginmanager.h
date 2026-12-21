@@ -12,7 +12,7 @@ class PluginManager final : public QObject {
 public:
     using ImageReply = std::function<void(const QImage &, const QString &)>;
     using ImageProvider = std::function<void(ImageReply)>;
-    explicit PluginManager(QObject *parent = nullptr);
+    explicit PluginManager(QString uiLanguage = QStringLiteral("en"), QObject *parent = nullptr);
     ~PluginManager() override;
     void discover(const QStringList &directories, bool remember = true);
     void setImageProvider(ImageProvider provider) { m_provider = std::move(provider); }
@@ -38,6 +38,7 @@ private:
     void enable(Extension &extension, bool enabled);
     void run(Extension &extension, qsizetype index);
     void refresh();
+    const QString m_uiLanguage;
     Alcor::Media m_media;
     std::vector<std::unique_ptr<Extension>> m_extensions;
     Extension *m_capture = nullptr;

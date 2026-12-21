@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QIcon>
+#include <QKeySequence>
 #include <QSlider>
 
 class QMenu;
@@ -15,6 +16,7 @@ enum class Symbol {
 Q_ENUM_NS(Symbol)
 QIcon icon(Symbol symbol);
 QIcon icon(const QString &name);
+QString toolTip(const QString &title, const QKeySequence &shortcut);
 QString viewerStyle();
 void styleMenu(QMenu *menu);
 

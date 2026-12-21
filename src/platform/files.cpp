@@ -1,5 +1,6 @@
 #include "files.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
@@ -63,46 +64,48 @@ bool Files::sameFile(const FileStamp &source, const FileStamp &target)
 QString Files::saveCopy(const FileStamp &source, const FileStamp &target, const std::function<bool()> &stillCurrent)
 {
     if (sameFile(source, target))
-        return QStringLiteral("源文件与目标是同一个文件，请选择其他位置。");
+        return QCoreApplication::translate(
+            "Files", "The source and destination are the same file. Choose a different location.");
     if (!source.current() || !stillCurrent())
-        return QStringLiteral("原文件已变化，操作已取消。");
+        return QCoreApplication::translate("Files", "The original file changed. The operation was canceled.");
     QFile input(source.path);
     if (!input.open(QIODevice::ReadOnly))
-        return input.errorString();
+        return QCoreApplication::translate("Files", "Could not open the source file. %1").arg(input.errorString());
     QSaveFile output(target.path);
     output.setDirectWriteFallback(false);
     if (!output.open(QIODevice::WriteOnly))
-        return output.errorString();
+        return QCoreApplication::translate("Files", "Could not create the copy. %1").arg(output.errorString());
     QByteArray buffer(1024 * 1024, Qt::Uninitialized);
     while (true) {
         if (!stillCurrent())
-            return QStringLiteral("已取消保存副本。");
+            return QCoreApplication::translate("Files", "Saving the copy was canceled.");
         const qint64 read = input.read(buffer.data(), buffer.size());
         if (read < 0)
-            return input.errorString();
+            return QCoreApplication::translate("Files", "Could not read the source file. %1").arg(input.errorString());
         if (!read)
             break;
         if (output.write(buffer.constData(), read) != read)
-            return output.errorString();
+            return QCoreApplication::translate("Files", "Could not write the copy. %1").arg(output.errorString());
     }
     if (input.pos() != source.bytes || !source.current() || target != FileStamp::read(target.path) || !stillCurrent())
-        return QStringLiteral("文件已变化，未覆盖目标文件。");
+        return QCoreApplication::translate("Files", "A file changed. The destination was left untouched.");
     if (!output.commit())
-        return output.errorString();
+        return QCoreApplication::translate("Files", "Could not save the copy. %1").arg(output.errorString());
     return {};
 }
 
 QString Files::trash(const FileStamp &file)
 {
     if (!file.current())
-        return QStringLiteral("原文件已变化，操作已取消。");
+        return QCoreApplication::translate("Files", "The original file changed. The operation was canceled.");
 #if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
     if (!QFile::supportsMoveToTrash())
-        return QStringLiteral("此系统不支持回收站，已保留文件。");
+        return QCoreApplication::translate(
+            "Files", "This system does not support moving files to the trash. The file was kept.");
 #endif
     QFile source(file.path);
     if (!source.moveToTrash())
-        return QStringLiteral("无法移入回收站。%1").arg(source.errorString());
+        return QCoreApplication::translate("Files", "Could not move the file to the trash. %1").arg(source.errorString());
     return {};
 }
 

@@ -31,10 +31,10 @@ void MainWindow::setupWindowButtons()
         connect(button, &QToolButton::clicked, this, action);
         return button;
     };
-    addButton("windowMinimize", tr("最小化"), Symbol::Minimize, &QWidget::showMinimized);
-    m_maximize = addButton("windowMaximize", tr("最大化"), Symbol::Maximize,
+    addButton("windowMinimize", tr("Minimize"), Symbol::Minimize, &QWidget::showMinimized);
+    m_maximize = addButton("windowMaximize", tr("Maximize"), Symbol::Maximize,
                            [this] { isMaximized() ? showNormal() : showMaximized(); });
-    addButton("windowClose", tr("关闭"), Symbol::Close, &QWidget::close);
+    addButton("windowClose", tr("Close"), Symbol::Close, &QWidget::close);
 }
 
 bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr *result)

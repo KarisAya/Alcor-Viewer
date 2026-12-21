@@ -25,7 +25,7 @@ struct Manifest {
     QString id;
     QString name;
     QList<Command> commands;
-    static std::optional<Manifest> parse(const QJsonObject &data, QString &error);
+    static std::optional<Manifest> parse(const QJsonObject &data, const QString &uiLanguage, QString &error);
 };
 
 } // namespace Plugins

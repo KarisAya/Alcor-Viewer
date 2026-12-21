@@ -67,10 +67,10 @@ void MediaSession::open(QString path, QSize target)
     if (m_media.serial != serial)
         return;
     if (!m_file.valid())
-        return fail(tr("文件不存在或无法访问。"));
+        return fail(tr("The file does not exist or cannot be accessed."));
     switch (MediaFiles::candidate(m_file.path)) {
     case MediaFiles::Candidate::Unsupported:
-        return fail(tr("暂不支持此文件类型。"));
+        return fail(tr("This file type is not supported."));
     case MediaFiles::Candidate::Video:
         return m_video.open(m_file.path);
     case MediaFiles::Candidate::Picture:
@@ -81,7 +81,7 @@ void MediaSession::open(QString path, QSize target)
         if (image.pixels.isNull())
             return fail(image.error);
         if (!m_file.current())
-            return fail(tr("文件已经变化，请重新打开。"));
+            return fail(tr("The file has changed. Reopen the file."));
         if (loaded.sequence) {
             m_animation.start(m_file, std::move(loaded));
             const auto &first = m_animation.currentImage();
@@ -95,7 +95,8 @@ void MediaSession::open(QString path, QSize target)
                 return;
             present(MediaMode::StillImage, m_still.original, false);
             if (m_media.serial == serial && limited())
-                emit message(tr("原图超出解码上限，正在显示预览。可另存原文件。"));
+                emit message(tr("Showing a preview because the full image exceeds the decoding limit. "
+                                "Use Save As to copy the original file."));
         }
     });
 }
@@ -162,11 +163,11 @@ void MediaSession::refine()
     m_images.request(m_file, m_requestedSize, [this](const ImageFrame &image) {
         if (!image.error.isEmpty()) {
             m_requestedSize = {};
-            emit message(tr("保留预览。%1").arg(image.error));
+            emit message(tr("Still showing the preview. %1").arg(image.error));
             return;
         }
         if (!m_file.current()) {
-            emit message(tr("文件已经变化，请重新打开。"));
+            emit message(tr("The file has changed. Reopen the file."));
             return;
         }
         if (image.pixels.width() > m_still.pixels.width() || image.pixels.height() > m_still.pixels.height()) {
@@ -175,7 +176,7 @@ void MediaSession::refine()
             emit previewChanged();
         }
         if (image.limited)
-            emit message(tr("已达到单次解码上限，继续显示预览。"));
+            emit message(tr("The decoding limit was reached. The preview is still displayed."));
     });
 }
 
@@ -192,17 +193,17 @@ void MediaSession::requestImage(ImageReply reply)
     if (m_media.isStillImage() && !m_still.full()) {
         m_images.request(m_file, {}, [this, reply = std::move(reply)](const ImageFrame &image) {
             if (!m_file.current())
-                return reply({}, tr("文件已经变化，请重新打开。"));
+                return reply({}, tr("The file has changed. Reopen the file."));
             reply(image.pixels, image.error);
         });
         return;
     }
     if (m_media.isStillImage() && !m_file.current())
-        return reply({}, tr("文件已经变化，请重新打开。"));
+        return reply({}, tr("The file has changed. Reopen the file."));
     const QImage image = m_media.isVideo()       ? m_video.currentImage()
                          : m_media.isAnimation() ? m_animation.currentImage()
                                                  : m_still.pixels;
-    reply(image, image.isNull() ? tr("无法读取当前帧。") : QString{});
+    reply(image, image.isNull() ? tr("Could not read the current frame.") : QString{});
 }
 
 void MediaSession::saveCopy(const FileStamp &target)
@@ -218,7 +219,7 @@ void MediaSession::saveCopy(const FileStamp &target)
         m_copy = nullptr;
         const auto error = watcher->result();
         emit savingChanged();
-        emit message(error.isEmpty() ? tr("已保存副本。%1").arg(QDir::toNativeSeparators(path)) : error);
+        emit message(error.isEmpty() ? tr("Copy saved to %1").arg(QDir::toNativeSeparators(path)) : error);
     });
     watcher->setFuture(QtConcurrent::run([source = m_file, target](QPromise<QString> &promise) {
         const auto error = Files::saveCopy(source, target, [&promise] { return !promise.isCanceled(); });
@@ -230,9 +231,9 @@ void MediaSession::saveCopy(const FileStamp &target)
 QString MediaSession::trash(QSize target)
 {
     if (saving())
-        return tr("正在保存副本，请稍后再删除。");
+        return tr("Wait for the copy to finish saving before deleting the file.");
     if (!m_media.ready() || !m_file.current())
-        return tr("原文件已变化，操作已取消。");
+        return tr("The original file changed. The operation was canceled.");
     const auto source = m_file;
     // Windows requires the player to release its handle before recycling the file.
     m_video.stop();

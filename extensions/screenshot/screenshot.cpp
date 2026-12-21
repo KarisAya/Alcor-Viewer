@@ -1,6 +1,7 @@
 #include <alcor/plugin.h>
 #include <QClipboard>
 #include <QGuiApplication>
+#include <QTranslator>
 
 class Screenshot final : public QObject, public Alcor::Plugin {
     Q_OBJECT
@@ -8,21 +9,35 @@ class Screenshot final : public QObject, public Alcor::Plugin {
     Q_INTERFACES(Alcor::Plugin)
 
 public:
-    void activate(Alcor::Host &host) override { m_host = &host; }
+    void activate(Alcor::Host &host) override
+    {
+        m_host = &host;
+        const auto catalog = ":/org.alcorviewer.screenshot/i18n/screenshot_" + host.uiLanguage() + ".qm";
+        (void)m_translator.load(catalog);
+    }
     void deactivate() override { m_host = nullptr; }
     void execute(const QString &, bool) override { m_host->requestImage(); }
 
     void imageReady(quint64, const QImage &image, const QString &error) override
     {
         if (image.isNull() || !error.isEmpty()) {
-            m_host->notify(tr("截图失败。%1").arg(error));
+            m_host->notify(error.isEmpty() ? text(QT_TR_NOOP("Could not take a screenshot."))
+                                           : text(QT_TR_NOOP("Could not take a screenshot. %1")).arg(error));
             return;
         }
         QGuiApplication::clipboard()->setImage(image);
-        m_host->notify(tr("截图已复制到剪贴板"));
+        m_host->notify(text(QT_TR_NOOP("Screenshot copied to the clipboard")));
     }
 
 private:
+    // Keep these translations local to the plugin, including during activation and deactivation.
+    QString text(const char *source) const
+    {
+        const auto translated = m_translator.translate(staticMetaObject.className(), source);
+        return translated.isEmpty() ? QString::fromUtf8(source) : translated;
+    }
+
+    QTranslator m_translator;
     Alcor::Host *m_host = nullptr;
 };
 

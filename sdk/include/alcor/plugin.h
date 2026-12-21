@@ -19,6 +19,8 @@ public:
     // Request the full still image or current native animation/video frame, without view transforms or overlays.
     // imageReady() may run immediately. Changing file or activation discards pending replies.
     virtual void requestImage(quint64 tag = 0) = 0;
+    // Fixed at startup. Use the same key as in plugin.json translations, e.g. "en" or "zh_CN".
+    virtual QString uiLanguage() const = 0;
 };
 
 class Plugin {

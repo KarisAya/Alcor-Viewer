@@ -75,8 +75,8 @@ ViewBar::ViewBar(Canvas *canvas, QAction *fit, QAction *original, QAction *zoomO
         (m_canvas->view().mode() == Viewport::Mode::Fit ? m_original : m_fit)->trigger();
     });
     m_percent = button("zoomPercent");
-    m_percent->setAccessibleName(tr("缩放比例"));
-    m_percent->setToolTip(tr("选择缩放比例"));
+    m_percent->setAccessibleName(tr("Zoom level"));
+    m_percent->setToolTip(tr("Choose a zoom level"));
     m_percent->setFixedSize(86, 26);
     m_percent->setPopupMode(QToolButton::InstantPopup);
     m_percent->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -97,7 +97,7 @@ ViewBar::ViewBar(Canvas *canvas, QAction *fit, QAction *original, QAction *zoomO
     m_zoomOut = button("zoomOut", zoomOut);
     m_zoom = new Controls::Slider(this);
     m_zoom->setObjectName("zoom");
-    m_zoom->setAccessibleName(tr("缩放比例"));
+    m_zoom->setAccessibleName(tr("Zoom level"));
     m_zoom->setFixedWidth(146);
     m_zoom->setSingleStep(10);
     m_zoom->setPageStep(50);
@@ -116,23 +116,30 @@ void ViewBar::setFile(const QString &format, QSize size, qint64 bytes, Alcor::Me
     const auto symbol = mode == Alcor::MediaMode::Animation ? Symbol::Animation :
                         mode == Alcor::MediaMode::Video ? Symbol::Video : Symbol::Image;
     m_mediaIcon->setPixmap(Controls::icon(symbol).pixmap({17,17}, devicePixelRatioF()));
-    m_format->setText(mode == Alcor::MediaMode::Animation ? tr("%1 动图").arg(format) : format);
+    m_format->setText(mode == Alcor::MediaMode::Animation ? tr("%1 animation").arg(format) : format);
     m_dimensions->setText(tr("%1 × %2").arg(size.width()).arg(size.height()));
     m_bytes->setText(bytes < 1024 ? QString::number(bytes) + " B" :
                      QLocale::c().formattedDataSize(bytes, 1, QLocale::DataSizeTraditionalFormat).replace("kB", "KB"));
-    m_bytes->setToolTip(tr("%1 字节").arg(QLocale().toString(bytes)));
+    m_bytes->setToolTip(bytes == 1 ? tr("1 byte") : tr("%1 bytes").arg(QLocale().toString(bytes)));
+    fitContents();
 }
 
 void ViewBar::setPosition(int position, int count)
 {
-    m_index->setText(count > 1 ? tr("%1 / %2").arg(position + 1).arg(count) : QString());
+    const auto text = count > 1 ? tr("%1 / %2").arg(position + 1).arg(count) : QString();
+    if (text != m_index->text()) {
+        m_index->setText(text);
+        fitContents();
+    }
 }
 
 void ViewBar::setPreview(const QString &text)
 {
+    if (text == m_preview->text())
+        return;
     m_preview->setText(text);
-    m_preview->setVisible(!text.isEmpty() && width() >= 760);
     m_dimensions->setToolTip(text);
+    fitContents();
 }
 
 void ViewBar::updateZoom()
@@ -155,13 +162,38 @@ void ViewBar::updateZoom()
 void ViewBar::resizeEvent(QResizeEvent *event)
 {
     QFrame::resizeEvent(event);
+    fitContents();
+}
+
+void ViewBar::fitContents()
+{
     for (auto item : std::as_const(m_extra))
         item->setVisible(width() >= 660);
-    m_index->setVisible(width() >= 760);
+    m_index->setVisible(!m_index->text().isEmpty() && width() >= 760);
     m_preview->setVisible(!m_preview->text().isEmpty() && width() >= 760);
     m_zoom->setFixedWidth(width() >= 760 ? 146 : 76);
     m_zoom->setVisible(width() >= 600);
     m_zoomIn->setVisible(width() >= 520);
     m_zoomOut->setVisible(width() >= 520);
+
+    // Account for translated labels, font metrics and long dimensions at each breakpoint.
+    // The preview status remains available on the dimensions tooltip.
+    auto crowded = [this] { return layout()->minimumSize().width() > width(); };
+    if (crowded())
+        m_preview->hide();
+    if (crowded())
+        m_zoom->setFixedWidth(76);
+    if (crowded())
+        m_index->hide();
+    if (crowded()) {
+        for (auto item : std::as_const(m_extra))
+            item->hide();
+    }
+    if (crowded())
+        m_zoom->hide();
+    if (crowded()) {
+        m_zoomIn->hide();
+        m_zoomOut->hide();
+    }
     layout()->activate();
 }

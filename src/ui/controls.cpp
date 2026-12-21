@@ -270,6 +270,11 @@ void Slider::moveTo(qreal x)
                                                       width() - knob, isRightToLeft()));
 }
 
+QString toolTip(const QString &title, const QKeySequence &shortcut)
+{
+    return shortcut.isEmpty() ? title : title + "  " + shortcut.toString(QKeySequence::NativeText);
+}
+
 QString viewerStyle()
 {
     return QStringLiteral(R"(

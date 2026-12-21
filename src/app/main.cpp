@@ -1,10 +1,12 @@
+#include "startup.h"
 #include "ui/mainwindow.h"
 #include <QApplication>
+#include <QDebug>
 #include <QFileOpenEvent>
+#include <QLocale>
 #include <QPointer>
-#include <QLibraryInfo>
-#include <QTranslator>
 #include <QStyleHints>
+#include <cstdlib>
 
 class ViewerApp final : public QApplication {
 public:
@@ -33,13 +35,16 @@ int main(int argc, char *argv[])
     QApplication::setOrganizationName("AlcorViewer");
     QApplication::setApplicationName("Alcor-Viewer");
     QApplication::setApplicationVersion("0.1.0");
-    QTranslator translations;
-    if (translations.load("qtbase_zh_CN", QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
-        app.installTranslator(&translations);
-    MainWindow window;
+    const auto options = parseStartupOptions(app.arguments(), QLocale::system().uiLanguages());
+    if (!options.error.isEmpty()) {
+        qWarning().noquote() << options.error;
+        return EXIT_FAILURE;
+    }
+    const UiTranslations translations(options.language);
+    MainWindow window(translations.language());
     app.window = &window;
     window.show();
-    const auto path = app.arguments().value(1, app.pendingPath);
+    const auto path = options.file.isEmpty() ? app.pendingPath : options.file;
     if (!path.isEmpty())
         window.open(path);
     return app.exec();

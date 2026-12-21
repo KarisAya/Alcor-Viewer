@@ -1,5 +1,6 @@
 #include "directoryindex.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QDirListing>
 #include <QFileInfo>
@@ -40,7 +41,13 @@ MediaFiles::Candidate MediaFiles::candidate(const QString &path)
 
 QString MediaFiles::dialogFilter()
 {
-    return QStringLiteral("静态图片、动图与视频 (*.%1);;所有文件 (*)").arg((pictures + movies).join(" *."));
+    const auto label = QCoreApplication::translate("MediaFiles", "Images, animations, and videos");
+    return label + " (*." + (pictures + movies).join(" *.") + ");;" + allFilesFilter();
+}
+
+QString MediaFiles::allFilesFilter()
+{
+    return QCoreApplication::translate("MediaFiles", "All files") + " (*)";
 }
 
 bool MediaFiles::less(const QString &a, const QString &b)
@@ -130,7 +137,7 @@ void DirectoryIndex::scan(const QString &path)
     watcher->setFuture(QtConcurrent::run(&m_pool, [path, cancel]() -> Scan {
         const QDir dir = QFileInfo(path).absoluteDir();
         if (!dir.exists() || !dir.isReadable())
-            return {{}, QStringLiteral("无法浏览此目录，请检查访问权限。")};
+            return {{}, tr("Could not browse this folder. Check your access permissions.")};
         Scan result;
         bool found = false;
         using Flag = QDirListing::IteratorFlag;

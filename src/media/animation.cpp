@@ -79,9 +79,9 @@ void Animation::prepare(int delayMs)
     auto decode = [reader = m_reader, file = m_file, rewind, check] {
         ImageFrame frame;
         if (check && !file.current())
-            frame.error = QStringLiteral("播放时文件发生变化，请重新打开。");
+            frame.error = tr("The file changed during playback. Reopen the file.");
         else if (rewind && !reader->rewind())
-            frame.error = QStringLiteral("无法重新播放动图。");
+            frame.error = tr("Could not restart the animation.");
         else
             frame = reader->next();
         return frame;
@@ -110,7 +110,7 @@ void Animation::advance()
     m_next.reset();
     if (!frame.error.isEmpty() || frame.pixels.size() != m_current.size() || frame.frameCount != m_count) {
         stop();
-        emit failed(frame.error.isEmpty() ? tr("动图帧数据无效，请检查文件。") : frame.error);
+        emit failed(frame.error.isEmpty() ? tr("The animation contains an invalid frame. Check the file.") : frame.error);
         return;
     }
     if (m_index < 0)

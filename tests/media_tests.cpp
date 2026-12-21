@@ -89,7 +89,7 @@ private slots:
             QVERIFY(first.pixels.pixelColor(8, 8).red() > 180);
             const auto small = readImage(file, {1, 1}, 100).image;
             QVERIFY(small.pixels.isNull());
-            QVERIFY(small.error.contains(QStringLiteral("上限")));
+            QVERIFY(small.error.contains(QStringLiteral("decoding limit")));
             if (!animated)
                 continue;
             auto stream = std::move(loaded.sequence);
@@ -217,7 +217,7 @@ private slots:
         auto play = window.findChild<QAction *>("animation.toggle");
         auto label = window.findChild<QLabel *>("format");
         QVERIFY(play && label);
-        QCOMPARE(label->text(), QStringLiteral("GIF 动图"));
+        QCOMPARE(label->text(), QStringLiteral("GIF animation"));
         play->trigger();
         QVERIFY(!window.media().playing && window.media().isAnimation());
         QCOMPARE(qApp->property("stillProbe").toString(), "cleared");
@@ -405,7 +405,7 @@ private slots:
                             {"locations", QJsonArray{"viewer.context"}}};
         QJsonObject data{{"id", "test.ocr"}, {"name", "OCR"}, {"version", "0.1"}, {"commands", QJsonArray{command}}};
         QString error;
-        const auto valid = Plugins::Manifest::parse(data, error);
+        const auto valid = Plugins::Manifest::parse(data, "en", error);
         QVERIFY2(valid, qPrintable(error));
         Alcor::Media media;
         QVERIFY(!valid->commands.first().matches(media));
@@ -414,18 +414,18 @@ private slots:
         media.mode = Alcor::MediaMode::Animation;
         QVERIFY(!valid->commands.first().matches(media));
         data["commands"] = QJsonArray{command, command};
-        QVERIFY(!Plugins::Manifest::parse(data, error));
+        QVERIFY(!Plugins::Manifest::parse(data, "en", error));
         QVERIFY(error.contains("id"));
         for (const auto &modes : {QJsonArray{}, QJsonArray{"still", "typo"}, QJsonArray{"still", "still"}}) {
             command["modes"] = modes;
             data["commands"] = QJsonArray{command};
-            QVERIFY(!Plugins::Manifest::parse(data, error));
+            QVERIFY(!Plugins::Manifest::parse(data, "en", error));
             QVERIFY(error.contains("modes"));
         }
         command["modes"] = QJsonArray{"animation", "video"};
         command["locations"] = QJsonArray{"unknown"};
         data["commands"] = QJsonArray{command};
-        QVERIFY(!Plugins::Manifest::parse(data, error));
+        QVERIFY(!Plugins::Manifest::parse(data, "en", error));
         QVERIFY(error.contains("locations"));
     }
 

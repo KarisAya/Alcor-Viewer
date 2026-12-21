@@ -1,8 +1,14 @@
-# 媒体回归测试
+# 界面语言与媒体回归测试
 
-在仓库根目录运行 `cmake -P build.cmake`。已配置编译器、Qt 和运行库路径并完成构建后，可用 `ctest --preset release --output-on-failure` 复测。Qt Test 明细在 `build/release/tests/media.log`。CTest 使用 `offscreen` 后端，运行时需要 Qt Test、GIF 和可解码 H.264 的 Qt Multimedia 后端。
+在仓库根目录按 [README](../README.md) 构建 `release` 预设后运行 `ctest --preset release --output-on-failure`。Qt Test 明细位于构建目录的 `tests/i18n.log` 和 `tests/media.log`。CTest 使用 `offscreen` 后端，运行时需要 Qt Test、GIF 和可解码 H.264 的 Qt Multimedia 后端。
 
-`fixtures/` 提供 16 × 16 像素的合成样本，单帧为红色，两帧依次为红、蓝。样本由 FFmpeg 从纯色像素生成，测试直接读取它们，开发机无需安装 FFmpeg 命令行工具。
+`ctest --preset release -R i18n` 可单独运行双语测试，无需额外媒体样本。它验证启动参数、系统语言顺序、简繁体匹配、英文回退、界面和后台错误、清单缺失译文时的兼容性。构建内置插件时还会验证启用前的名称和命令标题，以及启用后的截图提示与翻译隔离。Qt 套件提供 `lcheck` 时，CTest 还会检查 `.ts` 文件中的占位符、快捷键、空白和标点，包括已完成的译文。
+
+## 媒体样本
+
+媒体回归测试默认从 `tests/fixtures/` 读取可选的合成样本。也可在配置时指定样本目录，例如 `qt-cmake --preset release -DALCOR_FIXTURES=D:/Samples/fixtures`。目录不存在时，依赖这些样本的测试会跳过。目录存在但缺少文件时，对应测试会失败。
+
+合成图片为 16 × 16 像素，单帧为红色，两帧依次为红、蓝。测试直接读取样本文件，运行时无需安装 FFmpeg 命令行工具。
 
 | 样本 | 验证内容 |
 | --- | --- |
@@ -20,4 +26,4 @@
 | `angry_fish.gif` | 动图，300 × 300，101 帧 |
 | `tech_stack_tower.webp` | 静态图片，1105 × 1761 |
 
-发布前在目标系统运行 `build/portable` 中的程序，检查动图播放和暂停、缩放、复制原文件、视频声音以及插件加载。离屏测试不验证桌面剪贴板、音频输出或系统文件管理器。
+发布前在目标系统运行解压后的程序，检查动图播放和暂停、缩放、复制原文件、视频声音以及插件加载。离屏测试不验证桌面剪贴板、音频输出或系统文件管理器。

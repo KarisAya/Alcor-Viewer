@@ -10,7 +10,7 @@
 Canvas::Canvas(PluginManager &plugins, QWidget *parent) : QWidget(parent), m_plugins(plugins)
 {
     setObjectName("canvas");
-    setAccessibleName(tr("媒体画布"));
+    setAccessibleName(tr("Media canvas"));
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
     setAttribute(Qt::WA_OpaquePaintEvent);

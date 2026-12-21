@@ -4,7 +4,7 @@
  <widget class="QMainWindow" name="MainWindow">
   <property name="geometry"><rect><x>0</x><y>0</y><width>1050</width><height>720</height></rect></property>
   <property name="minimumSize"><size><width>460</width><height>300</height></size></property>
-  <property name="windowTitle"><string>Alcor-Viewer</string></property>
+  <property name="windowTitle"><string notr="true">Alcor-Viewer</string></property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="layout" stretch="0,1">
     <property name="spacing"><number>0</number></property>
@@ -21,15 +21,15 @@
       <property name="rightMargin"><number>10</number></property>
       <property name="bottomMargin"><number>0</number></property>
       <item><widget class="QToolBar" name="tools">
-       <property name="windowTitle"><string>查看工具</string></property>
+       <property name="windowTitle"><string>Viewing tools</string></property>
        <property name="movable"><bool>false</bool></property>
        <property name="iconSize"><size><width>18</width><height>18</height></size></property>
       </widget></item>
       <item><spacer name="headerSpace"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>10</width><height>1</height></size></property></spacer></item>
       <item><widget class="QToolButton" name="extensions">
        <property name="minimumSize"><size><width>0</width><height>32</height></size></property>
-       <property name="text"><string>插件</string></property>
-       <property name="toolTip"><string>管理插件</string></property>
+       <property name="text"><string>Plugins</string></property>
+       <property name="toolTip"><string>Manage plugins</string></property>
        <property name="popupMode"><enum>QToolButton::InstantPopup</enum></property>
        <property name="toolButtonStyle"><enum>Qt::ToolButtonIconOnly</enum></property>
       </widget></item>
@@ -42,20 +42,20 @@
        <item><spacer name="top"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>20</width><height>40</height></size></property></spacer></item>
        <item alignment="Qt::AlignHCenter"><widget class="QLabel" name="mark"><property name="text"><string/></property></widget></item>
        <item><widget class="QLabel" name="heading">
-        <property name="text"><string>Alcor-Viewer</string></property>
+        <property name="text"><string notr="true">Alcor-Viewer</string></property>
         <property name="textFormat"><enum>Qt::PlainText</enum></property>
         <property name="wordWrap"><bool>true</bool></property>
         <property name="alignment"><set>Qt::AlignCenter</set></property>
        </widget></item>
        <item><widget class="QLabel" name="hint">
-        <property name="text"><string>拖入静态图片、动图或视频，使用 ← → 浏览同目录文件</string></property>
+        <property name="text"><string>Drop an image, animation, or video here. Use ← and → to browse this folder.</string></property>
         <property name="textFormat"><enum>Qt::PlainText</enum></property>
         <property name="wordWrap"><bool>true</bool></property>
         <property name="alignment"><set>Qt::AlignCenter</set></property>
        </widget></item>
        <item alignment="Qt::AlignHCenter"><widget class="QPushButton" name="choose">
         <property name="minimumSize"><size><width>150</width><height>36</height></size></property>
-        <property name="text"><string>打开文件</string></property>
+        <property name="text"><string>Open File</string></property>
        </widget></item>
        <item><spacer name="bottom"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>20</width><height>40</height></size></property></spacer></item>
       </layout>

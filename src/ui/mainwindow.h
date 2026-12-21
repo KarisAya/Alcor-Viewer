@@ -16,7 +16,7 @@ class ViewBar;
 class MainWindow final : public QMainWindow {
     Q_OBJECT
 public:
-    explicit MainWindow(QWidget *parent = nullptr);
+    explicit MainWindow(const QString &uiLanguage = QStringLiteral("en"), QWidget *parent = nullptr);
     ~MainWindow() override;
     void open(const QString &path);
     const Alcor::Media &media() const { return m_session.media(); }
@@ -59,6 +59,7 @@ private:
     void saveAs();
     void trash();
     std::unique_ptr<Ui::MainWindow> ui;
+    QString m_welcomeHint;
     DirectoryIndex m_directory;
     MediaSession m_session;
     PluginManager m_plugins;

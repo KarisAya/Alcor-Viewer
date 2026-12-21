@@ -43,12 +43,12 @@ VideoControls::VideoControls(VideoPlayer &video, QWidget *parent) : QFrame(paren
         control->setFocusPolicy(Qt::TabFocus);
         return control;
     };
-    m_play = button(this, "playPause", Symbol::Play, tr("播放"));
-    m_back = button(this, "rewind", Symbol::Back10, tr("后退 10 秒"));
-    m_ahead = button(this, "forward", Symbol::Ahead30, tr("前进 30 秒"));
+    m_play = button(this, "playPause", Symbol::Play, tr("Play"));
+    m_back = button(this, "rewind", Symbol::Back10, tr("Skip back 10 seconds"));
+    m_ahead = button(this, "forward", Symbol::Ahead30, tr("Skip forward 30 seconds"));
     m_progress = new Controls::Slider(this);
     m_progress->setObjectName("seek");
-    m_progress->setAccessibleName(tr("播放进度"));
+    m_progress->setAccessibleName(tr("Playback position"));
     m_progress->setRange(0, steps);
     m_progress->setSingleStep(500);
     m_progress->setPageStep(5000);
@@ -56,7 +56,7 @@ VideoControls::VideoControls(VideoPlayer &video, QWidget *parent) : QFrame(paren
     m_time->setObjectName("time");
     m_duration = new QLabel(this);
     m_duration->setObjectName("duration");
-    m_mute = button(this, "mute", Symbol::Volume, tr("静音"));
+    m_mute = button(this, "mute", Symbol::Volume, tr("Mute"));
     row->addWidget(m_play);
     row->addWidget(m_back);
     row->addWidget(m_ahead);
@@ -73,10 +73,10 @@ VideoControls::VideoControls(VideoPlayer &video, QWidget *parent) : QFrame(paren
     auto volumeRow = new QHBoxLayout(m_volumePanel);
     volumeRow->setContentsMargins(6, 3, 12, 3);
     volumeRow->setSpacing(5);
-    m_volumeIcon = button(m_volumePanel, "volumeMute", Symbol::Volume, tr("静音"));
+    m_volumeIcon = button(m_volumePanel, "volumeMute", Symbol::Volume, tr("Mute"));
     m_volume = new Controls::Slider(m_volumePanel);
     m_volume->setObjectName("volume");
-    m_volume->setAccessibleName(tr("音量"));
+    m_volume->setAccessibleName(tr("Volume"));
     m_volume->setRange(0, 100);
     m_volume->setValue(m_lastVolume);
     m_level = new QLabel(m_volumePanel);
@@ -248,8 +248,8 @@ void VideoControls::syncControls()
 {
     if (!m_player)
         return;
-    m_play->setAccessibleName(m_video.playing() ? tr("暂停") : tr("播放"));
-    m_play->setToolTip(m_play->accessibleName() + tr("  空格"));
+    m_play->setAccessibleName(m_video.playing() ? tr("Pause") : tr("Play"));
+    m_play->setToolTip(Controls::toolTip(m_play->accessibleName(), Qt::Key_Space));
     m_play->setIcon(Controls::icon(m_video.playing() ? Symbol::Pause : Symbol::Play));
     if (!m_player->hasAudio())
         m_volumePanel->hide();
@@ -286,7 +286,7 @@ void VideoControls::updateVolume()
     }
     for (auto icon : {m_mute, m_volumeIcon}) {
         icon->setIcon(Controls::icon(value ? Symbol::Volume : Symbol::Muted));
-        icon->setToolTip(value ? tr("静音") : tr("取消静音"));
+        icon->setToolTip(value ? tr("Mute") : tr("Unmute"));
         icon->setAccessibleName(icon->toolTip());
     }
     m_level->setText(QString::number(value) + '%');

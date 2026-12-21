@@ -24,17 +24,20 @@ void VideoPlayer::open(const QString &path)
     });
     connect(player, &QMediaPlayer::errorOccurred, this, [this, player](QMediaPlayer::Error, const QString &reason) {
         if (player == m_player)
-            emit failed(reason.isEmpty() ? tr("没有可用的视频解码器。") : reason);
+            emit failed(reason.isEmpty() ? tr("No video decoder is available.")
+                                         : tr("Could not play the video. %1").arg(reason));
     });
     connect(player, &QMediaPlayer::mediaStatusChanged, this, [this, player](QMediaPlayer::MediaStatus status) {
         if (player != m_player)
             return;
         if ((status == QMediaPlayer::LoadedMedia || status == QMediaPlayer::BufferedMedia) && !player->hasVideo()) {
-            emit failed(tr("此文件没有可播放的视频轨道。"));
+            emit failed(tr("This file has no playable video track."));
             return;
         }
         if (status == QMediaPlayer::InvalidMedia) {
-            emit failed(player->errorString().isEmpty() ? tr("无法打开视频，请检查文件与解码器。") : player->errorString());
+            const auto reason = player->errorString();
+            emit failed(reason.isEmpty() ? tr("Could not open the video. Check the file and the decoder.")
+                                         : tr("Could not open the video. %1").arg(reason));
             return;
         }
     });

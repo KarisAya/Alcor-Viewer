@@ -9,6 +9,7 @@ class QSlider;
 class QToolButton;
 
 class ViewBar final : public QFrame {
+    Q_OBJECT
 public:
     ViewBar(Canvas *canvas, QAction *fit, QAction *original, QAction *zoomOut,
             QAction *zoomIn, QAction *fullscreen, QWidget *parent);
@@ -21,6 +22,7 @@ protected:
     void resizeEvent(QResizeEvent *) override;
 
 private:
+    void fitContents();
     Canvas *m_canvas;
     QAction *m_fit;
     QAction *m_original;

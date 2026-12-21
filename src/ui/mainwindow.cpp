@@ -56,7 +56,8 @@ QString droppedFile(const QMimeData *data)
 }
 } // namespace
 
-MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(std::make_unique<Ui::MainWindow>())
+MainWindow::MainWindow(const QString &uiLanguage, QWidget *parent)
+    : QMainWindow(parent), ui(std::make_unique<Ui::MainWindow>()), m_plugins(uiLanguage)
 {
 #ifdef Q_OS_WIN
     // A single client-drawn title bar keeps Windows from painting a second
@@ -64,6 +65,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(std::make_uniq
     setWindowFlag(Qt::FramelessWindowHint);
 #endif
     ui->setupUi(this);
+    m_welcomeHint = ui->hint->text();
     setAcceptDrops(true);
     const auto mark = viewerMark(devicePixelRatioF());
     ui->mark->setPixmap(mark);
@@ -147,14 +149,14 @@ void MainWindow::setupActions()
         if (symbol)
             action->setIcon(Controls::icon(*symbol));
         action->setShortcut(key);
-        action->setToolTip(key.isEmpty() ? title : title + "  " + key.toString(QKeySequence::NativeText));
+        action->setToolTip(Controls::toolTip(title, key));
         connect(action, &QAction::triggered, this, slot);
         addAction(action);
         return action;
     };
-    add("file.open", tr("打开文件"), QKeySequence::Open, &MainWindow::chooseFile);
-    m_previous = add("media.previous", tr("上一个"), Qt::Key_Left, [this] { navigate(-1); }, Symbol::Previous);
-    m_next = add("media.next", tr("下一个"), Qt::Key_Right, [this] { navigate(1); }, Symbol::Next);
+    add("file.open", tr("Open File"), QKeySequence::Open, &MainWindow::chooseFile);
+    m_previous = add("media.previous", tr("Previous"), Qt::Key_Left, [this] { navigate(-1); }, Symbol::Previous);
+    m_next = add("media.next", tr("Next"), Qt::Key_Right, [this] { navigate(1); }, Symbol::Next);
     auto arrow = [this](const char *name, QAction *action) {
         auto button = new QToolButton(ui->pages);
         button->setObjectName(name);
@@ -167,19 +169,19 @@ void MainWindow::setupActions()
     };
     m_back = arrow("previous", m_previous);
     m_forward = arrow("next", m_next);
-    m_fit = add("view.fit", tr("适应窗口"), QKeySequence("Ctrl+0"), [this] { m_canvas->fit(); }, Symbol::Fit);
+    m_fit = add("view.fit", tr("Fit to Window"), QKeySequence("Ctrl+0"), [this] { m_canvas->fit(); }, Symbol::Fit);
     m_original =
-        add("view.original", tr("原始大小"), QKeySequence("Ctrl+1"), [this] { m_canvas->original(); }, Symbol::Original);
-    m_zoomIn = add("view.zoomIn", tr("放大"), QKeySequence::ZoomIn, [this] { m_canvas->zoom(1.2); }, Symbol::ZoomIn);
+        add("view.original", tr("Actual Size"), QKeySequence("Ctrl+1"), [this] { m_canvas->original(); }, Symbol::Original);
+    m_zoomIn = add("view.zoomIn", tr("Zoom In"), QKeySequence::ZoomIn, [this] { m_canvas->zoom(1.2); }, Symbol::ZoomIn);
     m_zoomOut =
-        add("view.zoomOut", tr("缩小"), QKeySequence::ZoomOut, [this] { m_canvas->zoom(1 / 1.2); }, Symbol::ZoomOut);
-    m_fullscreen = add("view.fullscreen", tr("全屏"), Qt::Key_F11, &MainWindow::toggleFullscreen, Symbol::Fullscreen);
-    add("view.escape", tr("退出全屏"), Qt::Key_Escape, [this] {
+        add("view.zoomOut", tr("Zoom Out"), QKeySequence::ZoomOut, [this] { m_canvas->zoom(1 / 1.2); }, Symbol::ZoomOut);
+    m_fullscreen = add("view.fullscreen", tr("Full Screen"), Qt::Key_F11, &MainWindow::toggleFullscreen, Symbol::Fullscreen);
+    add("view.escape", tr("Exit Full Screen"), Qt::Key_Escape, [this] {
         if (isFullScreen())
             toggleFullscreen();
     });
-    m_play = add("media.toggle", tr("播放或暂停"), Qt::Key_Space, [this] { m_session.togglePlayback(); });
-    m_animationPlay = add("animation.toggle", tr("暂停动图"), {}, [this] { m_session.togglePlayback(); }, Symbol::Pause);
+    m_play = add("media.toggle", tr("Play or Pause"), Qt::Key_Space, [this] { m_session.togglePlayback(); });
+    m_animationPlay = add("animation.toggle", tr("Pause Animation"), {}, [this] { m_session.togglePlayback(); }, Symbol::Pause);
     auto command = [this, add](const QString &id, const QString &title, Symbol symbol, auto run, QKeySequence key = {}) {
         auto action = add(
             id, title, key,
@@ -191,19 +193,19 @@ void MainWindow::setupActions()
         m_fileActions.append(action);
         return action;
     };
-    auto copy = command("file.copy", tr("复制"), Symbol::Copy, [this] { copyFile(); }, QKeySequence::Copy);
-    m_trash = command("file.trash", tr("删除"), Symbol::Trash, [this] { trash(); }, QKeySequence::Delete);
+    auto copy = command("file.copy", tr("Copy"), Symbol::Copy, [this] { copyFile(); }, QKeySequence::Copy);
+    m_trash = command("file.trash", tr("Delete"), Symbol::Trash, [this] { trash(); }, QKeySequence::Delete);
     command(
-        "file.copyPath", tr("复制为路径"), Symbol::Path,
+        "file.copyPath", tr("Copy as Path"), Symbol::Path,
         [this] {
             QApplication::clipboard()->setText(QDir::toNativeSeparators(media().filePath));
-            notify(tr("已复制文件路径"));
+            notify(tr("File path copied"));
         },
         QKeySequence("Ctrl+Shift+C"));
-    m_saveAs = command("file.saveAs", tr("另存为…"), Symbol::Save, [this] { saveAs(); }, QKeySequence::SaveAs);
-    command("file.reveal", tr("打开文件所在位置"), Symbol::Folder, [this] {
+    m_saveAs = command("file.saveAs", tr("Save As…"), Symbol::Save, [this] { saveAs(); }, QKeySequence::SaveAs);
+    command("file.reveal", tr("Show in Folder"), Symbol::Folder, [this] {
         if (!Files::reveal(media().filePath))
-            notify(tr("无法打开文件所在目录。"));
+            notify(tr("Could not open the folder containing this file."));
     });
     ui->tools->addActions({copy, m_trash, m_saveAs, m_animationPlay});
 }
@@ -220,20 +222,20 @@ void MainWindow::setupPlugins()
         if (auto button = qobject_cast<QToolButton *>(ui->tools->widgetForAction(command)))
             button->setToolButtonStyle(command->icon().isNull() ? Qt::ToolButtonTextOnly : Qt::ToolButtonIconOnly);
     }
-    auto menu = new QMenu(tr("插件"), this);
+    auto menu = new QMenu(tr("Plugins"), this);
     Controls::styleMenu(menu);
     menu->setToolTipsVisible(true);
-    menu->addSection(tr("勾选以启用信任的本地插件"));
+    menu->addAction(tr("Enable only plugins you trust"))->setEnabled(false);
     const auto switches = m_plugins.switches();
     menu->addActions(switches);
     if (switches.isEmpty())
-        menu->addAction(tr("未发现可用插件"))->setEnabled(false);
+        menu->addAction(tr("No plugins found"))->setEnabled(false);
     for (const auto &error : m_plugins.problems())
         menu->addAction(error)->setEnabled(false);
     menu->addSeparator();
-    menu->addAction(tr("打开插件目录…"), this, [this, userDir] {
+    menu->addAction(tr("Open Plugins Folder…"), this, [this, userDir] {
         if (!QDir().mkpath(userDir) || !QDesktopServices::openUrl(QUrl::fromLocalFile(userDir)))
-            notify(tr("未能打开插件目录。%1").arg(QDir::toNativeSeparators(userDir)));
+            notify(tr("Could not open the plugins folder. %1").arg(QDir::toNativeSeparators(userDir)));
     });
     ui->extensions->setIcon(Controls::icon(Symbol::Extensions));
     ui->extensions->setMenu(menu);
@@ -242,7 +244,7 @@ void MainWindow::setupPlugins()
 void MainWindow::chooseFile()
 {
     const auto path = QFileDialog::getOpenFileName(
-        this, tr("打开静态图片、动图或视频"),
+        this, tr("Open an Image, Animation, or Video"),
         media().filePath.isEmpty() ? QString() : QFileInfo(media().filePath).absolutePath(), MediaFiles::dialogFilter());
     if (!path.isEmpty())
         open(path);
@@ -278,8 +280,8 @@ void MainWindow::showSource()
     ui->pages->setCurrentWidget(ui->welcome);
     const bool empty = media().filePath.isEmpty();
     const auto name = empty ? QString() : QFileInfo(media().filePath).fileName();
-    ui->heading->setText(empty ? QStringLiteral("Alcor-Viewer") : tr("正在打开 %1").arg(name));
-    ui->hint->setText(empty ? tr("拖入静态图片、动图或视频，使用 ← → 浏览同目录文件") : QString{});
+    ui->heading->setText(empty ? QStringLiteral("Alcor-Viewer") : tr("Opening %1…").arg(name));
+    ui->hint->setText(empty ? m_welcomeHint : QString{});
     ui->choose->setVisible(empty);
     setWindowTitle(empty ? QStringLiteral("Alcor-Viewer") : name + QStringLiteral("  —  Alcor-Viewer"));
     refresh();
@@ -288,8 +290,8 @@ void MainWindow::showSource()
 void MainWindow::fail(const QString &reason)
 {
     ui->choose->show();
-    ui->heading->setText(tr("无法打开 %1").arg(QFileInfo(media().filePath).fileName()));
-    ui->hint->setText(reason + tr("\n可使用方向键切换文件，或重新选择文件。"));
+    ui->heading->setText(tr("Could not open %1").arg(QFileInfo(media().filePath).fileName()));
+    ui->hint->setText(tr("%1\nUse the arrow keys to browse or choose another file.").arg(reason));
     m_back->raise();
     m_forward->raise();
     refresh();
@@ -327,13 +329,15 @@ void MainWindow::refresh()
     m_animationPlay->setVisible(media().isAnimation());
     m_animationPlay->setEnabled(media().isAnimation());
     if (media().isAnimation()) {
-        m_animationPlay->setText(media().playing ? tr("暂停动图") : tr("播放动图"));
+        m_animationPlay->setText(media().playing ? tr("Pause Animation") : tr("Play Animation"));
         m_animationPlay->setIcon(Controls::icon(media().playing ? Symbol::Pause : Symbol::Play));
-        m_animationPlay->setToolTip(m_animationPlay->text() + tr("  空格"));
+        m_animationPlay->setToolTip(Controls::toolTip(m_animationPlay->text(), m_play->shortcut()));
     }
     for (auto action : {m_fit, m_original, m_zoomIn, m_zoomOut})
         action->setEnabled(media().ready());
-    m_footer->setPreview(m_session.preview() ? (m_session.limited() ? tr("预览（已达解码上限）") : tr("预览")) : QString());
+    m_footer->setPreview(m_session.preview()
+                             ? (m_session.limited() ? tr("Preview (decoding limit reached)") : tr("Preview"))
+                             : QString());
     if (media().ready())
         m_footer->updateZoom();
     updateCaption();
@@ -391,11 +395,11 @@ void MainWindow::changeEvent(QEvent *event)
     if (event->type() == QEvent::WindowStateChange && m_fullscreen) {
         if (m_maximize) {
             m_maximize->setIcon(Controls::icon(isMaximized() ? Symbol::RestoreWindow : Symbol::Maximize));
-            m_maximize->setToolTip(isMaximized() ? tr("还原") : tr("最大化"));
+            m_maximize->setToolTip(isMaximized() ? tr("Restore") : tr("Maximize"));
             m_maximize->setAccessibleName(m_maximize->toolTip());
         }
-        m_fullscreen->setText(isFullScreen() ? tr("退出全屏") : tr("全屏"));
-        m_fullscreen->setToolTip(m_fullscreen->text() + "  F11");
+        m_fullscreen->setText(isFullScreen() ? tr("Exit Full Screen") : tr("Full Screen"));
+        m_fullscreen->setToolTip(Controls::toolTip(m_fullscreen->text(), m_fullscreen->shortcut()));
         m_fullscreen->setIcon(Controls::icon(isFullScreen() ? Symbol::Restore : Symbol::Fullscreen));
         m_pointer = {-1, -1};
         updateChrome();
@@ -520,7 +524,8 @@ bool MainWindow::checkFile(quint64 serial)
 {
     if (media().serial == serial && media().ready() && m_session.file().current())
         return true;
-    notify(tr("当前文件已切换、移走或被替换，操作已取消。请重新打开。"));
+    notify(tr("The current file changed, moved, or was replaced. The operation was canceled. "
+              "Reopen the file and try again."));
     return false;
 }
 
@@ -531,17 +536,17 @@ void MainWindow::copyFile()
         auto data = new QMimeData;
         data->setUrls({url});
         QApplication::clipboard()->setMimeData(data);
-        notify(media().isAnimation() ? tr("已复制动图文件") : tr("已复制视频文件"));
+        notify(media().isAnimation() ? tr("Animation file copied") : tr("Video file copied"));
         return;
     }
     m_session.requestImage([this, url](const QImage &image, const QString &error) {
         if (image.isNull())
-            return notify(tr("复制失败，剪贴板内容已保留。%1").arg(error));
+            return notify(tr("Could not copy the image. The clipboard is unchanged. %1").arg(error));
         auto data = new QMimeData;
         data->setUrls({url});
         data->setImageData(image);
         QApplication::clipboard()->setMimeData(data);
-        notify(tr("已复制完整图片"));
+        notify(tr("Full image copied"));
     });
 }
 
@@ -549,31 +554,31 @@ void MainWindow::saveAs()
 {
     const auto serial = media().serial;
     const auto source = m_session.file();
-    const auto path = QFileDialog::getSaveFileName(this, tr("另存为原始文件"), source.path, tr("所有文件 (*)"), nullptr,
-                                                   QFileDialog::DontConfirmOverwrite);
+    const auto path = QFileDialog::getSaveFileName(this, tr("Save a Copy of the Original"), source.path,
+                                                   MediaFiles::allFilesFilter(), nullptr, QFileDialog::DontConfirmOverwrite);
     if (path.isEmpty() || !checkFile(serial))
         return;
     const auto target = FileStamp::read(path);
     if (Files::sameFile(source, target))
-        return notify(tr("请选择不同于原文件的保存位置。"));
+        return notify(tr("Choose a different location from the original file."));
     if (target.valid()) {
-        const auto prompt = tr("替换已有文件“%1”？").arg(QDir::toNativeSeparators(path));
-        if (QMessageBox::question(this, tr("确认覆盖"), prompt, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) !=
+        const auto prompt = tr("Replace the existing file “%1”?").arg(QDir::toNativeSeparators(path));
+        if (QMessageBox::question(this, tr("Confirm Replacement"), prompt, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) !=
             QMessageBox::Yes)
             return;
         if (!checkFile(serial))
             return;
     }
     m_session.saveCopy(target);
-    notify(tr("正在保存副本，切换文件会取消保存。"));
+    notify(tr("Saving a copy. Switching files will cancel the save."));
 }
 
 void MainWindow::trash()
 {
     const auto serial = media().serial;
     const auto path = media().filePath;
-    const auto prompt = tr("将“%1”移入回收站？").arg(QFileInfo(path).fileName());
-    if (QMessageBox::question(this, tr("移入回收站"), prompt, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) !=
+    const auto prompt = tr("Move “%1” to the trash?").arg(QFileInfo(path).fileName());
+    if (QMessageBox::question(this, tr("Move to Trash"), prompt, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) !=
         QMessageBox::Yes)
         return;
     if (!checkFile(serial))

@@ -14,3 +14,24 @@ target_compile_definitions(media_tests PRIVATE
 )
 add_test(NAME media COMMAND media_tests -o -,txt -o media.log,txt)
 set_tests_properties(media PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 75)
+
+qt_add_executable(i18n_tests i18n_tests.cpp)
+set_target_properties(i18n_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(i18n_tests PRIVATE viewer Qt6::Test)
+if(TARGET Screenshot)
+    add_dependencies(i18n_tests Screenshot)
+    target_compile_definitions(i18n_tests PRIVATE ALCOR_SCREENSHOT_DIR="$<TARGET_FILE_DIR:Screenshot>")
+endif()
+add_test(NAME i18n COMMAND i18n_tests -o -,txt -o i18n.log,txt)
+set_tests_properties(i18n PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+
+if(TARGET Qt6::lcheck)
+    foreach(language IN LISTS QT_I18N_TRANSLATED_LANGUAGES)
+        add_test(NAME i18n_viewer_${language} COMMAND Qt6::lcheck --check-finished
+            "${PROJECT_SOURCE_DIR}/src/i18n/alcor_${language}.ts")
+    endforeach()
+    if(TARGET Screenshot)
+        add_test(NAME i18n_screenshot_zh_CN COMMAND Qt6::lcheck --check-finished
+            "${PROJECT_SOURCE_DIR}/extensions/screenshot/i18n/screenshot_zh_CN.ts")
+    endif()
+endif()

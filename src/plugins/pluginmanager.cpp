@@ -47,6 +47,7 @@ struct PluginManager::Extension final : Alcor::Host {
     }
 
     Alcor::Media media() const override { return owner->m_media; }
+    QString uiLanguage() const override { return owner->m_uiLanguage; }
     void invalidate(QRectF rect) override { emit owner->repaintRequested(rect); }
     void notify(const QString &text) override { emit owner->message(text); }
     void requestImage(quint64 tag) override
@@ -61,7 +62,8 @@ struct PluginManager::Extension final : Alcor::Host {
     }
 };
 
-PluginManager::PluginManager(QObject *parent) : QObject(parent) {}
+PluginManager::PluginManager(QString uiLanguage, QObject *parent)
+    : QObject(parent), m_uiLanguage(std::move(uiLanguage)) {}
 PluginManager::~PluginManager()
 {
     shutdown();
@@ -87,14 +89,14 @@ void PluginManager::discover(const QStringList &directories, bool remember)
             auto &ext = *extension;
             const auto meta = ext.loader.metaData();
             const auto reject = [&](const QString &reason) {
-                m_errors.append(file.fileName() + QStringLiteral(" — ") + reason);
+                m_errors.append(tr("%1 — %2").arg(file.fileName(), reason));
             };
             if (meta.value("IID").toString() != ALCOR_PLUGIN_IID) {
-                reject(QStringLiteral("无效的插件或 API 版本不兼容"));
+                reject(tr("Invalid plugin or incompatible API version"));
                 continue;
             }
             QString error;
-            const auto manifest = Plugins::Manifest::parse(meta.value("MetaData").toObject(), error);
+            const auto manifest = Plugins::Manifest::parse(meta.value("MetaData").toObject(), m_uiLanguage, error);
             if (!manifest) {
                 reject(error);
                 continue;
@@ -103,7 +105,7 @@ void PluginManager::discover(const QStringList &directories, bool remember)
             if (ids.contains(manifest->id) || std::any_of(commands.cbegin(), commands.cend(), [&](const auto &command) {
                     return commandIds.contains(command.id);
                 })) {
-                reject(QStringLiteral("插件或命令 ID 重复"));
+                reject(tr("Duplicate plugin or command ID"));
                 continue;
             }
             ext.id = manifest->id;
@@ -164,14 +166,14 @@ void PluginManager::run(Extension &extension, qsizetype index)
     if (!extension.instance) {
         QString error;
         if (extension.digest.isEmpty() || fingerprint(extension.loader.fileName()) != extension.digest)
-            error = QStringLiteral("插件文件已变化或不存在，请重启后重新启用。");
+            error = tr("The plugin file has changed or is missing. Restart the viewer and enable the plugin again.");
         else {
             extension.instance = qobject_cast<Alcor::Plugin *>(extension.loader.instance());
             if (!extension.instance)
                 error = extension.loader.errorString();
         }
         if (!extension.instance) {
-            const auto reason = extension.toggle->text() + QStringLiteral(" 加载失败。") + error;
+            const auto reason = tr("Could not load %1. %2").arg(extension.toggle->text(), error);
             m_errors.append(reason);
             extension.toggle->setChecked(false);
             extension.toggle->setEnabled(false);
