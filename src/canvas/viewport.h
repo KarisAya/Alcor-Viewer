@@ -28,7 +28,7 @@ private:
     void limit();
     QSize m_size{1, 1};
     QSize m_media;
-    Mode m_mode = Mode::Original;
+    Mode m_mode = Mode::Fit;
     qreal m_dpr = 1;
     qreal m_ratio = 1;
     QPointF m_offset;

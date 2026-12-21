@@ -17,9 +17,7 @@ void Viewport::resize(QSize viewport, qreal dpr)
 void Viewport::reset(QSize media)
 {
     m_media = media;
-    m_mode = Mode::Original;
-    m_ratio = 1;
-    m_offset = center() - QPointF(media.width(), media.height()) * (scale() / 2);
+    fit();
 }
 
 qreal Viewport::fitRatio() const
