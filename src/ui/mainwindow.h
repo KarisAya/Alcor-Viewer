@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core/media.h"
-#include "media/imagequeue.h"
+#include "media/animation.h"
 #include "plugins/pluginmanager.h"
 #include <QMainWindow>
 #include <QTimer>
@@ -60,6 +60,7 @@ private:
     std::unique_ptr<Ui::MainWindow> ui;
     DirectoryIndex m_directory;
     ImageQueue m_images;
+    Animation m_animation;
     PluginManager m_plugins;
     Alcor::Media m_media;
     FileStamp m_file;
@@ -84,6 +85,7 @@ private:
     QAction *m_zoomOut = nullptr;
     QAction *m_fullscreen = nullptr;
     QAction *m_play = nullptr;
+    QAction *m_animationPlay = nullptr;
     QList<QAction *> m_fileActions;
     quint64 m_menuSerial = 0;
     bool m_wasMaximized = false;

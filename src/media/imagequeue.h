@@ -13,6 +13,10 @@ struct Decoded {
     QSize original;
     QString error;
     bool limited = false;
+    int frameCount = 1;
+    int delayMs = 0;
+    int repeats = 0;
+    bool animated() const { return frameCount > 1; }
     bool full() const { return !pixels.isNull() && pixels.size() == original; }
 };
 
@@ -28,6 +32,7 @@ public:
     void request(const FileStamp &file, QSize target, Reply reply);
     void prefetch(const QStringList &paths, QSize target);
     void forget(const QString &path);
+    qint64 budget() const { return m_budget; }
     qsizetype cacheBytes() const { return m_cache.totalCost(); }
     bool idle() const { return m_jobs.isEmpty() && m_waiting.isEmpty() && m_prefetch.isEmpty(); }
 

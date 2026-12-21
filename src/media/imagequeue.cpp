@@ -1,4 +1,5 @@
 #include "imagequeue.h"
+#include "framereader.h"
 
 #include <QFutureWatcher>
 #include <QImageReader>
@@ -32,6 +33,14 @@ Decoded ImageQueue::decode(const FileStamp &file, QSize target, qint64 budget)
 {
     if (!file.current())
         return failure(QStringLiteral("文件已移走或发生变化。"));
+    if (auto reader = FrameReader::open(file, budget)) {
+        const auto first = reader->next();
+        if (!first.error.isEmpty() || first.pixels.isNull())
+            return failure(first.error.isEmpty() ? QStringLiteral("图片解码失败。") : first.error);
+        if (!file.current())
+            return failure(QStringLiteral("读取时文件已变化，请重新打开。"));
+        return {first.pixels, first.pixels.size(), {}, false, first.count, first.delayMs, first.repeats};
+    }
     QImageReader reader(file.path);
     reader.setAutoTransform(true);
     if (!reader.canRead())

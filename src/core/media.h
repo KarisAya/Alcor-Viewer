@@ -8,6 +8,7 @@
 #include <atomic>
 
 namespace MediaFiles {
+// Directory scan only. Single and multi-frame images share file extensions.
 Alcor::Kind kind(const QString &path);
 QString dialogFilter();
 bool less(const QString &a, const QString &b);

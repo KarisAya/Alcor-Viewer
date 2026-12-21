@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(Alcor-Viewer VERSION 0.1.0 LANGUAGES CXX)
+project(Alcor-Viewer VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -7,12 +7,15 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 include(CTest)
 include(GNUInstallDirs)
 find_package(Qt6 6.8 REQUIRED COMPONENTS Widgets Concurrent Multimedia)
+include(cmake/ImageCodecs.cmake)
 qt_standard_project_setup()
 
 add_subdirectory(sdk)
 add_library(viewer STATIC
     src/core/media.cpp src/core/media.h
     src/media/imagequeue.cpp src/media/imagequeue.h
+    src/media/framereader.cpp src/media/framereader.h
+    src/media/animation.cpp src/media/animation.h
     src/media/playback.cpp src/media/playback.h
     src/canvas/viewport.cpp src/canvas/viewport.h
     src/canvas/canvas.cpp src/canvas/canvas.h
@@ -23,7 +26,7 @@ add_library(viewer STATIC
     src/ui/mainwindow.cpp src/ui/mainwindow.h src/ui/mainwindow.ui
 )
 target_include_directories(viewer PUBLIC src)
-target_link_libraries(viewer PUBLIC Alcor::SDK Qt6::Widgets Qt6::Concurrent Qt6::Multimedia)
+target_link_libraries(viewer PUBLIC Alcor::SDK Qt6::Widgets Qt6::Concurrent Qt6::Multimedia PRIVATE webpdemux avif)
 if(WIN32)
     target_link_libraries(viewer PRIVATE shell32)
 endif()
@@ -72,13 +75,13 @@ if(WIN32)
     get_filename_component(qt_bin "${qmake_path}" DIRECTORY)
     install(FILES "${qt_bin}/../translations/qtbase_zh_CN.qm" DESTINATION translations COMPONENT Runtime OPTIONAL)
     if(ALCOR_IMAGEFORMATS_DIR)
-        install(FILES "${ALCOR_IMAGEFORMATS_DIR}/qwebp.dll" "${ALCOR_IMAGEFORMATS_DIR}/qtiff.dll"
-            DESTINATION plugins/imageformats COMPONENT Runtime)
+        install(FILES "${ALCOR_IMAGEFORMATS_DIR}/qtiff.dll"
+            DESTINATION plugins/imageformats COMPONENT Runtime OPTIONAL)
     endif()
 endif()
 install(FILES LICENSE README.md DESTINATION share/Alcor-Viewer COMPONENT Runtime)
 install(DIRECTORY docs/ DESTINATION share/Alcor-Viewer/docs COMPONENT Runtime FILES_MATCHING PATTERN "*.md")
 install(FILES tests/README.md DESTINATION share/Alcor-Viewer/tests COMPONENT Runtime)
 install(FILES docs/PLUGINS.md DESTINATION share/AlcorViewerSDK COMPONENT SDK)
-install(DIRECTORY examples/hello-plugin examples/screenshot DESTINATION examples COMPONENT SDK
+install(DIRECTORY extensions/screenshot DESTINATION examples COMPONENT SDK
     FILES_MATCHING PATTERN "*.cpp" PATTERN "*.json" PATTERN "CMakeLists.txt")

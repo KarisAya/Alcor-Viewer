@@ -136,6 +136,11 @@ public:
             p->drawEllipse(QPointF(8, 9), 1.5, 1.5);
             lines({{3,18},{9,13},{12,16},{17,11},{22,16}});
             break;
+        case Symbol::Animation:
+            lines({{3,15},{3,3},{18,3}});
+            box(6, 6, 16, 15);
+            p->drawPolygon(QPolygonF{{12,10},{17,13.5},{12,17}});
+            break;
         case Symbol::Video:
             box(2, 4, 20, 16);
             p->drawPolygon(QPolygonF{{10,8},{16,12},{10,16}});

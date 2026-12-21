@@ -48,7 +48,7 @@
         <property name="alignment"><set>Qt::AlignCenter</set></property>
        </widget></item>
        <item><widget class="QLabel" name="hint">
-        <property name="text"><string>拖入一张图片或一段视频，使用 ← → 浏览同目录文件</string></property>
+        <property name="text"><string>拖入静态图片、动图或视频，使用 ← → 浏览同目录文件</string></property>
         <property name="textFormat"><enum>Qt::PlainText</enum></property>
         <property name="wordWrap"><bool>true</bool></property>
         <property name="alignment"><set>Qt::AlignCenter</set></property>

@@ -11,7 +11,7 @@
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_EXPORT_COMPILE_COMMANDS": true,
         "BUILD_TESTING": true,
-        "ALCOR_BUILD_EXAMPLE": true
+        "ALCOR_BUILD_EXTENSIONS": true
       }
     }
   ],

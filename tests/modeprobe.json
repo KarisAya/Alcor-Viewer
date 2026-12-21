@@ -1,0 +1,9 @@
+{
+  "id": "test.modes", "name": "Mode probe", "version": "1", "apiVersion": 1,
+  "commands": [
+    {"id":"test.modes.still", "title":"Still", "when":"media.isImage", "locations":["toolbar.topLeft"]},
+    {"id":"test.modes.motion", "title":"Motion", "when":"media.isAnimation", "locations":["toolbar.topLeft"]},
+    {"id":"test.modes.video", "title":"Video", "when":"media.isVideo", "locations":["toolbar.topLeft"]},
+    {"id":"test.modes.all", "title":"All", "when":"media.ready", "locations":["viewer.context"]}
+  ]
+}

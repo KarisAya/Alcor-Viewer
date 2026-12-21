@@ -9,7 +9,7 @@
 #include <utility>
 
 namespace {
-const QStringList pictures = {"jpg", "jpeg", "jpe", "jfif", "png", "bmp", "webp", "gif", "tif", "tiff", "avif", "heic", "ico"};
+const QStringList pictures = {"jpg", "jpeg", "jpe", "jfif", "png", "bmp", "webp", "gif", "tif", "tiff", "avif", "avifs", "heic", "ico"};
 const QStringList movies = {"mp4", "m4v", "webm", "mov", "mkv", "avi", "wmv", "mpg", "mpeg", "ts", "m2ts"};
 
 struct Scan {
@@ -37,7 +37,7 @@ Alcor::Kind MediaFiles::kind(const QString &path)
 
 QString MediaFiles::dialogFilter()
 {
-    return QStringLiteral("图片与视频 (*.%1);;所有文件 (*)").arg((pictures + movies).join(" *."));
+    return QStringLiteral("静态图片、动图与视频 (*.%1);;所有文件 (*)").arg((pictures + movies).join(" *."));
 }
 
 bool MediaFiles::less(const QString &a, const QString &b)

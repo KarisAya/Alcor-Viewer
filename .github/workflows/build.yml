@@ -3,8 +3,7 @@ on:
   push:
     tags:
       - 'v*'
-  # push:
-  # pull_request:
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,8 +21,19 @@ jobs:
           - os: macos-15
             arch: clang_64
     runs-on: ${{ matrix.os }}
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: 4
     steps:
       - uses: actions/checkout@v6
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgl1-mesa-dev libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libpulse0 perl
+      - uses: actions/cache@v4
+        with:
+          path: build/downloads
+          key: image-codecs-${{ hashFiles('cmake/ImageCodecs.cmake') }}
       - uses: jurplel/install-qt-action@v4
         with:
           version: '6.12.1'
@@ -35,22 +45,23 @@ jobs:
       - name: Configure toolchain
         shell: pwsh
         run: |
-          python -m pip install ninja
+          if (!(Get-Command ninja -ErrorAction SilentlyContinue)) { python -m pip install ninja }
           if ($IsWindows) {
             $compiler = Get-ChildItem "$env:QT_ROOT_DIR/../../Tools" -Recurse -Filter g++.exe | Where-Object FullName -Match 'mingw1510_64' | Select-Object -First 1
             if (!$compiler) { throw 'Missing Qt MinGW compiler' }
             $compiler.DirectoryName | Out-File $env:GITHUB_PATH -Append
             "CXX=$($compiler.FullName)" | Out-File $env:GITHUB_ENV -Append
+            "CC=$($compiler.DirectoryName)/gcc.exe" | Out-File $env:GITHUB_ENV -Append
           }
-      - name: Configure, build and test
-        run: cmake --workflow --preset release
+      - name: Build, test and stage runtime
+        run: cmake -P build.cmake
       - name: Install SDK and build the plugin independently
         shell: pwsh
         run: |
           cmake --install build/release --prefix build/sdk --component SDK
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $sample = Join-Path $env:RUNNER_TEMP 'independent-plugin'
-          Copy-Item -LiteralPath build/sdk/examples/hello-plugin -Destination $sample -Recurse
+          Copy-Item -LiteralPath build/sdk/examples/screenshot -Destination $sample -Recurse
           $config = Get-ChildItem build/sdk -Recurse -Filter AlcorViewerSDKConfig.cmake | Select-Object -First 1
           cmake -S $sample -B "$sample/build" -G Ninja -DCMAKE_BUILD_TYPE=Release "-DAlcorViewerSDK_DIR=$($config.DirectoryName)"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -58,11 +69,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cmake --install "$sample/build" --prefix "$sample/output" --component Example
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $env:ALCOR_TEST_PLUGIN = (Get-ChildItem "$sample/output/extensions" -File | Select-Object -First 1).FullName
-          ctest --preset release -R integration --output-on-failure
-      - name: Stage runtime
-        if: runner.os != 'Windows'
-        run: cmake --install build/release --prefix build/portable --component Runtime
+          if (!(Get-ChildItem "$sample/output/extensions" -File)) { throw 'Missing example plugin' }
       - name: Bundle Linux runtime
         if: runner.os == 'Linux'
         run: tar -czf build/Alcor-Viewer-linux.tar.gz -C build/portable .
@@ -72,13 +79,17 @@ jobs:
       - name: Bundle Windows runtime
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./packaging/windows.ps1
+        run: |
+          $zip = 'build/Alcor-Viewer-windows-x64.zip'
+          Compress-Archive -Path build/portable/* -DestinationPath $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $(Split-Path $zip -Leaf)" | Set-Content "$zip.sha256" -Encoding ascii
       - uses: actions/upload-artifact@v6
         with:
           name: Alcor-Viewer-${{ matrix.os }}
           path: |
-            build/dist/*.zip
-            build/dist/*.sha256
+            build/Alcor-Viewer*.zip
+            build/Alcor-Viewer*.sha256
             build/Alcor-Viewer*.tar.gz
             build/Alcor-Viewer*.dmg
             build/sdk

@@ -119,6 +119,15 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(std::make_uniq
     connect(&m_detailDelay, &QTimer::timeout, this, &MainWindow::refine);
     connect(m_canvas, &Canvas::viewChanged, this, &MainWindow::updateView);
     connect(m_canvas, &Canvas::contextRequested, this, &MainWindow::contextMenu);
+    connect(&m_animation, &Animation::failed, this, &MainWindow::fail);
+    connect(&m_animation, &Animation::frameReady, this, [this](const QImage& frame) {
+        m_canvas->setImage(frame, frame.size());
+    });
+    connect(&m_animation, &Animation::playingChanged, this, [this](bool playing) {
+        m_media.playing = playing;
+        m_plugins.update(Alcor::Event::Playback, m_media);
+        refresh();
+    });
     connect(m_playback, &Playback::failed, this, &MainWindow::fail);
     connect(m_playback, &Playback::playingChanged, this, [this](bool playing) {
         m_media.playing = playing;
@@ -177,6 +186,7 @@ void MainWindow::setupActions() {
         if(isFullScreen()) toggleFullscreen();
     });
     m_play = add("video.toggle", tr("播放或暂停"), Qt::Key_Space, [this] { m_playback->toggle(); });
+    m_animationPlay = add("animation.toggle", tr("暂停动图"), Qt::Key_Space, [this] { m_animation.toggle(); }, Symbol::Pause);
     auto command = [this, add](const QString& id, const QString& title, Symbol symbol, QKeySequence key = {}) {
         auto action = add(id, title, key, [this, id] { fileCommand(id, m_menuSerial ? m_menuSerial : m_media.serial); }, symbol);
         m_fileActions.append(action);
@@ -187,14 +197,17 @@ void MainWindow::setupActions() {
     command("file.copyPath", tr("复制为路径"), Symbol::Path, QKeySequence("Ctrl+Shift+C"));
     auto save = command("file.saveAs", tr("另存为…"), Symbol::Save, QKeySequence::SaveAs);
     command("file.reveal", tr("打开文件所在位置"), Symbol::Folder);
-    ui->tools->addActions({copy, trash, save});
+    ui->tools->addActions({copy, trash, save, m_animationPlay});
 }
 
 void MainWindow::setupPlugins() {
     const auto userDir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/extensions";
     m_plugins.discover({QCoreApplication::applicationDirPath() + "/extensions", userDir});
     m_plugins.setImageProvider([this](PluginManager::ImageReply reply) {
-        if(m_media.isVideo()) {
+        if(m_media.isAnimation()) {
+            const auto image = m_animation.currentImage();
+            reply(image, image.isNull() ? tr("无法读取当前动图帧。") : QString{});
+        } else if(m_media.isVideo()) {
             const auto image = m_canvas->videoFrameImage();
             reply(image, image.isNull() ? tr("无法读取当前视频帧。") : QString{});
         } else {
@@ -226,7 +239,7 @@ void MainWindow::setupPlugins() {
 
 void MainWindow::chooseFile() {
     const auto path = QFileDialog::getOpenFileName(
-        this, tr("打开图片或视频"), m_media.filePath.isEmpty() ? QString() : QFileInfo(m_media.filePath).absolutePath(),
+        this, tr("打开静态图片、动图或视频"), m_media.filePath.isEmpty() ? QString() : QFileInfo(m_media.filePath).absolutePath(),
         MediaFiles::dialogFilter());
     if(!path.isEmpty()) open(path);
 }
@@ -246,6 +259,7 @@ void MainWindow::navigate(int step) {
 void MainWindow::reset() {
     m_detailDelay.stop();
     m_images.reset();
+    m_animation.stop();
     m_playback->stop();
     m_canvas->clear();
     m_decoded = {};
@@ -258,7 +272,7 @@ void MainWindow::reset() {
     m_notice->hide();
     ui->pages->setCurrentWidget(ui->welcome);
     ui->heading->setText("Alcor-Viewer");
-    ui->hint->setText(tr("拖入一张图片或一段视频，使用 ← → 浏览同目录文件"));
+    ui->hint->setText(tr("拖入静态图片、动图或视频，使用 ← → 浏览同目录文件"));
     ui->choose->show();
     setWindowTitle("Alcor-Viewer");
     refresh();
@@ -267,7 +281,9 @@ void MainWindow::reset() {
 void MainWindow::load(const QString& path) {
     reset();
     m_media.filePath = path;
-    m_media.kind = MediaFiles::kind(path);
+    const auto candidate = MediaFiles::kind(path);
+    // The background reader decides whether this is a still or a sequence.
+    m_media.kind = candidate == Alcor::Kind::Image ? Alcor::Kind::None : candidate;
     m_plugins.update(Alcor::Event::Changed, m_media);
     const auto name = QFileInfo(path).fileName();
     setWindowTitle(name + QStringLiteral("  —  Alcor-Viewer"));
@@ -283,14 +299,20 @@ void MainWindow::load(const QString& path) {
     if(m_media.kind == Alcor::Kind::Video) {
         m_playback->open(path);
         refresh();
-    } else if(m_media.kind == Alcor::Kind::Image) {
+    } else if(candidate == Alcor::Kind::Image) {
         m_images.request(m_file, targetSize(), [this, serial = m_media.serial](const Decoded& image) {
             if(m_media.serial != serial) return;
             if(image.pixels.isNull() || !m_file.current()) {
                 fail(image.error.isEmpty() ? tr("文件已经变化，请重新打开。") : image.error);
                 return;
             }
-            m_decoded = image;
+            m_media.kind = image.animated() ? Alcor::Kind::Animation : Alcor::Kind::Image;
+            if(image.animated()) {
+                m_animation.start(m_file, image, m_images.budget());
+                m_media.playing = m_animation.playing();
+            } else {
+                m_decoded = image;
+            }
             m_canvas->setImage(image.pixels, image.original);
             ready(image.original);
             if(image.limited) notify(tr("原图超出解码上限，正在显示预览。可另存原文件。"));
@@ -302,6 +324,7 @@ void MainWindow::load(const QString& path) {
 }
 
 void MainWindow::fail(const QString& reason) {
+    m_animation.stop();
     m_playback->stop();
     m_canvas->clear();
     m_media.ready = m_media.playing = false;
@@ -326,7 +349,7 @@ void MainWindow::ready(QSize size) {
     m_media.ready = true;
     m_media.mediaToView = m_canvas->view().transform();
     m_media.viewport = m_canvas->size();
-    m_footer->setFile(QFileInfo(m_media.filePath).suffix().toUpper(), size, m_file.bytes, !m_media.isImage());
+    m_footer->setFile(QFileInfo(m_media.filePath).suffix().toUpper(), size, m_file.bytes, m_media.kind);
     if(m_media.isImage() && !m_decoded.full()) m_detailDelay.start();
     m_plugins.update(Alcor::Event::Ready, m_media);
     refresh();
@@ -341,6 +364,13 @@ void MainWindow::refresh() {
         action->setVisible(m_media.ready);
     }
     m_play->setEnabled(m_playback->player() != nullptr);
+    m_animationPlay->setVisible(m_media.isAnimation());
+    m_animationPlay->setEnabled(m_media.isAnimation());
+    if(m_media.isAnimation()) {
+        m_animationPlay->setText(m_media.playing ? tr("暂停动图") : tr("播放动图"));
+        m_animationPlay->setIcon(Controls::icon(m_media.playing ? Symbol::Pause : Symbol::Play));
+        m_animationPlay->setToolTip(m_animationPlay->text() + tr("  空格"));
+    }
     for(auto action : {m_fit, m_original, m_zoomIn, m_zoomOut}) action->setEnabled(m_media.ready);
     m_footer->setPreview(m_media.isImage() && !m_decoded.full() ? (m_decoded.limited ? tr("预览（已达解码上限）") : tr("预览"))
                                                                 : QString());
@@ -386,7 +416,8 @@ void MainWindow::refine() {
 }
 
 void MainWindow::prefetch() {
-    if(m_media.isImage() && !m_directory.busy()) m_images.prefetch(m_directory.neighbours(), targetSize());
+    if((m_media.isImage() || m_media.isAnimation()) && !m_directory.busy())
+        m_images.prefetch(m_directory.neighbours(), targetSize());
 }
 
 void MainWindow::notify(const QString& text) {
@@ -594,6 +625,7 @@ void MainWindow::contextMenu(QPoint pos) {
     if(!m_media.ready) return;
     QMenu menu(this);
     Controls::styleMenu(&menu);
+    if(m_media.isAnimation()) menu.addAction(m_animationPlay);
     menu.addActions(m_fileActions);
     auto extras = m_plugins.commands("viewer.context");
     extras.removeIf([](auto action) { return !action->isVisible(); });
@@ -644,11 +676,11 @@ void MainWindow::fileCommand(const QString& id, quint64 serial) {
 
     const auto source = m_file;
     if(id == "file.copy") {
-        if(m_media.isVideo()) {
+        if(m_media.isVideo() || m_media.isAnimation()) {
             auto data = new QMimeData;
             data->setUrls({QUrl::fromLocalFile(source.path)});
             QApplication::clipboard()->setMimeData(data);
-            notify(tr("已复制视频文件"));
+            notify(m_media.isAnimation() ? tr("已复制动图文件") : tr("已复制视频文件"));
         } else {
             fullImage([this, url = QUrl::fromLocalFile(source.path)](const QImage& image, const QString& error) {
                 if(image.isNull()) return notify(tr("复制失败，剪贴板内容已保留。%1").arg(error));
@@ -686,6 +718,7 @@ void MainWindow::fileCommand(const QString& id, quint64 serial) {
         if(!confirm(tr("移入回收站"), tr("将“%1”移入回收站？").arg(name))) return;
         if(!checkFile(serial)) return;
 
+        if(m_media.isAnimation()) m_animation.stop();
         // Release the open video file before Windows tries to move it to the recycle bin.
         if(auto player = m_playback->player()) {
             m_playback->stop();
@@ -693,7 +726,7 @@ void MainWindow::fileCommand(const QString& id, quint64 serial) {
         }
         const auto error = Files::trash(source);
         if(!error.isEmpty()) {
-            if(m_media.isVideo() && m_media.serial == serial) load(source.path);
+            if((m_media.isVideo() || m_media.isAnimation()) && m_media.serial == serial) load(source.path);
             notify(error);
             return;
         }

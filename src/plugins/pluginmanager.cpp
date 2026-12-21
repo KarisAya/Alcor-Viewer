@@ -26,7 +26,7 @@ struct Command {
     QAction* action;
     int order;
     QStringList locations;
-    QString when;
+    Alcor::Kind kind; // None matches every ready medium.
 };
 }  // namespace
 
@@ -56,7 +56,7 @@ struct PluginManager::Extension final : Alcor::Host {
         emit owner->message(text);
     }
     void requestImage(quint64 tag) override {
-        if(!owner->m_provider || !owner->m_media.ready || !instance) return;
+        if(!owner->m_provider || !owner->m_media.ready || !available()) return;
         owner->m_provider([this, guard = QPointer<PluginManager>(owner), tag, generation = activation,
                            serial = owner->m_media.serial](const QImage& image, const QString& error) {
             if(guard && instance && generation == activation && serial == owner->m_media.serial && owner->m_media.ready)
@@ -107,6 +107,12 @@ void PluginManager::discover(const QStringList& directories, bool remember) {
                 const auto id = cmd.value("id").toString();
                 const auto title = cmd.value("title").toString().trimmed();
                 const auto when = cmd.value("when").toString();
+                Alcor::Kind kind;
+                if(when == "media.isImage") kind = Alcor::Kind::Image;
+                else if(when == "media.isAnimation") kind = Alcor::Kind::Animation;
+                else if(when == "media.isVideo") kind = Alcor::Kind::Video;
+                else if(when == "media.ready") kind = Alcor::Kind::None;
+                else break;
                 QStringList locations;
                 for(const auto& place : cmd.value("locations").toArray()) {
                     if(place != "toolbar.topLeft" && place != "viewer.context") {
@@ -116,15 +122,14 @@ void PluginManager::discover(const QStringList& directories, bool remember) {
                     locations.append(place.toString());
                 }
                 if(!identifier.match(id).hasMatch() || !id.startsWith(ext.id + '.') || title.isEmpty() || localIds.contains(id) ||
-                   commandIds.contains(id) || locations.isEmpty() ||
-                   (when != "media.isImage" && when != "media.isVideo" && when != "media.ready"))
+                   commandIds.contains(id) || locations.isEmpty())
                     break;
                 localIds.insert(id);
                 auto action = new QAction(Controls::icon(cmd.value("icon").toString()), title, &ext.loader);
                 action->setIconVisibleInMenu(true);
                 action->setObjectName(id);
                 action->setCheckable(cmd.value("checkable").toBool());
-                ext.commands.append({action, cmd.value("order").toInt(100), locations, when});
+                ext.commands.append({action, cmd.value("order").toInt(100), locations, kind});
                 connect(action, &QAction::triggered, this, [this, &ext, action] { run(ext, action); });
             }
             if(commands.isEmpty() || ext.commands.size() != commands.size()) {
@@ -195,8 +200,7 @@ void PluginManager::refresh() {
     for(const auto& ext : m_extensions) {
         for(const auto& cmd : std::as_const(ext->commands)) {
             const bool available = ext->toggle->isChecked() && m_media.ready &&
-                                   (cmd.when == "media.ready" || (cmd.when == "media.isImage" && m_media.isImage()) ||
-                                    (cmd.when == "media.isVideo" && m_media.isVideo()));
+                                   (cmd.kind == Alcor::Kind::None || cmd.kind == m_media.kind);
             cmd.action->setVisible(available);
             cmd.action->setEnabled(available);
         }
@@ -227,7 +231,9 @@ void PluginManager::update(Alcor::Event event, const Alcor::Media& media) {
     m_media = media;
     if(event != Alcor::Event::View) refresh();
     for(const auto& ext : m_extensions) {
-        if(ext->instance) ext->instance->onEvent(event, media);
+        // Even an unavailable extension must be able to cancel work for the old file.
+        if(ext->instance && (event == Alcor::Event::Changed || ext->available()))
+            ext->instance->onEvent(event, media);
     }
 }
 
