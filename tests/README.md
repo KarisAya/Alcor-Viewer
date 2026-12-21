@@ -2,7 +2,7 @@
 
 在仓库根目录按 [README](../README.md) 构建 `release` 预设后运行 `ctest --preset release --output-on-failure`。Qt Test 明细位于构建目录的 `tests/i18n.log` 和 `tests/media.log`。CTest 使用 `offscreen` 后端，运行时需要 Qt Test、GIF 和可解码 H.264 的 Qt Multimedia 后端。
 
-`ctest --preset release -R i18n` 可单独运行双语测试，无需额外媒体样本。它验证启动参数、系统语言顺序、简繁体匹配、英文回退、界面和后台错误、清单缺失译文时的兼容性。构建内置插件时还会验证启用前的名称和命令标题，以及启用后的截图提示与翻译隔离。Qt 套件提供 `lcheck` 时，CTest 还会检查 `.ts` 文件中的占位符、快捷键、空白和标点，包括已完成的译文。
+`ctest --preset release -R i18n` 可单独运行国际化测试，无需额外媒体样本。它验证启动参数、系统语言顺序、简繁体匹配、英文回退、界面和后台错误、清单缺失译文时的兼容性。构建内置插件时还会验证启用前的名称和命令标题，以及启用后的复制视频帧的提示与翻译隔离。Qt 套件提供 `lcheck` 时，CTest 还会检查 `.ts` 文件中的占位符、快捷键、空白和标点，包括已完成的译文。
 
 ## 媒体样本
 

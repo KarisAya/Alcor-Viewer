@@ -33,7 +33,7 @@ ctest --preset release
 ```sh
 cmake --build build/Windows/release --target update_translations
 linguist src/i18n/alcor_zh_CN.ts
-linguist extensions/screenshot/i18n/screenshot_zh_CN.ts
+linguist extensions/videoframe/i18n/videoframe_zh_CN.ts
 cmake --build --preset release
 ```
 

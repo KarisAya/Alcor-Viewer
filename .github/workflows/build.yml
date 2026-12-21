@@ -56,7 +56,7 @@ jobs:
         run: cmake --install "${{ env.BUILD_DIR }}" --prefix build/sdk --component SDK
       - name: Configure the standalone SDK example
         run: >-
-          qt-cmake -S build/sdk/examples/screenshot -B build/example -G Ninja
+          qt-cmake -S build/sdk/examples/videoframe -B build/example -G Ninja
           -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=${{ github.workspace }}/build/sdk"
       - name: Build the standalone SDK example
         run: cmake --build build/example

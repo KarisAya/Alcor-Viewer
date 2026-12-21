@@ -6,7 +6,7 @@ option(ALCOR_BUILD_EXTENSIONS "Build the bundled viewer extensions" ON)
 option(BUILD_TESTING "Build the viewer tests and probe extensions" OFF)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Widgets Concurrent Multimedia LinguistTools)
-qt_standard_project_setup(REQUIRES 6.8 I18N_SOURCE_LANGUAGE en I18N_TRANSLATED_LANGUAGES zh_CN)
+qt_standard_project_setup(REQUIRES 6.8 I18N_SOURCE_LANGUAGE en I18N_TRANSLATED_LANGUAGES zh_CN zh_TW ja)
 
 include(cmake/ImageCodecs.cmake)
 include(cmake/Extensions.cmake)
@@ -14,8 +14,8 @@ add_subdirectory(sdk)
 add_subdirectory(src)
 
 if(ALCOR_BUILD_EXTENSIONS)
-    add_subdirectory(extensions/screenshot)
-    alcor_attach_extensions(Alcor-Viewer Screenshot)
+    add_subdirectory(extensions/videoframe)
+    alcor_attach_extensions(Alcor-Viewer Videoframe)
 endif()
 
 if(BUILD_TESTING)

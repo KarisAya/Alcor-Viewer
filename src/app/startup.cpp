@@ -19,6 +19,8 @@ QString selectLanguage(const QStringList& preferences) {
             }
             case QLocale::English:
                 return QStringLiteral("en");
+            case QLocale::Japanese:
+                return QStringLiteral("ja");
             default:
                 continue;
         }

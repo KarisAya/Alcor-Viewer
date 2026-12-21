@@ -1,8 +1,8 @@
 # 编写 Alcor-Viewer 插件
 
-宿主与插件使用 `alcor/plugin.h` 中的 `ALCOR_PLUGIN_IID` 标识接口版本。视频截图示例使用公开 SDK 和 Qt Gui，构建译文需要 Qt LinguistTools。
+宿主与插件使用 `alcor/plugin.h` 中的 `ALCOR_PLUGIN_IID` 标识接口版本。视频视频帧示例使用公开 SDK 和 Qt Gui，构建译文需要 Qt LinguistTools。
 
-[`extensions/screenshot`](../extensions/screenshot) 展示一次性命令。`plugin.json` 声明相机图标和视频可见条件。用户点击后，插件调用 `host.requestImage()`，在 `imageReady()` 中复制当前帧并调用 `host.notify()` 提示结果。
+[`extensions/videoframe`](../extensions/videoframe) 展示一次性命令。`plugin.json` 声明相机图标和视频可见条件。用户点击后，插件调用 `host.requestImage()`，在 `imageReady()` 中复制当前帧并调用 `host.notify()` 提示结果。
 
 ## 独立构建
 
@@ -11,13 +11,13 @@
 ```powershell
 cmake --install build/Windows/release --prefix build/sdk --component SDK
 $sample = Join-Path $env:TEMP ('alcor-example-' + [Guid]::NewGuid().ToString('N'))
-Copy-Item -LiteralPath build/sdk/examples/screenshot -Destination $sample -Recurse
+Copy-Item -LiteralPath build/sdk/examples/videoframe -Destination $sample -Recurse
 cmake -S $sample -B "$sample/build" -G Ninja -DCMAKE_BUILD_TYPE=Release "-DAlcorViewerSDK_DIR=$PWD/build/sdk/lib/cmake/AlcorViewerSDK"
 cmake --build "$sample/build"
 cmake --install "$sample/build" --prefix "$sample/output" --component Example
 ```
 
-其他系统可将 `build/sdk/examples/screenshot` 复制到仓库外，以同样的 CMake 参数配置并构建。若 `CMAKE_INSTALL_LIBDIR` 不为 `lib`，将 `AlcorViewerSDK_DIR` 指向实际包含 `AlcorViewerSDKConfig.cmake` 的目录。也可将 SDK 安装前缀加入 `CMAKE_PREFIX_PATH`。
+其他系统可将 `build/sdk/examples/videoframe` 复制到仓库外，以同样的 CMake 参数配置并构建。若 `CMAKE_INSTALL_LIBDIR` 不为 `lib`，将 `AlcorViewerSDK_DIR` 指向实际包含 `AlcorViewerSDKConfig.cmake` 的目录。也可将 SDK 安装前缀加入 `CMAKE_PREFIX_PATH`。
 
 最小的外部 CMake 项目如下。
 
@@ -32,7 +32,7 @@ alcor_add_plugin(MyPlugin myplugin.cpp plugin.json)
 
 ## 插件声明和生命周期
 
-插件继承 `QObject` 与 `Alcor::Plugin`，在类中声明 `Q_OBJECT`、`Q_PLUGIN_METADATA(IID ALCOR_PLUGIN_IID FILE "plugin.json")`、`Q_INTERFACES(Alcor::Plugin)`。如果定义在 `.cpp` 内，请在末尾包含同名 `.moc`。可参考 `screenshot.cpp` 和 `plugin.json`。
+插件继承 `QObject` 与 `Alcor::Plugin`，在类中声明 `Q_OBJECT`、`Q_PLUGIN_METADATA(IID ALCOR_PLUGIN_IID FILE "plugin.json")`、`Q_INTERFACES(Alcor::Plugin)`。如果定义在 `.cpp` 内，请在末尾包含同名 `.moc`。可参考 `videoframe.cpp` 和 `plugin.json`。
 
 | 字段 | 约定 |
 | --- | --- |
@@ -80,7 +80,7 @@ alcor_add_plugin(MyPlugin myplugin.cpp plugin.json)
 
 在 `activate(Alcor::Host &host)` 中读取 `host.uiLanguage()`。当前返回 `en` 或 `zh_CN`，与清单中的语言键一致。插件窗口、提示和内置内容使用这个语言代码，避免自行读取系统语言或保存语言偏好。`host.notify()` 显示插件传入的最终文本，`imageReady()` 的 `error` 已由宿主生成，可作为 `%1` 参数传入。
 
-截图示例通过 `qt_add_translations()` 把自己的 `.qm` 嵌入以插件 ID 命名的资源目录。`QT_TR_NOOP()` 标记英文源文案供 `lupdate` 提取，插件私有的 `QTranslator` 按类名和源文案查找译文，缺失时显示英文。这样启用或停用插件不会改变宿主和其他插件的翻译。独立构建时也可使用 `cmake --build <构建目录> --target update_translations` 更新 `.ts`。清单译文直接编辑 JSON 后重新构建。
+视频帧示例通过 `qt_add_translations()` 把自己的 `.qm` 嵌入以插件 ID 命名的资源目录。`QT_TR_NOOP()` 标记英文源文案供 `lupdate` 提取，插件私有的 `QTranslator` 按类名和源文案查找译文，缺失时显示英文。这样启用或停用插件不会改变宿主和其他插件的翻译。独立构建时也可使用 `cmake --build <构建目录> --target update_translations` 更新 `.ts`。清单译文直接编辑 JSON 后重新构建。
 
 ## 按媒体模式限制功能
 

@@ -31,15 +31,15 @@ private slots:
         };
         QCOMPARE(system({}), "en");
         QCOMPARE(system({"de", "fr"}), "en");
-        QCOMPARE(system({"ja-JP", "zh-CN", "en-US"}), "zh_CN");
+        QCOMPARE(system({"ja-JP", "zh-CN", "en-US"}), "ja");
         QCOMPARE(system({"en-GB", "zh-CN"}), "en");
         QCOMPARE(system({"zh"}), "zh_CN");
         QCOMPARE(system({"zh_SG"}), "zh_CN");
         QCOMPARE(system({"zh_CN.UTF-8"}), "zh_CN");
-        QCOMPARE(system({"zh-Hans-HK"}), "zh_CN");
-        QCOMPARE(system({"zh-TW", "zh-Hant", "zh", "en"}), "en");
-        QCOMPARE(system({"zh-HK", "zh-Hans-SG"}), "zh_CN");
-        QCOMPARE(system(QLocale("zh_TW").uiLanguages()), "en");
+        QCOMPARE(system({"zh-Hans-HK"}), "zh_TW");
+        QCOMPARE(system({"zh-TW", "zh-Hant", "zh", "en"}), "zh_TW");
+        QCOMPARE(system({"zh-HK", "zh-Hans-SG"}), "zh_TW");
+        QCOMPARE(system(QLocale("zh_TW").uiLanguages()), "zh_TW");
         QCOMPARE(system(QLocale("zh_CN").uiLanguages()), "zh_CN");
     }
 
@@ -54,11 +54,11 @@ private slots:
         options = parseStartupOptions({"viewer", "--lang=zh_CN", path}, {"en"});
         QCOMPARE(options.language, "zh_CN");
         QCOMPARE(options.file, path);
-        for (auto locale : {"fr-FR", "zh_Hant", "zh-TW", "zh-hant-hk", "zh_MO"}) {
-            options = parseStartupOptions({"viewer", "--lang", locale}, system);
-            QCOMPARE(options.language, "en");
-            QVERIFY(options.file.isEmpty());
-        }
+        options = parseStartupOptions({"viewer", "--lang", "zh-TW"}, system);
+        QCOMPARE(options.language, "zh_TW");
+        QVERIFY(options.file.isEmpty());
+        QCOMPARE(parseStartupOptions({"viewer", "--lang", "fr-FR"}, system).language, "en");
+        QCOMPARE(parseStartupOptions({"viewer", "--lang", "ja-JP", path}, system).language, "ja");
         options = parseStartupOptions({"viewer", path}, system);
         QCOMPARE(options.language, "zh_CN");
         QCOMPARE(options.file, path);
@@ -205,25 +205,48 @@ private slots:
         QVERIFY(!Plugins::Manifest::parse(data, "zh_CN", error));
     }
 
-#ifdef ALCOR_SCREENSHOT_DIR
-    void screenshotPlugin_data() { viewer_data(); }
-    void screenshotPlugin()
+#ifdef ALCOR_VIDEOFRAME_DIR
+    void videoFramePlugin_data()
+    {
+        QTest::addColumn<QString>("language");
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<QString>("title");
+        QTest::addColumn<QString>("failure");
+        QTest::addColumn<QString>("success");
+        QTest::newRow("english") << QStringLiteral("en") << QStringLiteral("Copy Video Frame")
+            << QStringLiteral("Copy Current Frame") << QStringLiteral("Could not copy the current video frame. E42")
+            << QStringLiteral("Video frame copied to the clipboard");
+        QTest::newRow("simplified") << QStringLiteral("zh_CN") << QStringLiteral("复制视频帧")
+            << QStringLiteral("复制当前帧") << QStringLiteral("无法复制当前视频帧。E42")
+            << QStringLiteral("已将视频帧复制到剪贴板");
+        QTest::newRow("traditional") << QStringLiteral("zh_TW") << QStringLiteral("複製影片影格")
+            << QStringLiteral("複製目前影格") << QStringLiteral("無法複製目前的影片影格。E42")
+            << QStringLiteral("已將影片影格複製到剪貼簿");
+        QTest::newRow("japanese") << QStringLiteral("ja") << QStringLiteral("動画フレームをコピー")
+            << QStringLiteral("現在のフレームをコピー") << QStringLiteral("現在の動画フレームをコピーできませんでした。E42")
+            << QStringLiteral("動画フレームをクリップボードにコピーしました");
+    }
+
+    void videoFramePlugin()
     {
         QFETCH(QString, language);
-        const bool zh = language == "zh_CN";
+        QFETCH(QString, name);
+        QFETCH(QString, title);
+        QFETCH(QString, failure);
+        QFETCH(QString, success);
         const UiTranslations translations(language);
         PluginManager manager(translations.language());
-        manager.discover({ALCOR_SCREENSHOT_DIR}, false);
+        manager.discover({ALCOR_VIDEOFRAME_DIR}, false);
         QCOMPARE(manager.switches().size(), 1);
         auto toggle = manager.switches().first();
         QVERIFY(!toggle->isChecked());
-        QCOMPARE(toggle->objectName(), "org.alcorviewer.screenshot");
-        QCOMPARE(toggle->text(), zh ? QStringLiteral("视频截图") : QStringLiteral("Video Screenshot"));
+        QCOMPARE(toggle->objectName(), "org.alcorviewer.videoframe");
+        QCOMPARE(toggle->text(), name);
         const auto commands = manager.commands(Plugins::Location::Toolbar);
         QCOMPARE(commands.size(), 1);
         auto copy = commands.first();
-        QCOMPARE(copy->objectName(), "org.alcorviewer.screenshot.copy");
-        QCOMPARE(copy->text(), zh ? QStringLiteral("截图") : QStringLiteral("Take Screenshot"));
+        QCOMPARE(copy->objectName(), "org.alcorviewer.videoframe.copy");
+        QCOMPARE(copy->text(), title);
         QVERIFY(!copy->isVisible());
 
         Alcor::Media video;
@@ -235,19 +258,17 @@ private slots:
         manager.setImageProvider([](PluginManager::ImageReply reply) { reply({}, "E42"); });
         copy->trigger();
         QCOMPARE(messages.size(), 1);
-        QCOMPARE(messages.takeFirst().first().toString(),
-                 zh ? QStringLiteral("截图失败。E42") : QStringLiteral("Could not take a screenshot. E42"));
+        QCOMPARE(messages.takeFirst().first().toString(), failure);
         // Enabling a plugin must not translate the same string elsewhere in the application.
-        QCOMPARE(QCoreApplication::translate("Screenshot", "Screenshot copied to the clipboard"),
-                 "Screenshot copied to the clipboard");
+        QCOMPARE(QCoreApplication::translate("Videoframe", "Video frame copied to the clipboard"),
+                 "Video frame copied to the clipboard");
         if (QGuiApplication::platformName() == "offscreen") {
             QImage frame(2, 2, QImage::Format_RGB32);
             frame.fill(Qt::blue);
             manager.setImageProvider([frame](PluginManager::ImageReply reply) { reply(frame, {}); });
             copy->trigger();
             QCOMPARE(messages.size(), 1);
-            QCOMPARE(messages.first().first().toString(),
-                     zh ? QStringLiteral("截图已复制到剪贴板") : QStringLiteral("Screenshot copied to the clipboard"));
+            QCOMPARE(messages.first().first().toString(), success);
             QCOMPARE(QGuiApplication::clipboard()->image(), frame);
         }
     }

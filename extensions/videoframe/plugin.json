@@ -1,0 +1,39 @@
+{
+  "id": "org.alcorviewer.videoframe",
+  "name": "Copy Video Frame",
+  "version": "0.1.0",
+  "translations": {
+    "zh_CN": {
+      "name": "复制视频帧",
+      "commands": {
+        "org.alcorviewer.videoframe.copy": "复制当前帧"
+      }
+    },
+    "zh_TW": {
+      "name": "複製影片影格",
+      "commands": {
+        "org.alcorviewer.videoframe.copy": "複製目前影格"
+      }
+    },
+    "ja": {
+      "name": "動画フレームをコピー",
+      "commands": {
+        "org.alcorviewer.videoframe.copy": "現在のフレームをコピー"
+      }
+    }
+  },
+  "commands": [
+    {
+      "id": "org.alcorviewer.videoframe.copy",
+      "title": "Copy Current Frame",
+      "icon": "Camera",
+      "modes": [
+        "video"
+      ],
+      "locations": [
+        "toolbar.topLeft",
+        "viewer.context"
+      ]
+    }
+  ]
+}
