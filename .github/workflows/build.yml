@@ -14,15 +14,19 @@ jobs:
       matrix:
         include:
           - os: windows-2022
+            system: Windows
             arch: win64_mingw
             tools: tools_mingw,qt.tools.win64_mingw1510
           - os: ubuntu-24.04
+            system: Linux
             arch: linux_gcc_64
           - os: macos-15
+            system: Darwin
             arch: clang_64
     runs-on: ${{ matrix.os }}
     env:
       CMAKE_BUILD_PARALLEL_LEVEL: 4
+      BUILD_DIR: build/${{ matrix.system }}/release
     steps:
       - uses: actions/checkout@v6
       - name: Install Linux build dependencies
@@ -32,7 +36,7 @@ jobs:
           sudo apt-get install -y ninja-build libgl1-mesa-dev libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libpulse0 perl
       - uses: actions/cache@v4
         with:
-          path: build/downloads
+          path: build/downloads/*.tar.gz
           key: image-codecs-${{ hashFiles('cmake/ImageCodecs.cmake') }}
       - uses: jurplel/install-qt-action@v4
         with:
@@ -40,61 +44,36 @@ jobs:
           arch: ${{ matrix.arch }}
           modules: qtmultimedia qtimageformats
           tools: ${{ matrix.tools }}
+          add-tools-to-path: true
           aqtversion: '>=3.3.0'
           cache: true
-      - name: Configure toolchain
-        shell: pwsh
-        run: |
-          if (!(Get-Command ninja -ErrorAction SilentlyContinue)) { python -m pip install ninja }
-          if ($IsWindows) {
-            $compiler = Get-ChildItem "$env:QT_ROOT_DIR/../../Tools" -Recurse -Filter g++.exe | Where-Object FullName -Match 'mingw1510_64' | Select-Object -First 1
-            if (!$compiler) { throw 'Missing Qt MinGW compiler' }
-            $compiler.DirectoryName | Out-File $env:GITHUB_PATH -Append
-            "CXX=$($compiler.FullName)" | Out-File $env:GITHUB_ENV -Append
-            "CC=$($compiler.DirectoryName)/gcc.exe" | Out-File $env:GITHUB_ENV -Append
-          }
-      - name: Build, test and stage runtime
-        run: cmake -P build.cmake
-      - name: Install SDK and build the plugin independently
-        shell: pwsh
-        run: |
-          cmake --install build/release --prefix build/sdk --component SDK
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $sample = Join-Path $env:RUNNER_TEMP 'independent-plugin'
-          Copy-Item -LiteralPath build/sdk/examples/screenshot -Destination $sample -Recurse
-          $config = Get-ChildItem build/sdk -Recurse -Filter AlcorViewerSDKConfig.cmake | Select-Object -First 1
-          cmake -S $sample -B "$sample/build" -G Ninja -DCMAKE_BUILD_TYPE=Release "-DAlcorViewerSDK_DIR=$($config.DirectoryName)"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --build "$sample/build"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --install "$sample/build" --prefix "$sample/output" --component Example
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if (!(Get-ChildItem "$sample/output/extensions" -File)) { throw 'Missing example plugin' }
-      - name: Bundle Linux runtime
-        if: runner.os == 'Linux'
-        run: tar -czf build/Alcor-Viewer-linux.tar.gz -C build/portable .
-      - name: Bundle macOS app
-        if: runner.os == 'macOS'
-        run: hdiutil create -fs HFS+ -srcfolder build/portable -volname Alcor-Viewer build/Alcor-Viewer.dmg
-      - name: Bundle Windows runtime
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $zip = 'build/Alcor-Viewer-windows-x64.zip'
-          Compress-Archive -Path build/portable/* -DestinationPath $zip
-          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $(Split-Path $zip -Leaf)" | Set-Content "$zip.sha256" -Encoding ascii
+      - name: Install Ninja
+        if: runner.os != 'Linux'
+        run: python -m pip install ninja
+      - name: Build, test and package the viewer
+        run: qt-cmake --workflow --preset release
+      - name: Install SDK
+        run: cmake --install "${{ env.BUILD_DIR }}" --prefix build/sdk --component SDK
+      - name: Configure the standalone SDK example
+        run: >-
+          qt-cmake -S build/sdk/examples/screenshot -B build/example -G Ninja
+          -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=${{ github.workspace }}/build/sdk"
+      - name: Build the standalone SDK example
+        run: cmake --build build/example
+      - name: Install the standalone SDK example
+        run: cmake --install build/example --prefix build/example-install --component Example
       - uses: actions/upload-artifact@v6
         with:
           name: Alcor-Viewer-${{ matrix.os }}
+          if-no-files-found: error
           path: |
-            build/Alcor-Viewer*.zip
-            build/Alcor-Viewer*.sha256
-            build/Alcor-Viewer*.tar.gz
-            build/Alcor-Viewer*.dmg
+            ${{ env.BUILD_DIR }}/packages/Alcor-Viewer-*.zip
+            ${{ env.BUILD_DIR }}/packages/Alcor-Viewer-*.tar.gz
+            ${{ env.BUILD_DIR }}/packages/Alcor-Viewer-*.dmg
+            ${{ env.BUILD_DIR }}/packages/Alcor-Viewer-*.sha256
             build/sdk
       - uses: actions/upload-artifact@v6
         if: failure()
         with:
           name: Logs-${{ matrix.os }}
-          path: build/release/tests/*.log
+          path: ${{ env.BUILD_DIR }}/tests/*.log

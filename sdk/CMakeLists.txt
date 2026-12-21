@@ -10,6 +10,7 @@ target_include_directories(SDK INTERFACE
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_link_libraries(SDK INTERFACE Qt6::Gui)
 target_compile_features(SDK INTERFACE cxx_std_20)
+target_compile_options(SDK INTERFACE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
 include(cmake/AlcorAddPlugin.cmake)
 
 set(package_dir ${CMAKE_INSTALL_LIBDIR}/cmake/AlcorViewerSDK)

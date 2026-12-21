@@ -9,6 +9,13 @@
 #include <QToolBar>
 #include <QtTest>
 
+// Keep incomplete fixture sets visible as failures.
+#define REQUIRE_MEDIA_FIXTURES() \
+    do { \
+        if (!QDir(ALCOR_FIXTURES).exists()) \
+            QSKIP("Set ALCOR_FIXTURES to the media fixture directory."); \
+    } while (false)
+
 namespace {
 QString sample(const QString &name)
 {
@@ -68,6 +75,7 @@ private slots:
 
     void formats()
     {
+        REQUIRE_MEDIA_FIXTURES();
         QFETCH(QString, extension);
         for (bool animated : {false, true}) {
             const auto path = sample((animated ? "animated." : "still.") + extension);
@@ -109,6 +117,7 @@ private slots:
 
     void finiteLoops()
     {
+        REQUIRE_MEDIA_FIXTURES();
         QFETCH(QString, name);
         QFETCH(int, plays);
         const auto file = FileStamp::read(sample(name));
@@ -136,6 +145,7 @@ private slots:
     void modeSwitch_data() { formats_data(); }
     void modeSwitch()
     {
+        REQUIRE_MEDIA_FIXTURES();
         QFETCH(QString, extension);
         MainWindow window;
         window.show();
@@ -185,6 +195,7 @@ private slots:
 
     void stillOnlyPlugin()
     {
+        REQUIRE_MEDIA_FIXTURES();
         MainWindow window;
         window.show();
         auto toggle = pluginSwitch(window, "test.static");
@@ -220,6 +231,7 @@ private slots:
 
     void changedDuringPlayback()
     {
+        REQUIRE_MEDIA_FIXTURES();
         QTemporaryDir directory;
         const auto path = directory.filePath("changed.gif");
         QVERIFY(QFile::copy(sample("animated.gif"), path));
@@ -239,6 +251,7 @@ private slots:
 
     void videoSwitch()
     {
+        REQUIRE_MEDIA_FIXTURES();
         MainWindow window;
         window.show();
         auto play = window.findChild<QAction *>("animation.toggle");
@@ -271,6 +284,7 @@ private slots:
 
     void corruptAndRenamed()
     {
+        REQUIRE_MEDIA_FIXTURES();
         QTemporaryDir tmp;
         const auto file = tmp.filePath(QStringLiteral("测试 动图.GIF"));
         QVERIFY(QFile::copy(sample("still.webp"), file));
@@ -291,6 +305,7 @@ private slots:
     void prefetchHandoff_data() { formats_data(); }
     void prefetchHandoff()
     {
+        REQUIRE_MEDIA_FIXTURES();
         QFETCH(QString, extension);
         ImageQueue queue;
         const auto file = FileStamp::read(sample("animated." + extension));
@@ -313,6 +328,7 @@ private slots:
 
     void sessionTransitions()
     {
+        REQUIRE_MEDIA_FIXTURES();
         MediaSession session;
         QSignalSpy ready(&session, &MediaSession::ready);
         QSignalSpy errors(&session, &MediaSession::failed);
@@ -348,6 +364,7 @@ private slots:
 
     void previewAndOriginal()
     {
+        REQUIRE_MEDIA_FIXTURES();
         QTemporaryDir directory;
         const auto path = directory.filePath("large.jpg");
         const QSize size(3000, 2000);
@@ -457,6 +474,7 @@ private slots:
 
     void saveOriginal()
     {
+        REQUIRE_MEDIA_FIXTURES();
         QTemporaryDir directory;
         const auto input = sample("animated.webp");
         const auto output = directory.filePath("副本.webp");
@@ -477,6 +495,7 @@ private slots:
 
     void switchCancelsSave()
     {
+        REQUIRE_MEDIA_FIXTURES();
         QTemporaryDir directory;
         const auto output = directory.filePath("unused.webp");
         MediaSession session;
@@ -540,7 +559,7 @@ private slots:
             QVERIFY(file.open(QIODevice::WriteOnly));
         }
         DirectoryIndex index;
-        index.scan(sample("still.gif"));
+        index.scan(directory.filePath("10.AVIF"));
         index.scan(directory.filePath("3.WEBP"));
         QTRY_VERIFY(!index.busy());
         QCOMPARE(index.count(), 4);
@@ -556,7 +575,7 @@ private slots:
 
     void localSamples()
     {
-        QDir media(sample("../media"));
+        QDir media(ALCOR_LOCAL_MEDIA);
         if (!media.exists("100million_token.avif") || !media.exists("angry_fish.gif") ||
             !media.exists("tech_stack_tower.webp"))
             QSKIP("Optional local samples are not installed");
