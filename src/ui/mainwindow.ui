@@ -31,7 +31,7 @@
        <property name="text"><string>插件</string></property>
        <property name="toolTip"><string>管理插件</string></property>
        <property name="popupMode"><enum>QToolButton::InstantPopup</enum></property>
-       <property name="toolButtonStyle"><enum>Qt::ToolButtonTextBesideIcon</enum></property>
+       <property name="toolButtonStyle"><enum>Qt::ToolButtonIconOnly</enum></property>
       </widget></item>
      </layout>
     </widget></item>
