@@ -17,6 +17,7 @@ qt_add_library(viewer STATIC
     ui/mainwindow.cpp ui/mainwindow.h ui/mainwindow.ui
 )
 target_include_directories(viewer PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+set_property(TARGET viewer PROPERTY AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/ui")
 target_compile_features(viewer PUBLIC cxx_std_20)
 target_link_libraries(viewer
     PUBLIC Alcor::SDK Qt6::Widgets Qt6::Concurrent Qt6::Multimedia
