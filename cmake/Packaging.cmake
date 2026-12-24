@@ -33,8 +33,8 @@ install(TARGETS Alcor-Viewer BUNDLE DESTINATION . COMPONENT Runtime
 
 if(ALCOR_BUILD_EXTENSIONS)
     add_subdirectory(extensions/videoframe)
-    add_subdirectory(extensions/ocr)
-    set(plugins Videoframe ocr)
+    add_subdirectory(extensions/ppocr)
+    set(plugins Videoframe ppocr)
     alcor_attach_extensions(Alcor-Viewer ${plugins})
     foreach(plugin IN LISTS plugins)
         alcor_install_plugin(${plugin} "${ALCOR_EXTENSIONS_DIR}" COMPONENT Runtime)

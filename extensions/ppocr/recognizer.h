@@ -1,10 +1,10 @@
 #pragma once
 
-#include "textlayout.h"
-
 #include <QMutex>
 #include <QThread>
 #include <QWaitCondition>
+
+#include "textlayout.h"
 
 namespace Ocr {
 
@@ -12,8 +12,8 @@ struct Options {
     QString detector;
     QString recognizer;
     int maxSide = 768;
-    double threshold = 0.45;
-    bool operator==(const Options &) const = default;
+    double threshold = 0.80;
+    bool operator==(const Options&) const = default;
 };
 
 struct Request {
@@ -28,16 +28,16 @@ struct Request {
 // (including the library) are created, used and destroyed on this thread.
 class Recognizer final : public QThread {
     Q_OBJECT
-public:
+   public:
     ~Recognizer() override;
     void submit(Request request);
     void cancel(bool releaseModels);
     void shutdown();
 
-signals:
+   signals:
     void recognized(quint64 tag, Ocr::TextLayout layout, QString error);
 
-private:
+   private:
     void run() override;
     QMutex m_mutex;
     QWaitCondition m_wake;
@@ -46,4 +46,4 @@ private:
     bool m_stopping = false;
 };
 
-} // namespace Ocr
+}  // namespace Ocr

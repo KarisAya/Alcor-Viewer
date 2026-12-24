@@ -14,9 +14,11 @@ struct Label {
 };
 
 struct TextLine {
-    static std::optional<TextLine> fromLabels(const QPolygonF &corners, const QList<Label> &labels);
+    static std::optional<TextLine> fromLabels(const QPolygonF& corners, const QList<Label>& labels);
     qsizetype caret(qreal x) const;
-    qsizetype length() const { return edges.size() - 1; }
+    qsizetype length() const {
+        return edges.size() - 1;
+    }
 
     // Both mouse input and painting use the same rectified line coordinates.
     QTransform toLocal;
@@ -29,13 +31,17 @@ struct TextLine {
 };
 
 class TextLayout {
-public:
+   public:
     TextLayout() = default;
     explicit TextLayout(QList<TextLine> lines);
-    bool empty() const { return m_lines.isEmpty(); }
+    bool empty() const {
+        return m_lines.isEmpty();
+    }
     bool hit(QPointF point) const;
     bool selectedAt(QPointF point) const;
-    bool hasSelection() const { return m_anchor != m_focus; }
+    bool hasSelection() const {
+        return m_anchor != m_focus;
+    }
     void clearSelection();
     bool press(QPointF point);
     bool drag(QPointF point);
@@ -43,13 +49,13 @@ public:
     void selectAll();
     QString selectedText() const;
     QString allText() const;
-    void paint(QPainter &painter) const;
+    void paint(QPainter& painter) const;
 
-private:
+   private:
     struct Position {
         qsizetype line = 0;
         qsizetype index = 0;
-        auto operator<=>(const Position &) const = default;
+        auto operator<=>(const Position&) const = default;
     };
     std::optional<Position> locate(QPointF point, bool nearest) const;
     Position end() const;
@@ -59,6 +65,6 @@ private:
     Position m_anchor, m_focus;
 };
 
-} // namespace Ocr
+}  // namespace Ocr
 
 Q_DECLARE_METATYPE(Ocr::TextLayout)
