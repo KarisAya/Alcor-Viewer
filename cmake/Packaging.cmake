@@ -1,54 +1,59 @@
-install(TARGETS Alcor-Viewer
-    BUNDLE DESTINATION . COMPONENT Runtime
-    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT Runtime
-)
-
-# A macOS bundle already contains its extensions beside the executable.
-get_target_property(extensions Alcor-Viewer ALCOR_EXTENSIONS)
-if(extensions AND APPLE)
-    foreach(extension IN LISTS extensions)
-        alcor_install_plugin(${extension}
-            "${PROJECT_NAME}.app/Contents/MacOS/extensions" COMPONENT Runtime)
+function(alcor_attach_extensions host)
+    # QCoreApplication::applicationDirPath() includes the configuration and bundle layout.
+    foreach(plugin IN LISTS ARGN)
+        get_property(subdir TARGET ${plugin} PROPERTY ALCOR_PLUGIN_SUBDIR)
+        set(output "$<TARGET_FILE_DIR:${host}>/extensions${subdir}")
+        set_target_properties(${plugin} PROPERTIES
+            LIBRARY_OUTPUT_DIRECTORY "${output}"
+            RUNTIME_OUTPUT_DIRECTORY "${output}")
     endforeach()
-elseif(extensions)
-    foreach(extension IN LISTS extensions)
-        alcor_install_plugin(${extension} "${CMAKE_INSTALL_BINDIR}/extensions" COMPONENT Runtime)
-    endforeach()
-endif()
+    add_dependencies(${host} ${ARGN})
+endfunction()
 
-qt_generate_deploy_app_script(
-    TARGET Alcor-Viewer
-    OUTPUT_SCRIPT deploy_viewer
-    NO_TRANSLATIONS
-    NO_UNSUPPORTED_PLATFORM_ERROR
-)
-install(SCRIPT "${deploy_viewer}" COMPONENT Runtime)
-
+set(ALCOR_EXTENSIONS_DIR "${CMAKE_INSTALL_BINDIR}/extensions")
+set(ALCOR_LICENSES_DIR "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/licenses")
 if(WIN32)
-    set(ALCOR_IMAGEFORMATS_DIR "" CACHE PATH "Optional Qt image format plugins from a compatible kit")
-    if(ALCOR_IMAGEFORMATS_DIR)
-        install(FILES "${ALCOR_IMAGEFORMATS_DIR}/qtiff.dll"
-            DESTINATION "${QT6_INSTALL_PLUGINS}/imageformats" COMPONENT Runtime OPTIONAL)
-    endif()
+    set(CPACK_GENERATOR ZIP)
+    set(ALCOR_PLATFORM windows-x86_64)
+    set(ALCOR_OCR_LIBRARY ppocr_ncnn.dll)
+elseif(APPLE)
+    set(CPACK_GENERATOR DragNDrop)
+    set(ALCOR_PLATFORM macos-${CMAKE_SYSTEM_PROCESSOR})
+    set(ALCOR_OCR_LIBRARY libppocr_ncnn.dylib)
+    set(ALCOR_EXTENSIONS_DIR "${PROJECT_NAME}.app/Contents/MacOS/extensions")
+else()
+    set(CPACK_GENERATOR TGZ)
+    string(REPLACE aarch64 arm64 arch "${CMAKE_SYSTEM_PROCESSOR}")
+    set(ALCOR_PLATFORM linux-${arch})
+    set(ALCOR_OCR_LIBRARY libppocr_ncnn.so)
 endif()
 
-install(FILES LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}" COMPONENT Runtime)
-install(FILES docs/THIRD_PARTY.md DESTINATION "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}" COMPONENT Runtime OPTIONAL)
-install(DIRECTORY extensions/videoframe DESTINATION examples COMPONENT SDK
-    FILES_MATCHING PATTERN "*.cpp" PATTERN "*.json" PATTERN "*.ts" PATTERN "CMakeLists.txt")
-install(DIRECTORY extensions/imagesize DESTINATION examples COMPONENT SDK
-    FILES_MATCHING PATTERN "*.cpp" PATTERN "*.json" PATTERN "*.txt")
+install(TARGETS Alcor-Viewer BUNDLE DESTINATION . COMPONENT Runtime
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT Runtime)
+
+if(ALCOR_BUILD_EXTENSIONS)
+    add_subdirectory(extensions/videoframe)
+    add_subdirectory(extensions/ocr)
+    set(plugins Videoframe ocr)
+    alcor_attach_extensions(Alcor-Viewer ${plugins})
+    foreach(plugin IN LISTS plugins)
+        alcor_install_plugin(${plugin} "${ALCOR_EXTENSIONS_DIR}" COMPONENT Runtime)
+    endforeach()
+endif()
+
+qt_generate_deploy_app_script(TARGET Alcor-Viewer OUTPUT_SCRIPT deploy_viewer NO_TRANSLATIONS)
+install(SCRIPT "${deploy_viewer}" COMPONENT Runtime)
+install(FILES LICENSE docs/THIRD_PARTY.md DESTINATION "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}" COMPONENT Runtime)
+foreach(port IN ITEMS libwebp libavif aom libyuv libjpeg-turbo)
+    install(FILES "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/${port}/copyright"
+        DESTINATION "${ALCOR_LICENSES_DIR}" RENAME "${port}.txt" COMPONENT Runtime)
+endforeach()
+install(DIRECTORY extensions/videoframe extensions/imagesize DESTINATION examples COMPONENT SDK
+    FILES_MATCHING PATTERN "*.cpp" PATTERN "*.json" PATTERN "*.ts" PATTERN "*.txt")
 
 set(CPACK_INSTALL_CMAKE_PROJECTS "${PROJECT_BINARY_DIR};${PROJECT_NAME};Runtime;/")
 set(CPACK_PACKAGE_DIRECTORY "${PROJECT_BINARY_DIR}/packages")
 set(CPACK_PACKAGE_CHECKSUM SHA256)
-set(CPACK_PACKAGE_VENDOR "AlcorViewer")
-set(CPACK_PACKAGE_FILE_NAME "${PROJECT_NAME}-${PROJECT_VERSION}-${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
-if(WIN32)
-    set(CPACK_GENERATOR ZIP)
-elseif(APPLE)
-    set(CPACK_GENERATOR DragNDrop)
-else()
-    set(CPACK_GENERATOR TGZ)
-endif()
+set(CPACK_PACKAGE_VENDOR AlcorViewer)
+set(CPACK_PACKAGE_FILE_NAME "${PROJECT_NAME}-${PROJECT_VERSION}-${ALCOR_PLATFORM}")
 include(CPack)

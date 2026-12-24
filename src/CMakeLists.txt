@@ -23,7 +23,7 @@ set_property(TARGET viewer PROPERTY AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE
 target_compile_features(viewer PUBLIC cxx_std_20)
 target_link_libraries(viewer
     PUBLIC Alcor::SDK Qt6::Widgets Qt6::Concurrent Qt6::Multimedia
-    PRIVATE webpdemux avif
+    PRIVATE WebP::webpdemux WebP::webp avif
 )
 target_compile_options(viewer PRIVATE
     "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Wextra;-Wpedantic>"
@@ -60,13 +60,7 @@ qt_add_translations(
 cmake_path(ABSOLUTE_PATH QT6_INSTALL_TRANSLATIONS BASE_DIRECTORY "${QT6_INSTALL_PREFIX}"
     NORMALIZE OUTPUT_VARIABLE qt_translations_dir)
 foreach(language IN LISTS QT_I18N_TRANSLATED_LANGUAGES)
-    foreach(catalog qtbase qtmultimedia)
-        set(qm "${qt_translations_dir}/${catalog}_${language}.qm")
-        if(EXISTS "${qm}")
-            list(APPEND qt_catalogs "${qm}")
-        endif()
-    endforeach()
+    list(APPEND qt_catalogs "${qt_translations_dir}/qtbase_${language}.qm"
+                            "${qt_translations_dir}/qtmultimedia_${language}.qm")
 endforeach()
-if(qt_catalogs)
-    qt_add_resources(viewer qt_translations PREFIX "/i18n" BASE "${qt_translations_dir}" FILES ${qt_catalogs})
-endif()
+qt_add_resources(viewer qt_translations PREFIX "/i18n" BASE "${qt_translations_dir}" FILES ${qt_catalogs})

@@ -10,13 +10,14 @@ Alcor-Viewer 的应用和示例沿用仓库中的 Apache License 2.0。此声明
 
 ### 随程序静态链接的解码器
 
-| 组件 | 用途 | 运行包中的声明文件（相对于 `share/Alcor-Viewer/licenses/`） |
-| --- | --- | --- |
-| libwebp 1.6.0 | WebP 静态解码、动图拆帧和合成 | `libwebp/COPYING`、`libwebp/PATENTS` |
-| libavif 1.4.2 | AVIF 静态图片和序列解析、色彩转换 | `libavif/LICENSE`，内含所用第三方代码声明 |
-| libaom 3.14.1 | AV1 解码 | `libaom/LICENSE`、`libaom/PATENTS` |
-| libyuv | 随解码库提供的像素处理代码 | `libyuv/LICENSE` 及 `libavif/LICENSE` 中的对应章节 |
+| 组件                | 用途                              | 运行包中的声明文件（相对于 `share/Alcor-Viewer/licenses/`） |
+| ------------------- | --------------------------------- | ----------------------------------------------------------- |
+| libwebp 1.6.0       | WebP 静态解码、动图拆帧和合成     | `libwebp.txt`                                               |
+| libavif 1.4.2       | AVIF 静态图片和序列解析、色彩转换 | `libavif.txt`                                               |
+| libaom 3.15.3       | AV1 解码                          | `aom.txt`                                                   |
+| libyuv 1989         | 像素格式和色彩转换                | `libyuv.txt`                                                |
+| libjpeg-turbo 3.2.1 | libyuv 的 JPEG 支持               | `libjpeg-turbo.txt`                                         |
 
-`cmake/ImageCodecs.cmake` 记录了源码归档、上游地址、备用地址与 SHA-256 校验值。组件源码和许可证来自校验后的同一份归档。
+`vcpkg.json` 固定依赖基线。打包时从各组件的 vcpkg 安装目录复制 `copyright` 文件。OCR 运行库和随附的许可证取自 PaddleOCR-ncnn-CPP v0.2.0 对应平台的发行包。
 
 本地构建产物用于开发验收。对外分发前请按实际二进制清单核对适用的 Qt 授权、许可证文本、第三方声明及对应源码获取方式，并确认编解码器在目标地区的分发条件。

@@ -26,21 +26,17 @@ Alcor-Viewer 是基于 Qt 6 Widgets 的图片、动图和视频查看器。可�
 
 ## 构建与翻译
 
-使用 CMake 3.25 或更高版本、Ninja、C++20 编译器、Perl 和 Qt 6.8 或更高版本。Qt 需要 Widgets、Concurrent、Multimedia 和 LinguistTools，测试还需要 Qt Test。启用默认插件时，配置还需要与当前系统和架构匹配的 PaddleOCR-ncnn-CPP v0.2.0 安装包。可以放在 `build/downloads/paddleocr-ncnn-v0.2.0-<平台>`，或用 `-DALCOR_OCR_DIR=<安装包目录>` 指定。发布工作流会从固定的上游提交构建该依赖。以下命令在已配置 Qt 和编译器的终端中运行。
+使用 CMake 3.25+、Ninja、C++20 编译器和 Qt 6.8+（Widgets、Concurrent、Multimedia、LinguistTools，测试另需 Qt Test）。在已配置编译器和 Qt 的终端设置 `VCPKG_ROOT` 指向 vcpkg 仓库，`CMAKE_PREFIX_PATH` 指向 Qt 套件。Windows 使用 Qt MinGW x64，Linux x86_64 需要 NASM。
+
+配置时，vcpkg 根据 [vcpkg.json](vcpkg.json) 安装 WebP、AVIF 及其依赖。默认构建内置插件，CMake 通过 `FetchContent` 下载并校验 [PaddleOCR-ncnn-CPP v0.2.0](https://github.com/KarisAya/PaddleOCR-ncnn-CPP/releases/tag/v0.2.0) 对应的 Windows x86_64、Linux x86_64、Linux ARM64 或 macOS ARM64 运行库。配置时传入 `-DALCOR_BUILD_EXTENSIONS=OFF` 可跳过内置插件和 OCR 下载。
 
 ```sh
-qt-cmake --preset release
+cmake --preset release -DBUILD_TESTING=OFF
 cmake --build --preset release
-ctest --preset release
+cpack --preset release
 ```
 
-如只需编译并生成本机发行包，可关闭测试并运行打包目标。Windows 示例命令如下。
-
-```powershell
-qt-cmake --preset release -DBUILD_TESTING=OFF
-cmake --build --preset release --parallel 5
-cmake --build --preset release --target package
-```
+发行包和 SHA-256 文件位于 `build/<系统>/release/packages/`。`cmake --workflow --preset debug` 用于调试构建，`cmake --workflow --preset release` 会依次配置、编译、测试和打包。
 
 英文是源语言。在 `.ui` 中直接写英文，`QObject` 子类用 `tr()`，其他代码用 `QCoreApplication::translate()`。保留文件名、路径、格式名和标识符，用 `%1`、`%2` 等占位符插入动态内容。上下文和源文案共同标识译文，使用 `tr()` 的控件应声明 `Q_OBJECT`。
 
@@ -53,6 +49,6 @@ linguist extensions/videoframe/i18n/videoframe_zh_CN.ts
 cmake --build --preset release
 ```
 
-提交 `.ts` 文件。常规构建用 `lrelease` 编译已完成的译文，自动将 `.qm` 嵌入宿主或插件。未翻译的条目显示英文。构建时可用的 `qtbase` 和 `qtmultimedia` 译文一并嵌入宿主。
+提交 `.ts` 文件。常规构建用 `lrelease` 编译已完成的译文，自动将 `.qm` 嵌入宿主或插件。未翻译的条目显示英文。Qt 套件中的 `qtbase` 和 `qtmultimedia` 译文一并嵌入宿主。
 
 插件清单中的名称和命令标题由插件作者单独维护。详见[插件开发与翻译约定](docs/PLUGINS.md)和[测试说明](tests/README.md)。
