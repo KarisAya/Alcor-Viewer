@@ -17,6 +17,7 @@
 
 #include "canvas/canvas.h"
 #include "controls.h"
+#include "pluginsettings.h"
 #include "videocontrols.h"
 #include "ui_mainwindow.h"
 #include "viewbar.h"
@@ -177,9 +178,11 @@ void MainWindow::setupActions()
         add("view.zoomOut", tr("Zoom Out"), QKeySequence::ZoomOut, [this] { m_canvas->zoom(1 / 1.2); }, Symbol::ZoomOut);
     m_fullscreen = add("view.fullscreen", tr("Full Screen"), Qt::Key_F11, &MainWindow::toggleFullscreen, Symbol::Fullscreen);
     add("view.escape", tr("Exit Full Screen"), Qt::Key_Escape, [this] {
-        if (isFullScreen())
+        if (!m_plugins.standardAction(Alcor::StandardAction::Escape) && isFullScreen())
             toggleFullscreen();
     });
+    add("view.selectAll", tr("Select All"), QKeySequence::SelectAll,
+        [this] { m_plugins.standardAction(Alcor::StandardAction::SelectAll); });
     m_play = add("media.toggle", tr("Play or Pause"), Qt::Key_Space, [this] { m_session.togglePlayback(); });
     m_animationPlay = add("animation.toggle", tr("Pause Animation"), {}, [this] { m_session.togglePlayback(); }, Symbol::Pause);
     auto command = [this, add](const QString &id, const QString &title, Symbol symbol, auto run, QKeySequence key = {}) {
@@ -193,7 +196,8 @@ void MainWindow::setupActions()
         m_fileActions.append(action);
         return action;
     };
-    auto copy = command("file.copy", tr("Copy"), Symbol::Copy, [this] { copyFile(); }, QKeySequence::Copy);
+    m_copy = command("file.copy", tr("Copy"), Symbol::Copy, [this] { copyFile(); }, QKeySequence::Copy);
+    m_copy->installEventFilter(this);
     m_trash = command("file.trash", tr("Delete"), Symbol::Trash, [this] { trash(); }, QKeySequence::Delete);
     command(
         "file.copyPath", tr("Copy as Path"), Symbol::Path,
@@ -207,15 +211,15 @@ void MainWindow::setupActions()
         if (!Files::reveal(media().filePath))
             notify(tr("Could not open the folder containing this file."));
     });
-    ui->tools->addActions({copy, m_trash, m_saveAs, m_animationPlay});
+    ui->tools->addActions({m_copy, m_trash, m_saveAs, m_animationPlay});
 }
 
 void MainWindow::setupPlugins()
 {
     const auto userDir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/extensions";
-    m_plugins.discover({QCoreApplication::applicationDirPath() + "/extensions", userDir});
     m_plugins.setImageProvider([this](PluginManager::ImageReply reply) { m_session.requestImage(std::move(reply)); });
     connect(&m_plugins, &PluginManager::message, this, &MainWindow::notify);
+    m_plugins.discover({QCoreApplication::applicationDirPath() + "/extensions", userDir});
     const auto commands = m_plugins.commands(Plugins::Location::Toolbar);
     ui->tools->addActions(commands);
     for (auto command : commands) {
@@ -225,9 +229,10 @@ void MainWindow::setupPlugins()
     auto menu = new QMenu(tr("Plugins"), this);
     Controls::styleMenu(menu);
     menu->setToolTipsVisible(true);
-    menu->addAction(tr("Enable only plugins you trust"))->setEnabled(false);
+    menu->addAction(tr("Enabled plugins start automatically"))->setEnabled(false);
     const auto switches = m_plugins.switches();
-    menu->addActions(switches);
+    for (auto toggle : switches)
+        addPluginSwitch(menu, m_plugins, toggle, this);
     if (switches.isEmpty())
         menu->addAction(tr("No plugins found"))->setEnabled(false);
     for (const auto &error : m_plugins.problems())
@@ -452,6 +457,9 @@ void MainWindow::updateChrome()
 
 bool MainWindow::eventFilter(QObject *obj, QEvent *event)
 {
+    // Only the shortcut is contextual. The toolbar and file menu always copy the file.
+    if (obj == m_copy && event->type() == QEvent::Shortcut && m_plugins.standardAction(Alcor::StandardAction::Copy))
+        return true;
     if (obj == ui->centralwidget) {
         if (event->type() == QEvent::HoverMove || event->type() == QEvent::HoverEnter || event->type() == QEvent::Leave) {
             const QPoint position =
@@ -496,21 +504,24 @@ void MainWindow::dropEvent(QDropEvent *event)
     }
 }
 
-void MainWindow::contextMenu(QPoint pos)
+void MainWindow::contextMenu(QPoint pos, std::optional<QPointF> mediaPoint)
 {
     if (!media().ready())
         return;
     QMenu menu(this);
     Controls::styleMenu(&menu);
-    if (media().isAnimation())
-        menu.addAction(m_animationPlay);
-    menu.addActions(m_fileActions);
-    auto extras = m_plugins.commands(Plugins::Location::ContextMenu);
-    extras.removeIf([](auto action) { return !action->isVisible(); });
-    if (!extras.isEmpty()) {
-        if (!menu.isEmpty())
-            menu.addSeparator();
-        menu.addActions(extras);
+    menu.addActions(m_plugins.contextMenu(mediaPoint, &menu));
+    if (menu.isEmpty()) {
+        if (media().isAnimation())
+            menu.addAction(m_animationPlay);
+        menu.addActions(m_fileActions);
+        auto extras = m_plugins.commands(Plugins::Location::ContextMenu);
+        extras.removeIf([](auto action) { return !action->isVisible(); });
+        if (!extras.isEmpty()) {
+            if (!menu.isEmpty())
+                menu.addSeparator();
+            menu.addActions(extras);
+        }
     }
     if (menu.isEmpty())
         return;

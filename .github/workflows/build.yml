@@ -14,25 +14,71 @@ jobs:
         include:
           - os: windows-2022
             system: Windows
+            ocr: windows-x86_64
             arch: win64_mingw
             tools: tools_mingw,qt.tools.win64_mingw1510
           - os: ubuntu-24.04
             system: Linux
+            ocr: linux-x86_64
             arch: linux_gcc_64
           - os: macos-15
             system: Darwin
+            ocr: macos-arm64
             arch: clang_64
     runs-on: ${{ matrix.os }}
     env:
       CMAKE_BUILD_PARALLEL_LEVEL: 4
       BUILD_DIR: build/${{ matrix.system }}/release
+      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/build/vcpkg-cache,readwrite
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          repository: KarisAya/PaddleOCR-ncnn-CPP
+          ref: 21550820587d3f0f5e667d23036b436e6381ba1b # v0.2.0
+          path: build/ocr-source
+          persist-credentials: false
+      - uses: actions/cache@v5
+        with:
+          path: build/vcpkg-cache
+          key: vcpkg-${{ matrix.ocr }}-${{ hashFiles('build/ocr-source/vcpkg.json', 'build/ocr-source/CMakePresets.json') }}
+      - uses: lukka/run-vcpkg@v11
+        with:
+          vcpkgJsonGlob: build/ocr-source/vcpkg.json
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build libgl1-mesa-dev libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libpulse0 perl
+      - uses: actions/cache@v4
+        id: ocr
+        with:
+          path: build/downloads/paddleocr-ncnn-v0.2.0-${{ matrix.ocr }}
+          key: ocr-${{ matrix.os }}-${{ matrix.ocr }}-${{ hashFiles('build/ocr-source/src/**', 'build/ocr-source/vcpkg.json', 'build/ocr-source/CMakeLists.txt', 'build/ocr-source/CMakePresets.json') }}
+      - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows' && steps.ocr.outputs.cache-hit != 'true'
+        with:
+          msystem: UCRT64
+          path-type: inherit
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-libgomp
+      - name: Build and install the OCR runtime
+        if: steps.ocr.outputs.cache-hit != 'true'
+        working-directory: build/ocr-source
+        shell: ${{ runner.os == 'Windows' && 'msys2 {0}' || 'bash' }}
+        run: |
+          set -e
+          if [ "$RUNNER_OS" = macOS ]; then
+            brew install libomp
+            export CMAKE_PREFIX_PATH="$(brew --prefix libomp)"
+          fi
+          preset="${{ matrix.ocr }}"
+          package="../downloads/paddleocr-ncnn-v0.2.0-$preset"
+          cmake --preset "$preset"
+          cmake --build --preset "$preset"
+          cmake --install "build/$preset" --prefix "$package" --strip
+          if [ "$RUNNER_OS" = macOS ]; then
+            cp "$CMAKE_PREFIX_PATH/LICENSE.TXT" "$package/licenses/libomp.txt"
+          fi
       - uses: actions/cache@v4
         with:
           path: build/downloads/*.tar.gz

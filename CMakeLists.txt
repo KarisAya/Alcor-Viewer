@@ -15,7 +15,8 @@ add_subdirectory(src)
 
 if(ALCOR_BUILD_EXTENSIONS)
     add_subdirectory(extensions/videoframe)
-    alcor_attach_extensions(Alcor-Viewer Videoframe)
+    add_subdirectory(extensions/ocr)
+    alcor_attach_extensions(Alcor-Viewer Videoframe ocr)
 endif()
 
 if(BUILD_TESTING)

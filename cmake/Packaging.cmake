@@ -5,7 +5,12 @@ install(TARGETS Alcor-Viewer
 
 # A macOS bundle already contains its extensions beside the executable.
 get_target_property(extensions Alcor-Viewer ALCOR_EXTENSIONS)
-if(extensions AND NOT APPLE)
+if(extensions AND APPLE)
+    foreach(extension IN LISTS extensions)
+        alcor_install_plugin(${extension}
+            "${PROJECT_NAME}.app/Contents/MacOS/extensions" COMPONENT Runtime)
+    endforeach()
+elseif(extensions)
     foreach(extension IN LISTS extensions)
         alcor_install_plugin(${extension} "${CMAKE_INSTALL_BINDIR}/extensions" COMPONENT Runtime)
     endforeach()

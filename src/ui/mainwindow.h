@@ -53,7 +53,7 @@ private:
     QSize targetSize() const;
     void notify(const QString &text);
     void toggleFullscreen();
-    void contextMenu(QPoint pos);
+    void contextMenu(QPoint pos, std::optional<QPointF> mediaPoint);
     bool checkFile(quint64 serial);
     void copyFile();
     void saveAs();
@@ -81,6 +81,7 @@ private:
     QAction *m_zoomOut = nullptr;
     QAction *m_fullscreen = nullptr;
     QAction *m_play = nullptr;
+    QAction *m_copy = nullptr;
     QAction *m_animationPlay = nullptr;
     QAction *m_saveAs = nullptr;
     QAction *m_trash = nullptr;

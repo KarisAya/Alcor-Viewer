@@ -206,6 +206,10 @@
         <translation>全画面表示を終了</translation>
     </message>
     <message>
+        <source>Select All</source>
+        <translation>すべて選択</translation>
+    </message>
+    <message>
         <source>Play or Pause</source>
         <translation>再生／一時停止</translation>
     </message>
@@ -242,8 +246,8 @@
         <translation>ファイルがあるフォルダーを開けませんでした。</translation>
     </message>
     <message>
-        <source>Enable only plugins you trust</source>
-        <translation>信頼できるプラグインのみ有効にしてください</translation>
+        <source>Enabled plugins start automatically</source>
+        <translation>有効なプラグインは自動的に起動します</translation>
     </message>
     <message>
         <source>No plugins found</source>
@@ -436,8 +440,8 @@ Use the arrow keys to browse or choose another file.</source>
         <translation>プラグインの id、name、または version が無効です。</translation>
     </message>
     <message>
-        <source>The plugin is missing its commands list.</source>
-        <translation>プラグインに commands の一覧がありません。</translation>
+        <source>Invalid plugin modes, settings or commands.</source>
+        <translation>プラグインの modes、settings、または commands が無効です。</translation>
     </message>
     <message>
         <source>Command %1 has an invalid or duplicate id.</source>
@@ -454,6 +458,17 @@ Use the arrow keys to browse or choose another file.</source>
     <message>
         <source>Invalid locations for command %1.</source>
         <translation>コマンド %1 の locations が無効です。</translation>
+    </message>
+</context>
+<context>
+    <name>PluginSettings</name>
+    <message>
+        <source>%1 Settings</source>
+        <translation>%1 の設定</translation>
+    </message>
+    <message>
+        <source>Could not open plugin settings.</source>
+        <translation>プラグインの設定を開けませんでした。</translation>
     </message>
 </context>
 <context>

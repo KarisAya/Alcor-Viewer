@@ -17,12 +17,18 @@ public:
     void discover(const QStringList &directories, bool remember = true);
     void setImageProvider(ImageProvider provider) { m_provider = std::move(provider); }
     QList<QAction *> switches() const;
+    bool configurable(const QAction *toggle) const;
+    void configure(QAction *toggle, QWidget *parent);
     QList<QAction *> commands(Plugins::Location location) const;
+    QList<QAction *> contextMenu(std::optional<QPointF> point, QObject *parent);
+    bool standardAction(Alcor::StandardAction action);
     QStringList problems() const { return m_errors; }
     void update(Alcor::Event event, const Alcor::Media &media);
     void paint(QPainter &painter);
     std::optional<Qt::CursorShape> cursor(QPointF point) const;
     bool press(QPointF point);
+    bool doubleClick(QPointF point);
+    Qt::CursorShape dragCursor() const;
     bool captured() const { return m_capture != nullptr; }
     void drag(QPointF point);
     void release(bool cancelled);
@@ -35,7 +41,8 @@ signals:
 
 private:
     struct Extension;
-    void enable(Extension &extension, bool enabled);
+    bool load(Extension &extension);
+    void enable(Extension &extension, bool enabled, bool persist);
     void run(Extension &extension, qsizetype index);
     void refresh();
     const QString m_uiLanguage;

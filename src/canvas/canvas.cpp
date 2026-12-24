@@ -87,6 +87,7 @@ void Canvas::changed()
 {
     emit viewChanged();
     update();
+    hover(mapFromGlobal(QCursor::pos()));
 }
 
 void Canvas::cancelInput()
@@ -160,10 +161,15 @@ void Canvas::wheelEvent(QWheelEvent *event)
 
 void Canvas::mousePressEvent(QMouseEvent *event)
 {
-    if (!interactive() || !m_view.rect().contains(event->position()) || m_panButton || m_plugins.captured())
+    if (!interactive() || m_panButton || m_plugins.captured())
         return;
+    if (!m_view.rect().contains(event->position())) {
+        if (event->button() == Qt::LeftButton)
+            m_plugins.standardAction(Alcor::StandardAction::Escape);
+        return;
+    }
     if (event->button() == Qt::LeftButton && m_plugins.press(m_view.toMedia(event->position()))) {
-        setCursor(Qt::ClosedHandCursor);
+        setCursor(m_plugins.dragCursor());
         return;
     }
     if (m_view.canPan() && (event->button() == Qt::LeftButton || event->button() == Qt::MiddleButton)) {
@@ -205,8 +211,10 @@ void Canvas::mouseMoveEvent(QMouseEvent *event)
 
 void Canvas::mouseReleaseEvent(QMouseEvent *event)
 {
-    if (event->button() == Qt::LeftButton)
+    if (event->button() == Qt::LeftButton && m_plugins.captured()) {
+        m_plugins.drag(m_view.toMedia(event->position()));
         m_plugins.release(false);
+    }
     if (event->button() == m_panButton)
         m_panButton = Qt::NoButton;
     hover(event->position());
@@ -216,6 +224,10 @@ void Canvas::mouseDoubleClickEvent(QMouseEvent *event)
 {
     if (!interactive() || event->button() != Qt::LeftButton || !m_view.rect().contains(event->position()))
         return;
+    if (m_plugins.doubleClick(m_view.toMedia(event->position()))) {
+        hover(event->position());
+        return;
+    }
     if (m_view.mode() == Viewport::Mode::Fit)
         m_view.original(event->position());
     else
@@ -226,6 +238,10 @@ void Canvas::mouseDoubleClickEvent(QMouseEvent *event)
 
 void Canvas::contextMenuEvent(QContextMenuEvent *event)
 {
-    if (interactive() && (event->reason() == QContextMenuEvent::Keyboard || m_view.rect().contains(event->pos())))
-        emit contextRequested(event->reason() == QContextMenuEvent::Keyboard ? mapToGlobal(rect().center()) : event->globalPos());
+    if (!interactive() || m_plugins.captured())
+        return;
+    if (event->reason() == QContextMenuEvent::Keyboard)
+        emit contextRequested(mapToGlobal(rect().center()), std::nullopt);
+    else if (m_view.rect().contains(event->pos()))
+        emit contextRequested(event->globalPos(), m_view.toMedia(event->pos()));
 }

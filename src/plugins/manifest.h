@@ -24,6 +24,8 @@ struct Command {
 struct Manifest {
     QString id;
     QString name;
+    QSet<Alcor::MediaMode> modes;
+    bool settings = false;
     QList<Command> commands;
     static std::optional<Manifest> parse(const QJsonObject &data, const QString &uiLanguage, QString &error);
 };

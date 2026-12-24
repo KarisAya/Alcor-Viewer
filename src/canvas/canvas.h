@@ -3,6 +3,7 @@
 #include "viewport.h"
 #include <QVideoFrame>
 #include <QWidget>
+#include <optional>
 
 class PluginManager;
 
@@ -21,7 +22,7 @@ public:
 
 signals:
     void viewChanged();
-    void contextRequested(QPoint globalPos);
+    void contextRequested(QPoint globalPos, std::optional<QPointF> mediaPoint);
 
 protected:
     bool event(QEvent *event) override;

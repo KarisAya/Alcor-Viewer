@@ -71,20 +71,18 @@ alcor_package_plugin(MyPlugin2 RESOURCES data.bin others/)
 
 独立构建时，单配置生成器输出到 `<构建目录>/extensions/MyPlugin2/`，多配置生成器输出到 `<构建目录>/<配置>/extensions/MyPlugin2/`。安装后从 `<安装前缀>/extensions/` 复制整个 `MyPlugin2/` 文件夹即可。分发时建议安装到空目录，以免带上已删除的旧资源或调试文件。
 
-要从插件中访问文件，继承可选接口 `Alcor::PluginResources`，并在 `Q_INTERFACES` 中同时声明两个接口。宿主在 `activate()` 前设置入口库所在的绝对目录，单文件插件和目录插件都可以使用。
+插件基类和宿主接口都可使用 `Alcor::PluginContext` 提供的 `pluginDirectory()` 与 `resourcePath()`。前者返回入口库所在目录，后者将相对路径解析到该目录。无需额外继承资源接口。
 
 ```cpp
-class MyPlugin2 final : public QObject, public Alcor::Plugin, public Alcor::PluginResources {
+class MyPlugin2 final : public QObject, public Alcor::Plugin {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID ALCOR_PLUGIN_IID FILE "plugin.json")
-    Q_INTERFACES(Alcor::Plugin Alcor::PluginResources)
+    Q_INTERFACES(Alcor::Plugin)
 
 public:
     void activate(Alcor::Host &host) override
     {
-        if (pluginDirectory().isEmpty())
-            return; // 旧宿主未提供资源目录
-        QFile data(resourcePath("data.bin"));
+        QFile data(host.resourcePath("data.bin"));
         if (!data.open(QIODevice::ReadOnly)) {
             host.notify(data.errorString());
             return;
@@ -97,7 +95,7 @@ public:
 
 `pluginDirectory()` 对 `MyPlugin.dll` 返回 `…/extensions`，对 `MyPlugin2/MyPlugin2.dll` 返回 `…/extensions/MyPlugin2`。`resourcePath()` 返回拼接后的绝对路径，目录未设置、路径为空、使用绝对路径或规范化后越出目录时返回空字符串。它不检查文件是否存在，也不跟踪符号链接来限制访问。请检查打开结果，避免依赖或修改进程工作目录。
 
-将模型、字体、模板和默认配置等随包资源视为只读。用户配置可放在 `QStandardPaths::AppConfigLocation` 下的 `extensions/<插件 ID>/`，缓存可放在 `QStandardPaths::CacheLocation` 下的同名子目录。插件自行创建所需目录。第三方动态库依赖仍需按目标平台配置加载路径。
+将模型、字体、模板和默认配置等随包资源视为只读。插件用户设置由 `PluginContext::setting()` 和 `setSetting()` 读写，宿主按插件 ID 隔离并持久化这些值。其他文件可放在 `QStandardPaths::AppConfigLocation` 下的 `extensions/<插件 ID>/`，缓存可放在 `QStandardPaths::CacheLocation` 下的同名子目录。插件自行创建所需目录。第三方动态库依赖仍需按目标平台配置加载路径。
 
 ## 插件声明和生命周期
 
@@ -112,8 +110,11 @@ public:
 | `checkable`、`order` | 复选开关，顺序默认 100。同一命令在多个位置共享 QAction |
 | `modes` | 非空数组，可包含 `still`、`animation`、`video`，不能重复。只在媒体就绪后生效 |
 | `locations` | 可包含 `toolbar.topLeft`、`viewer.context` |
+| `settings` | 可选布尔值。为 `true` 时插件菜单项右侧显示齿轮，并允许插件提供设置窗口 |
 
-启动时读取元数据。用户勾选插件后，宿主显示满足条件的入口。第一次触发命令时加载库、调用 `activate(Host&)`，再调用一次 `execute(id, checked)`。在 `activate` 里可用 `host.media()` 读取当前状态。后续事件由 `onEvent` 提供。`Changed` 使上一份媒体状态失效，`Ready` 提供原图尺寸，`View` 包含新变换，`Playback` 通知播放状态。宿主按二进制摘要记住启用决定。停用时释放捕获、停止分发、调用 `deactivate()`、重置开关并移除图层。再次启用后按需重新激活。更新已加载的原生库需要重启应用。
+启动时读取元数据并加载插件。默认启用所有插件，插件菜单中的单独开关可停用插件，宿主按插件 ID 持久化此决定。命令和事件只分发给已启用且匹配当前媒体的插件。命令触发时调用 `execute(id, checked)`。在 `activate(Host&)` 里可用 `host.media()` 读取当前状态。后续事件由 `onEvent` 提供。`Changed` 使上一份媒体状态失效，`Ready` 提供原图尺寸，`View` 包含新变换，`Playback` 通知播放状态。停用时释放捕获、停止分发、调用 `deactivate()`、重置开关并移除图层。再次启用时调用 `activate()`。更新已加载的原生库需要重启应用。
+
+声明 `"settings": true` 后，插件应实现 `createSettingsWidget()`、`applySettings()`，也可实现 `restoreDefaults()`。设置窗口由宿主创建和管理，插件只提供编辑控件。用户确认时宿主调用 `applySettings()`，返回非空错误文字会保留窗口以便修正。设置界面可以在插件停用时打开，此时通过传入的 `PluginContext` 读写设置。
 
 ## 界面语言和译文
 

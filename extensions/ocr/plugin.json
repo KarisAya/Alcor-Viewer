@@ -1,0 +1,12 @@
+{
+  "id": "org.alcorviewer.ocr",
+  "name": "OCR Text Recognition",
+  "version": "0.1.0",
+  "modes": ["still"],
+  "settings": true,
+  "translations": {
+    "zh_CN": { "name": "OCR 文字识别" },
+    "zh_TW": { "name": "OCR 文字辨識" },
+    "ja": { "name": "OCR 文字認識" }
+  }
+}

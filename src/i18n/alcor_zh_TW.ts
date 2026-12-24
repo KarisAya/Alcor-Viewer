@@ -206,6 +206,10 @@
         <translation>離開全螢幕</translation>
     </message>
     <message>
+        <source>Select All</source>
+        <translation>全選</translation>
+    </message>
+    <message>
         <source>Play or Pause</source>
         <translation>播放或暫停</translation>
     </message>
@@ -242,8 +246,8 @@
         <translation>無法開啟此檔案所在的資料夾。</translation>
     </message>
     <message>
-        <source>Enable only plugins you trust</source>
-        <translation>僅啟用信任的外掛程式</translation>
+        <source>Enabled plugins start automatically</source>
+        <translation>已啟用的外掛程式會自動啟動</translation>
     </message>
     <message>
         <source>No plugins found</source>
@@ -436,8 +440,8 @@ Use the arrow keys to browse or choose another file.</source>
         <translation>外掛程式的 id、name 或 version 無效。</translation>
     </message>
     <message>
-        <source>The plugin is missing its commands list.</source>
-        <translation>外掛程式缺少 commands 清單。</translation>
+        <source>Invalid plugin modes, settings or commands.</source>
+        <translation>外掛程式的 modes、settings 或 commands 無效。</translation>
     </message>
     <message>
         <source>Command %1 has an invalid or duplicate id.</source>
@@ -454,6 +458,17 @@ Use the arrow keys to browse or choose another file.</source>
     <message>
         <source>Invalid locations for command %1.</source>
         <translation>命令 %1 的 locations 無效。</translation>
+    </message>
+</context>
+<context>
+    <name>PluginSettings</name>
+    <message>
+        <source>%1 Settings</source>
+        <translation>%1 設定</translation>
+    </message>
+    <message>
+        <source>Could not open plugin settings.</source>
+        <translation>無法開啟外掛程式設定。</translation>
     </message>
 </context>
 <context>

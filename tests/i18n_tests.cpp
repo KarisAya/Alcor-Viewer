@@ -237,10 +237,13 @@ private slots:
         const UiTranslations translations(language);
         PluginManager manager(translations.language());
         manager.discover({ALCOR_VIDEOFRAME_DIR}, false);
-        QCOMPARE(manager.switches().size(), 1);
-        auto toggle = manager.switches().first();
-        QVERIFY(!toggle->isChecked());
-        QCOMPARE(toggle->objectName(), "org.alcorviewer.videoframe");
+        QAction *toggle = nullptr;
+        for (auto entry : manager.switches()) {
+            if (entry->objectName() == "org.alcorviewer.videoframe")
+                toggle = entry;
+        }
+        QVERIFY(toggle && toggle->isChecked());
+        toggle->setChecked(false);
         QCOMPARE(toggle->text(), name);
         const auto commands = manager.commands(Plugins::Location::Toolbar);
         QCOMPARE(commands.size(), 1);

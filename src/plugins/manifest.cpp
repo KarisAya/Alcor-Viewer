@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QJsonArray>
 #include <QRegularExpression>
+#include <utility>
 
 namespace Plugins
 {
@@ -40,8 +41,13 @@ std::optional<Manifest> Manifest::parse(const QJsonObject &data, const QString &
         error = QCoreApplication::translate("PluginManifest", "Invalid plugin id, name, or version.");
         return {};
     }
-    if (commands.isEmpty()) {
-        error = QCoreApplication::translate("PluginManifest", "The plugin is missing its commands list.");
+    manifest.settings = data.value("settings").toBool();
+    manifest.modes = parseSet(data.value("modes"), modeNames);
+    if ((data.contains("modes") && manifest.modes.isEmpty()) ||
+        (data.contains("settings") && !data.value("settings").isBool()) ||
+        (data.contains("commands") && !data.value("commands").isArray()) ||
+        (commands.isEmpty() && manifest.modes.isEmpty())) {
+        error = QCoreApplication::translate("PluginManifest", "Invalid plugin modes, settings or commands.");
         return {};
     }
     // Metadata is available before the plugin is enabled or its code is loaded.
@@ -57,7 +63,7 @@ std::optional<Manifest> Manifest::parse(const QJsonObject &data, const QString &
         Command command;
         command.id = object.value("id").toString();
         command.title = object.value("title").toString().trimmed();
-        command.modes = parseSet(object.value("modes"), modeNames);
+        command.modes = object.contains("modes") ? parseSet(object.value("modes"), modeNames) : manifest.modes;
         command.locations = parseSet(object.value("locations"), locationNames);
         if (!identifier.match(command.id).hasMatch() || !command.id.startsWith(manifest.id + '.') ||
             ids.contains(command.id))
@@ -65,7 +71,7 @@ std::optional<Manifest> Manifest::parse(const QJsonObject &data, const QString &
                         .arg(ids.size() + 1);
         else if (command.title.isEmpty())
             error = QCoreApplication::translate("PluginManifest", "Command %1 is missing its title.").arg(command.id);
-        else if (command.modes.isEmpty())
+        else if (command.modes.isEmpty() || (!manifest.modes.isEmpty() && !manifest.modes.contains(command.modes)))
             error = QCoreApplication::translate(
                         "PluginManifest", "Invalid modes for command %1. Use still, animation, or video without duplicates.")
                         .arg(command.id);
@@ -81,6 +87,10 @@ std::optional<Manifest> Manifest::parse(const QJsonObject &data, const QString &
         command.order = object.value("order").toInt(100);
         ids.insert(command.id);
         manifest.commands.append(std::move(command));
+    }
+    if (manifest.modes.isEmpty()) {
+        for (const auto &command : std::as_const(manifest.commands))
+            manifest.modes.unite(command.modes);
     }
     return manifest;
 }

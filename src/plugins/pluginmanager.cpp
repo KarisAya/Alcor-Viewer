@@ -1,5 +1,6 @@
 #include "pluginmanager.h"
 #include "ui/controls.h"
+#include "ui/pluginsettings.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -10,6 +11,8 @@
 #include <QPointer>
 #include <QSet>
 #include <QSettings>
+#include <QSignalBlocker>
+#include <QWidgetAction>
 #include <algorithm>
 #include <utility>
 
@@ -66,6 +69,8 @@ struct PluginManager::Extension final : Alcor::Host {
     QString digest;
     QAction *toggle = nullptr;
     Alcor::Plugin *instance = nullptr;
+    bool active = false;
+    bool configurable = false;
     QList<CommandAction> commands;
     QSet<Alcor::MediaMode> modes;
     quint64 activation = 0;
@@ -73,9 +78,19 @@ struct PluginManager::Extension final : Alcor::Host {
     bool available() const
     {
         const auto &mode = owner->m_media.mode;
-        return instance && toggle->isChecked() && mode && modes.contains(*mode);
+        return active && mode && modes.contains(*mode);
     }
 
+    QString key(const QString &name) const { return "plugins/" + id + '/' + name; }
+    QString pluginDirectory() const override { return QFileInfo(loader.fileName()).absolutePath(); }
+    QVariant setting(const QString &name, const QVariant &fallback) const override
+    {
+        return QSettings().value(key("settings/" + name), fallback);
+    }
+    void setSetting(const QString &name, const QVariant &value) override
+    {
+        QSettings().setValue(key("settings/" + name), value);
+    }
     Alcor::Media media() const override { return owner->m_media; }
     QString uiLanguage() const override { return owner->m_uiLanguage; }
     void invalidate(QRectF rect) override { emit owner->repaintRequested(rect); }
@@ -140,6 +155,8 @@ void PluginManager::discover(const QStringList &directories, bool remember)
                 continue;
             }
             ext.id = manifest->id;
+            ext.configurable = manifest->settings;
+            ext.modes = manifest->modes;
             ids.insert(ext.id);
             for (const auto &cmd : commands) {
                 commandIds.insert(cmd.id);
@@ -149,77 +166,99 @@ void PluginManager::discover(const QStringList &directories, bool remember)
                 action->setCheckable(cmd.checkable);
                 const auto index = ext.commands.size();
                 ext.commands.append({cmd, action});
-                ext.modes.unite(cmd.modes);
                 connect(action, &QAction::triggered, this, [this, &ext, index] { run(ext, index); });
             }
             ext.digest = fingerprint(path);
-            ext.toggle = new QAction(manifest->name, this);
+            ext.toggle = new QWidgetAction(this);
+            ext.toggle->setText(manifest->name);
             ext.toggle->setObjectName(ext.id);
             ext.toggle->setCheckable(true);
             ext.toggle->setToolTip(QDir::toNativeSeparators(path));
             ext.toggle->setStatusTip(ext.toggle->toolTip());
-            connect(ext.toggle, &QAction::toggled, this, [this, &ext](bool on) { enable(ext, on); });
+            connect(ext.toggle, &QAction::toggled, this, [this, &ext](bool on) { enable(ext, on, m_remember); });
             m_extensions.push_back(std::move(extension));
-            if (remember && !ext.digest.isEmpty() && QSettings().value("extensions/" + ext.id).toString() == ext.digest)
-                ext.toggle->setChecked(true);
+            if (!remember || QSettings().value(ext.key("enabled"), true).toBool())
+                enable(ext, true, false);
         }
     }
     refresh();
 }
 
-void PluginManager::enable(Extension &extension, bool enabled)
+bool PluginManager::load(Extension &extension)
 {
-    if (!enabled) {
+    if (extension.instance)
+        return true;
+    QString error;
+    if (extension.digest.isEmpty() || fingerprint(extension.loader.fileName()) != extension.digest) {
+        error = tr("The plugin file has changed or is missing. Restart the viewer and enable the plugin again.");
+    } else {
+        extension.instance = qobject_cast<Alcor::Plugin *>(extension.loader.instance());
+        if (extension.instance)
+            return true;
+        error = extension.loader.errorString();
+    }
+    const auto reason = tr("Could not load %1. %2").arg(extension.toggle->text(), error);
+    m_errors.append(reason);
+    extension.toggle->setEnabled(false);
+    extension.toggle->setToolTip(reason);
+    emit message(reason);
+    return false;
+}
+
+void PluginManager::enable(Extension &extension, bool enabled, bool persist)
+{
+    if (enabled && !load(extension)) {
+        // A load failure never changes the user's preference.
+        enabled = false;
+        persist = false;
+    }
+    if (extension.toggle->isChecked() != enabled) {
+        const QSignalBlocker blocker(extension.toggle);
+        extension.toggle->setChecked(enabled);
+    }
+    if (persist)
+        QSettings().setValue(extension.key("enabled"), enabled);
+
+    if (extension.active == enabled)
+        return;
+    ++extension.activation;
+    extension.active = enabled;
+    if (enabled) {
+        extension.instance->activate(extension);
+        if (extension.available())
+            extension.instance->onEvent(Alcor::Event::Ready, m_media);
+    } else {
         if (m_capture == &extension)
             release(true);
-        ++extension.activation;
-        if (auto instance = std::exchange(extension.instance, nullptr))
-            instance->deactivate();
+        extension.instance->deactivate();
         for (const auto &command : std::as_const(extension.commands))
             command.action->setChecked(false);
-    }
-    if (m_remember) {
-        QSettings settings;
-        if (enabled)
-            settings.setValue("extensions/" + extension.id, extension.digest);
-        else
-            settings.remove("extensions/" + extension.id);
     }
     refresh();
     emit repaintRequested({});
 }
 
+bool PluginManager::configurable(const QAction *toggle) const
+{
+    return std::any_of(m_extensions.begin(), m_extensions.end(), [toggle](const auto &ext) {
+        return ext->toggle == toggle && ext->configurable;
+    });
+}
+
+void PluginManager::configure(QAction *toggle, QWidget *parent)
+{
+    for (const auto &ext : m_extensions) {
+        if (ext->toggle == toggle && ext->configurable && load(*ext)) {
+            editPluginSettings(*ext->instance, *ext, toggle->text(), parent);
+            return;
+        }
+    }
+}
+
 void PluginManager::run(Extension &extension, qsizetype index)
 {
     const auto &[command, action] = extension.commands.at(index);
-    if (!extension.toggle->isChecked() || !command.matches(m_media))
-        return;
-    if (!extension.instance) {
-        QString error;
-        if (extension.digest.isEmpty() || fingerprint(extension.loader.fileName()) != extension.digest)
-            error = tr("The plugin file has changed or is missing. Restart the viewer and enable the plugin again.");
-        else {
-            auto *object = extension.loader.instance();
-            extension.instance = qobject_cast<Alcor::Plugin *>(object);
-            if (!extension.instance) {
-                error = extension.loader.errorString();
-            } else if (auto *resources = qobject_cast<Alcor::PluginResources *>(object)) {
-                resources->setPluginDirectory(QFileInfo(extension.loader.fileName()).absolutePath());
-            }
-        }
-        if (!extension.instance) {
-            const auto reason = tr("Could not load %1. %2").arg(extension.toggle->text(), error);
-            m_errors.append(reason);
-            extension.toggle->setChecked(false);
-            extension.toggle->setEnabled(false);
-            extension.toggle->setToolTip(reason);
-            emit message(reason);
-            return;
-        }
-        ++extension.activation;
-        extension.instance->activate(extension);
-    }
-    if (extension.instance && command.matches(m_media))
+    if (extension.available() && command.matches(m_media))
         extension.instance->execute(command.id, action->isChecked());
 }
 
@@ -227,7 +266,7 @@ void PluginManager::refresh()
 {
     for (const auto &ext : m_extensions) {
         for (const auto &[command, action] : std::as_const(ext->commands)) {
-            const bool available = ext->toggle->isChecked() && command.matches(m_media);
+            const bool available = ext->active && command.matches(m_media);
             action->setVisible(available);
             action->setEnabled(available);
         }
@@ -269,7 +308,7 @@ void PluginManager::update(Alcor::Event event, const Alcor::Media &media)
         refresh();
     for (const auto &ext : m_extensions) {
         // Even an unavailable extension must be able to cancel work for the old file.
-        if (ext->instance && (event == Alcor::Event::Changed || ext->available()))
+        if (ext->active && (event == Alcor::Event::Changed || ext->available()))
             ext->instance->onEvent(event, media);
     }
 }
@@ -307,6 +346,53 @@ bool PluginManager::press(QPointF point)
     return false;
 }
 
+Qt::CursorShape PluginManager::dragCursor() const
+{
+    return m_capture ? m_capture->instance->dragCursor() : Qt::ArrowCursor;
+}
+
+bool PluginManager::doubleClick(QPointF point)
+{
+    for (auto it = m_extensions.rbegin(); it != m_extensions.rend(); ++it) {
+        if ((*it)->available() && (*it)->instance->doubleClick(point))
+            return true;
+    }
+    return false;
+}
+
+bool PluginManager::standardAction(Alcor::StandardAction action)
+{
+    for (auto it = m_extensions.rbegin(); it != m_extensions.rend(); ++it) {
+        if ((*it)->available() && (*it)->instance->standardAction(action))
+            return true;
+    }
+    return false;
+}
+
+QList<QAction *> PluginManager::contextMenu(std::optional<QPointF> point, QObject *parent)
+{
+    QList<QAction *> actions;
+    for (auto it = m_extensions.rbegin(); it != m_extensions.rend(); ++it) {
+        auto &ext = **it;
+        if (!ext.available())
+            continue;
+        const auto items = ext.instance->contextMenu(point);
+        for (const auto &item : items) {
+            auto action = new QAction(item.title, parent);
+            action->setObjectName(item.id);
+            connect(action, &QAction::triggered, this,
+                    [this, &ext, id = item.id, generation = ext.activation, serial = m_media.serial] {
+                if (ext.available() && generation == ext.activation && serial == m_media.serial)
+                    ext.instance->execute(id, false);
+            });
+            actions.append(action);
+        }
+        if (!actions.isEmpty())
+            break;
+    }
+    return actions;
+}
+
 void PluginManager::drag(QPointF point)
 {
     if (m_capture)
@@ -325,5 +411,5 @@ void PluginManager::shutdown()
 {
     m_remember = false;
     for (const auto &ext : m_extensions)
-        ext->toggle->setChecked(false);
+        enable(*ext, false, false);
 }

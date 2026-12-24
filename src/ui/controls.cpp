@@ -67,6 +67,14 @@ public:
             lines({{3,19},{3,5},{10,5},{12,8},{20,8},{20,10}});
             lines({{3,19},{6,11},{22,11},{19,19},{3,19}});
             break;
+        case Symbol::Settings:
+            p->translate(12, 12);
+            p->drawEllipse(QPointF(), 3, 3);
+            for (int i = 0; i < 8; ++i) {
+                lines({{-3.1,-7.48},{-2,-7.9},{-1.6,-10},{1.6,-10},{2,-7.9},{3.1,-7.48}});
+                p->rotate(45);
+            }
+            break;
         case Symbol::Extensions: {
             QPainterPath path;
             path.moveTo(3, 7);

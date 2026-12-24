@@ -15,6 +15,7 @@ qt_add_library(viewer STATIC
     ui/videocontrols.cpp ui/videocontrols.h
     ui/viewbar.cpp ui/viewbar.h
     ui/controls.cpp ui/controls.h
+    ui/pluginsettings.cpp ui/pluginsettings.h
     ui/mainwindow.cpp ui/mainwindow.h ui/mainwindow.ui
 )
 target_include_directories(viewer PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")

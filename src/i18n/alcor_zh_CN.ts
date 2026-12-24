@@ -206,6 +206,10 @@
         <translation>退出全屏</translation>
     </message>
     <message>
+        <source>Select All</source>
+        <translation>全选</translation>
+    </message>
+    <message>
         <source>Play or Pause</source>
         <translation>播放或暂停</translation>
     </message>
@@ -242,8 +246,8 @@
         <translation>无法打开文件所在目录。</translation>
     </message>
     <message>
-        <source>Enable only plugins you trust</source>
-        <translation>勾选以启用信任的本地插件</translation>
+        <source>Enabled plugins start automatically</source>
+        <translation>已启用的插件会自动启动</translation>
     </message>
     <message>
         <source>No plugins found</source>
@@ -436,8 +440,8 @@ Use the arrow keys to browse or choose another file.</source>
         <translation>插件 id、name 或 version 无效。</translation>
     </message>
     <message>
-        <source>The plugin is missing its commands list.</source>
-        <translation>插件缺少 commands 列表。</translation>
+        <source>Invalid plugin modes, settings or commands.</source>
+        <translation>插件的 modes、settings 或 commands 无效。</translation>
     </message>
     <message>
         <source>Command %1 has an invalid or duplicate id.</source>
@@ -454,6 +458,17 @@ Use the arrow keys to browse or choose another file.</source>
     <message>
         <source>Invalid locations for command %1.</source>
         <translation>命令 %1 的 locations 无效。</translation>
+    </message>
+</context>
+<context>
+    <name>PluginSettings</name>
+    <message>
+        <source>%1 Settings</source>
+        <translation>%1 设置</translation>
+    </message>
+    <message>
+        <source>Could not open plugin settings.</source>
+        <translation>无法打开插件设置。</translation>
     </message>
 </context>
 <context>
