@@ -246,10 +246,6 @@
         <translation>无法打开文件所在目录。</translation>
     </message>
     <message>
-        <source>Enabled plugins start automatically</source>
-        <translation>已启用的插件会自动启动</translation>
-    </message>
-    <message>
         <source>No plugins found</source>
         <translation>未发现可用插件</translation>
     </message>

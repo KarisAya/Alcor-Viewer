@@ -246,10 +246,6 @@
         <translation>無法開啟此檔案所在的資料夾。</translation>
     </message>
     <message>
-        <source>Enabled plugins start automatically</source>
-        <translation>已啟用的外掛程式會自動啟動</translation>
-    </message>
-    <message>
         <source>No plugins found</source>
         <translation>找不到外掛程式</translation>
     </message>

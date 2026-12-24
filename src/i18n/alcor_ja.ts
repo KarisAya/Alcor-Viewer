@@ -246,10 +246,6 @@
         <translation>ファイルがあるフォルダーを開けませんでした。</translation>
     </message>
     <message>
-        <source>Enabled plugins start automatically</source>
-        <translation>有効なプラグインは自動的に起動します</translation>
-    </message>
-    <message>
         <source>No plugins found</source>
         <translation>プラグインが見つかりません</translation>
     </message>

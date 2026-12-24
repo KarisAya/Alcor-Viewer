@@ -18,16 +18,14 @@
 #include "canvas/canvas.h"
 #include "controls.h"
 #include "pluginsettings.h"
-#include "videocontrols.h"
 #include "ui_mainwindow.h"
+#include "videocontrols.h"
 #include "viewbar.h"
 
 using Controls::Symbol;
 
-namespace
-{
-QPixmap viewerMark(qreal dpr)
-{
+namespace {
+QPixmap viewerMark(qreal dpr) {
     QPixmap mark(qRound(84 * dpr), qRound(84 * dpr));
     mark.setDevicePixelRatio(dpr);
     mark.fill(Qt::transparent);
@@ -48,18 +46,16 @@ QPixmap viewerMark(qreal dpr)
     return mark;
 }
 
-QString droppedFile(const QMimeData *data)
-{
+QString droppedFile(const QMimeData* data) {
     const auto urls = data->urls();
-    if (urls.size() == 1 && urls.first().isLocalFile() && !QFileInfo(urls.first().toLocalFile()).isDir())
+    if(urls.size() == 1 && urls.first().isLocalFile() && !QFileInfo(urls.first().toLocalFile()).isDir())
         return urls.first().toLocalFile();
     return {};
 }
-} // namespace
+}  // namespace
 
-MainWindow::MainWindow(const QString &uiLanguage, QWidget *parent)
-    : QMainWindow(parent), ui(std::make_unique<Ui::MainWindow>()), m_plugins(uiLanguage)
-{
+MainWindow::MainWindow(const QString& uiLanguage, QWidget* parent)
+    : QMainWindow(parent), ui(std::make_unique<Ui::MainWindow>()), m_plugins(uiLanguage) {
 #ifdef Q_OS_WIN
     // A single client-drawn title bar keeps Windows from painting a second
     // caption on activation. Set the flag before the native window is created.
@@ -107,13 +103,11 @@ MainWindow::MainWindow(const QString &uiLanguage, QWidget *parent)
     ui->extensions->installEventFilter(this);
     connect(&m_directory, &DirectoryIndex::changed, this, [this] {
         refresh();
-        if (!m_directory.error().isEmpty())
-            notify(m_directory.error());
+        if(!m_directory.error().isEmpty()) notify(m_directory.error());
         prefetch();
     });
-    connect(&m_directory, &DirectoryIndex::afterRemoval, this, [this](const QString &path) {
-        if (!path.isEmpty())
-            load(path);
+    connect(&m_directory, &DirectoryIndex::afterRemoval, this, [this](const QString& path) {
+        if(!path.isEmpty()) load(path);
     });
     connect(m_canvas, &Canvas::viewChanged, this, &MainWindow::updateView);
     connect(m_canvas, &Canvas::contextRequested, this, &MainWindow::contextMenu);
@@ -133,22 +127,18 @@ MainWindow::MainWindow(const QString &uiLanguage, QWidget *parent)
     ui->choose->setFocus();
 }
 
-MainWindow::~MainWindow()
-{
+MainWindow::~MainWindow() {
     m_plugins.shutdown();
     // The canvas uses the plugin manager, whose lifetime ends before the QObject children.
     delete m_controls;
     delete m_canvas;
 }
 
-void MainWindow::setupActions()
-{
-    auto add = [this](const QString &id, const QString &title, QKeySequence key, auto slot,
-                      std::optional<Symbol> symbol = {}) {
+void MainWindow::setupActions() {
+    auto add = [this](const QString& id, const QString& title, QKeySequence key, auto slot, std::optional<Symbol> symbol = {}) {
         auto action = new QAction(title, this);
         action->setObjectName(id);
-        if (symbol)
-            action->setIcon(Controls::icon(*symbol));
+        if(symbol) action->setIcon(Controls::icon(*symbol));
         action->setShortcut(key);
         action->setToolTip(Controls::toolTip(title, key));
         connect(action, &QAction::triggered, this, slot);
@@ -158,7 +148,7 @@ void MainWindow::setupActions()
     add("file.open", tr("Open File"), QKeySequence::Open, &MainWindow::chooseFile);
     m_previous = add("media.previous", tr("Previous"), Qt::Key_Left, [this] { navigate(-1); }, Symbol::Previous);
     m_next = add("media.next", tr("Next"), Qt::Key_Right, [this] { navigate(1); }, Symbol::Next);
-    auto arrow = [this](const char *name, QAction *action) {
+    auto arrow = [this](const char* name, QAction* action) {
         auto button = new QToolButton(ui->pages);
         button->setObjectName(name);
         button->setDefaultAction(action);
@@ -174,23 +164,20 @@ void MainWindow::setupActions()
     m_original =
         add("view.original", tr("Actual Size"), QKeySequence("Ctrl+1"), [this] { m_canvas->original(); }, Symbol::Original);
     m_zoomIn = add("view.zoomIn", tr("Zoom In"), QKeySequence::ZoomIn, [this] { m_canvas->zoom(1.2); }, Symbol::ZoomIn);
-    m_zoomOut =
-        add("view.zoomOut", tr("Zoom Out"), QKeySequence::ZoomOut, [this] { m_canvas->zoom(1 / 1.2); }, Symbol::ZoomOut);
+    m_zoomOut = add("view.zoomOut", tr("Zoom Out"), QKeySequence::ZoomOut, [this] { m_canvas->zoom(1 / 1.2); }, Symbol::ZoomOut);
     m_fullscreen = add("view.fullscreen", tr("Full Screen"), Qt::Key_F11, &MainWindow::toggleFullscreen, Symbol::Fullscreen);
     add("view.escape", tr("Exit Full Screen"), Qt::Key_Escape, [this] {
-        if (!m_plugins.standardAction(Alcor::StandardAction::Escape) && isFullScreen())
-            toggleFullscreen();
+        if(!m_plugins.standardAction(Alcor::StandardAction::Escape) && isFullScreen()) toggleFullscreen();
     });
     add("view.selectAll", tr("Select All"), QKeySequence::SelectAll,
         [this] { m_plugins.standardAction(Alcor::StandardAction::SelectAll); });
     m_play = add("media.toggle", tr("Play or Pause"), Qt::Key_Space, [this] { m_session.togglePlayback(); });
     m_animationPlay = add("animation.toggle", tr("Pause Animation"), {}, [this] { m_session.togglePlayback(); }, Symbol::Pause);
-    auto command = [this, add](const QString &id, const QString &title, Symbol symbol, auto run, QKeySequence key = {}) {
+    auto command = [this, add](const QString& id, const QString& title, Symbol symbol, auto run, QKeySequence key = {}) {
         auto action = add(
             id, title, key,
             [this, run] {
-                if (checkFile(m_menuSerial ? m_menuSerial : media().serial))
-                    run();
+                if(checkFile(m_menuSerial ? m_menuSerial : media().serial)) run();
             },
             symbol);
         m_fileActions.append(action);
@@ -208,76 +195,62 @@ void MainWindow::setupActions()
         QKeySequence("Ctrl+Shift+C"));
     m_saveAs = command("file.saveAs", tr("Save As…"), Symbol::Save, [this] { saveAs(); }, QKeySequence::SaveAs);
     command("file.reveal", tr("Show in Folder"), Symbol::Folder, [this] {
-        if (!Files::reveal(media().filePath))
-            notify(tr("Could not open the folder containing this file."));
+        if(!Files::reveal(media().filePath)) notify(tr("Could not open the folder containing this file."));
     });
     ui->tools->addActions({m_copy, m_trash, m_saveAs, m_animationPlay});
 }
 
-void MainWindow::setupPlugins()
-{
+void MainWindow::setupPlugins() {
     const auto userDir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/extensions";
     m_plugins.setImageProvider([this](PluginManager::ImageReply reply) { m_session.requestImage(std::move(reply)); });
     connect(&m_plugins, &PluginManager::message, this, &MainWindow::notify);
     m_plugins.discover({QCoreApplication::applicationDirPath() + "/extensions", userDir});
     const auto commands = m_plugins.commands(Plugins::Location::Toolbar);
     ui->tools->addActions(commands);
-    for (auto command : commands) {
-        if (auto button = qobject_cast<QToolButton *>(ui->tools->widgetForAction(command)))
+    for(auto command : commands) {
+        if(auto button = qobject_cast<QToolButton*>(ui->tools->widgetForAction(command)))
             button->setToolButtonStyle(command->icon().isNull() ? Qt::ToolButtonTextOnly : Qt::ToolButtonIconOnly);
     }
     auto menu = new QMenu(tr("Plugins"), this);
     Controls::styleMenu(menu);
     menu->setToolTipsVisible(true);
-    menu->addAction(tr("Enabled plugins start automatically"))->setEnabled(false);
     const auto switches = m_plugins.switches();
-    for (auto toggle : switches)
-        addPluginSwitch(menu, m_plugins, toggle, this);
-    if (switches.isEmpty())
-        menu->addAction(tr("No plugins found"))->setEnabled(false);
-    for (const auto &error : m_plugins.problems())
-        menu->addAction(error)->setEnabled(false);
+    for(auto toggle : switches) addPluginSwitch(menu, m_plugins, toggle, this);
+    if(switches.isEmpty()) menu->addAction(tr("No plugins found"))->setEnabled(false);
+    for(const auto& error : m_plugins.problems()) menu->addAction(error)->setEnabled(false);
     menu->addSeparator();
     menu->addAction(tr("Open Plugins Folder…"), this, [this, userDir] {
-        if (!QDir().mkpath(userDir) || !QDesktopServices::openUrl(QUrl::fromLocalFile(userDir)))
+        if(!QDir().mkpath(userDir) || !QDesktopServices::openUrl(QUrl::fromLocalFile(userDir)))
             notify(tr("Could not open the plugins folder. %1").arg(QDir::toNativeSeparators(userDir)));
     });
     ui->extensions->setIcon(Controls::icon(Symbol::Extensions));
     ui->extensions->setMenu(menu);
 }
 
-void MainWindow::chooseFile()
-{
+void MainWindow::chooseFile() {
     const auto path = QFileDialog::getOpenFileName(
         this, tr("Open an Image, Animation, or Video"),
         media().filePath.isEmpty() ? QString() : QFileInfo(media().filePath).absolutePath(), MediaFiles::dialogFilter());
-    if (!path.isEmpty())
-        open(path);
+    if(!path.isEmpty()) open(path);
 }
 
-void MainWindow::open(const QString &path)
-{
-    if (path.isEmpty())
-        return;
+void MainWindow::open(const QString& path) {
+    if(path.isEmpty()) return;
     const auto absolute = QFileInfo(path).absoluteFilePath();
     m_directory.scan(absolute);
     load(absolute);
 }
 
-void MainWindow::navigate(int step)
-{
+void MainWindow::navigate(int step) {
     const auto path = m_directory.step(step);
-    if (!path.isEmpty())
-        load(path);
+    if(!path.isEmpty()) load(path);
 }
 
-void MainWindow::load(const QString &path)
-{
+void MainWindow::load(const QString& path) {
     m_session.open(path, targetSize());
 }
 
-void MainWindow::showSource()
-{
+void MainWindow::showSource() {
     m_canvas->clear();
     m_plugins.update(Alcor::Event::Changed, media());
     m_noticeTimer.stop();
@@ -292,8 +265,7 @@ void MainWindow::showSource()
     refresh();
 }
 
-void MainWindow::fail(const QString &reason)
-{
+void MainWindow::fail(const QString& reason) {
     ui->choose->show();
     ui->heading->setText(tr("Could not open %1").arg(QFileInfo(media().filePath).fileName()));
     ui->hint->setText(tr("%1\nUse the arrow keys to browse or choose another file.").arg(reason));
@@ -302,8 +274,7 @@ void MainWindow::fail(const QString &reason)
     refresh();
 }
 
-void MainWindow::ready()
-{
+void MainWindow::ready() {
     {
         // The first resize belongs to Ready. Only later changes are View events.
         const QSignalBlocker block(m_canvas);
@@ -313,19 +284,17 @@ void MainWindow::ready()
     m_forward->raise();
     m_canvas->setFocus();
     syncView();
-    m_footer->setFile(QFileInfo(media().filePath).suffix().toUpper(), media().pixelSize, m_session.file().bytes,
-                      *media().mode);
+    m_footer->setFile(QFileInfo(media().filePath).suffix().toUpper(), media().pixelSize, m_session.file().bytes, *media().mode);
     m_plugins.update(Alcor::Event::Ready, media());
     refresh();
     prefetch();
 }
 
-void MainWindow::refresh()
-{
+void MainWindow::refresh() {
     m_previous->setEnabled(m_directory.canStep(-1));
     m_next->setEnabled(m_directory.canStep(1));
     m_footer->setPosition(m_directory.position(), m_directory.count());
-    for (auto action : std::as_const(m_fileActions)) {
+    for(auto action : std::as_const(m_fileActions)) {
         const bool busy = m_session.saving() && (action == m_saveAs || action == m_trash);
         action->setEnabled(media().ready() && !busy);
         action->setVisible(media().ready());
@@ -333,50 +302,40 @@ void MainWindow::refresh()
     m_play->setEnabled(media().canPlay());
     m_animationPlay->setVisible(media().isAnimation());
     m_animationPlay->setEnabled(media().isAnimation());
-    if (media().isAnimation()) {
+    if(media().isAnimation()) {
         m_animationPlay->setText(media().playing ? tr("Pause Animation") : tr("Play Animation"));
         m_animationPlay->setIcon(Controls::icon(media().playing ? Symbol::Pause : Symbol::Play));
         m_animationPlay->setToolTip(Controls::toolTip(m_animationPlay->text(), m_play->shortcut()));
     }
-    for (auto action : {m_fit, m_original, m_zoomIn, m_zoomOut})
-        action->setEnabled(media().ready());
-    m_footer->setPreview(m_session.preview()
-                             ? (m_session.limited() ? tr("Preview (decoding limit reached)") : tr("Preview"))
-                             : QString());
-    if (media().ready())
-        m_footer->updateZoom();
+    for(auto action : {m_fit, m_original, m_zoomIn, m_zoomOut}) action->setEnabled(media().ready());
+    m_footer->setPreview(m_session.preview() ? (m_session.limited() ? tr("Preview (decoding limit reached)") : tr("Preview"))
+                                             : QString());
+    if(media().ready()) m_footer->updateZoom();
     updateCaption();
     updateChrome();
     showNavigation();
 }
 
-void MainWindow::syncView()
-{
+void MainWindow::syncView() {
     m_session.updateView(m_canvas->view().transform(), m_canvas->size(), m_canvas->view().ratio());
 }
 
-void MainWindow::updateView()
-{
-    if (!media().ready())
-        return;
+void MainWindow::updateView() {
+    if(!media().ready()) return;
     syncView();
     m_plugins.update(Alcor::Event::View, media());
     m_footer->updateZoom();
 }
 
-QSize MainWindow::targetSize() const
-{
+QSize MainWindow::targetSize() const {
     return (ui->pages->size() * devicePixelRatioF()).expandedTo({256, 256});
 }
 
-void MainWindow::prefetch()
-{
-    if (!m_directory.busy())
-        m_session.prefetch(m_directory.neighbours(), targetSize());
+void MainWindow::prefetch() {
+    if(!m_directory.busy()) m_session.prefetch(m_directory.neighbours(), targetSize());
 }
 
-void MainWindow::notify(const QString &text)
-{
+void MainWindow::notify(const QString& text) {
     m_notice->setText(text);
     m_notice->show();
     m_notice->raise();
@@ -384,9 +343,8 @@ void MainWindow::notify(const QString &text)
     m_noticeTimer.start(6000);
 }
 
-void MainWindow::toggleFullscreen()
-{
-    if (isFullScreen()) {
+void MainWindow::toggleFullscreen() {
+    if(isFullScreen()) {
         m_wasMaximized ? showMaximized() : showNormal();
     } else {
         m_wasMaximized = isMaximized();
@@ -394,11 +352,10 @@ void MainWindow::toggleFullscreen()
     }
 }
 
-void MainWindow::changeEvent(QEvent *event)
-{
+void MainWindow::changeEvent(QEvent* event) {
     QMainWindow::changeEvent(event);
-    if (event->type() == QEvent::WindowStateChange && m_fullscreen) {
-        if (m_maximize) {
+    if(event->type() == QEvent::WindowStateChange && m_fullscreen) {
+        if(m_maximize) {
             m_maximize->setIcon(Controls::icon(isMaximized() ? Symbol::RestoreWindow : Symbol::Maximize));
             m_maximize->setToolTip(isMaximized() ? tr("Restore") : tr("Maximize"));
             m_maximize->setAccessibleName(m_maximize->toolTip());
@@ -411,8 +368,7 @@ void MainWindow::changeEvent(QEvent *event)
     }
 }
 
-void MainWindow::updateCaption()
-{
+void MainWindow::updateCaption() {
     const auto name = media().filePath.isEmpty() ? QStringLiteral("Alcor-Viewer") : QFileInfo(media().filePath).fileName();
     const int left = ui->tools->geometry().right() + 8;
     const int right = ui->extensions->x() - 8;
@@ -422,22 +378,19 @@ void MainWindow::updateCaption()
     m_caption->setText(m_caption->fontMetrics().elidedText(name, Qt::ElideMiddle, width));
 }
 
-void MainWindow::positionOverlays()
-{
+void MainWindow::positionOverlays() {
     const auto area = ui->pages->size();
     m_back->move(12, (area.height() - m_back->height()) / 2);
     m_forward->move(area.width() - m_forward->width() - 12, m_back->y());
-    m_footer->setGeometry(0, ui->centralwidget->height() - m_footer->height(), ui->centralwidget->width(),
-                          m_footer->height());
-    if (!m_notice->isHidden()) {
+    m_footer->setGeometry(0, ui->centralwidget->height() - m_footer->height(), ui->centralwidget->width(), m_footer->height());
+    if(!m_notice->isHidden()) {
         const auto width = std::min(area.width() - 40, m_notice->fontMetrics().horizontalAdvance(m_notice->text()) + 40);
         m_notice->setFixedSize(width, m_notice->heightForWidth(width));
         m_notice->move((area.width() - m_notice->width()) / 2, 16);
     }
 }
 
-void MainWindow::showNavigation()
-{
+void MainWindow::showNavigation() {
     const auto pos = m_pointer - ui->pages->pos();
     const bool inside = ui->pages->rect().contains(pos) && !media().filePath.isEmpty();
     const auto edge = std::clamp(ui->pages->width() / 9, 62, 112);
@@ -445,114 +398,96 @@ void MainWindow::showNavigation()
     m_forward->setVisible(inside && pos.x() >= ui->pages->width() - edge && m_next->isEnabled());
 }
 
-void MainWindow::updateChrome()
-{
+void MainWindow::updateChrome() {
     const bool full = isFullScreen();
     ui->header->setVisible(!full);
     ui->layout->setContentsMargins(0, 0, 0, !full && media().ready() ? m_footer->height() : 0);
-    m_footer->setVisible(media().ready() &&
-                         (!full || m_pointer.y() >= ui->centralwidget->height() - m_footer->height() - 10));
+    m_footer->setVisible(media().ready() && (!full || m_pointer.y() >= ui->centralwidget->height() - m_footer->height() - 10));
     positionOverlays();
 }
 
-bool MainWindow::eventFilter(QObject *obj, QEvent *event)
-{
+bool MainWindow::eventFilter(QObject* obj, QEvent* event) {
     // Only the shortcut is contextual. The toolbar and file menu always copy the file.
-    if (obj == m_copy && event->type() == QEvent::Shortcut && m_plugins.standardAction(Alcor::StandardAction::Copy))
-        return true;
-    if (obj == ui->centralwidget) {
-        if (event->type() == QEvent::HoverMove || event->type() == QEvent::HoverEnter || event->type() == QEvent::Leave) {
+    if(obj == m_copy && event->type() == QEvent::Shortcut && m_plugins.standardAction(Alcor::StandardAction::Copy)) return true;
+    if(obj == ui->centralwidget) {
+        if(event->type() == QEvent::HoverMove || event->type() == QEvent::HoverEnter || event->type() == QEvent::Leave) {
             const QPoint position =
-                event->type() == QEvent::Leave ? QPoint(-1, -1) : static_cast<QHoverEvent *>(event)->position().toPoint();
+                event->type() == QEvent::Leave ? QPoint(-1, -1) : static_cast<QHoverEvent*>(event)->position().toPoint();
             m_controls->pointerMoved(m_canvas->mapFrom(ui->centralwidget, position));
-            if (!m_back->isDown() && !m_forward->isDown()) {
+            if(!m_back->isDown() && !m_forward->isDown()) {
                 m_pointer = QApplication::mouseButtons() == Qt::NoButton ? position : QPoint(-1, -1);
                 showNavigation();
             }
-            if (isFullScreen() && QApplication::mouseButtons() == Qt::NoButton)
-                updateChrome();
-        } else if (event->type() == QEvent::Resize) {
+            if(isFullScreen() && QApplication::mouseButtons() == Qt::NoButton) updateChrome();
+        } else if(event->type() == QEvent::Resize) {
             positionOverlays();
         }
-    } else if (obj == ui->pages && (event->type() == QEvent::Resize || event->type() == QEvent::Move)) {
+    } else if(obj == ui->pages && (event->type() == QEvent::Resize || event->type() == QEvent::Move)) {
         positionOverlays();
         showNavigation();
-    } else if (obj == ui->header && event->type() == QEvent::MouseButtonDblClick) {
-        if (static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton)
-            isMaximized() ? showNormal() : showMaximized();
-    } else if (obj == ui->header && event->type() == QEvent::MouseButtonPress) {
-        if (static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton && windowHandle())
-            windowHandle()->startSystemMove();
-    } else if (event->type() == QEvent::Resize || event->type() == QEvent::Move) {
+    } else if(obj == ui->header && event->type() == QEvent::MouseButtonDblClick) {
+        if(static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton) isMaximized() ? showNormal() : showMaximized();
+    } else if(obj == ui->header && event->type() == QEvent::MouseButtonPress) {
+        if(static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton && windowHandle()) windowHandle()->startSystemMove();
+    } else if(event->type() == QEvent::Resize || event->type() == QEvent::Move) {
         updateCaption();
     }
     return QMainWindow::eventFilter(obj, event);
 }
 
-void MainWindow::dragEnterEvent(QDragEnterEvent *event)
-{
-    if (!droppedFile(event->mimeData()).isEmpty())
-        event->acceptProposedAction();
+void MainWindow::dragEnterEvent(QDragEnterEvent* event) {
+    if(!droppedFile(event->mimeData()).isEmpty()) event->acceptProposedAction();
 }
 
-void MainWindow::dropEvent(QDropEvent *event)
-{
+void MainWindow::dropEvent(QDropEvent* event) {
     const auto path = droppedFile(event->mimeData());
-    if (!path.isEmpty()) {
+    if(!path.isEmpty()) {
         event->acceptProposedAction();
         open(path);
     }
 }
 
-void MainWindow::contextMenu(QPoint pos, std::optional<QPointF> mediaPoint)
-{
-    if (!media().ready())
-        return;
+void MainWindow::contextMenu(QPoint pos, std::optional<QPointF> mediaPoint) {
+    if(!media().ready()) return;
     QMenu menu(this);
     Controls::styleMenu(&menu);
     menu.addActions(m_plugins.contextMenu(mediaPoint, &menu));
-    if (menu.isEmpty()) {
-        if (media().isAnimation())
-            menu.addAction(m_animationPlay);
+    if(menu.isEmpty()) {
+        if(media().isAnimation()) menu.addAction(m_animationPlay);
         menu.addActions(m_fileActions);
         auto extras = m_plugins.commands(Plugins::Location::ContextMenu);
         extras.removeIf([](auto action) { return !action->isVisible(); });
-        if (!extras.isEmpty()) {
-            if (!menu.isEmpty())
-                menu.addSeparator();
+        if(!extras.isEmpty()) {
+            if(!menu.isEmpty()) menu.addSeparator();
             menu.addActions(extras);
         }
     }
-    if (menu.isEmpty())
-        return;
+    if(menu.isEmpty()) return;
     m_menuSerial = media().serial;
     connect(&m_session, &MediaSession::changed, &menu, &QMenu::close);
     menu.exec(pos);
     m_menuSerial = 0;
 }
 
-bool MainWindow::checkFile(quint64 serial)
-{
-    if (media().serial == serial && media().ready() && m_session.file().current())
-        return true;
-    notify(tr("The current file changed, moved, or was replaced. The operation was canceled. "
-              "Reopen the file and try again."));
+bool MainWindow::checkFile(quint64 serial) {
+    if(media().serial == serial && media().ready() && m_session.file().current()) return true;
+    notify(
+        tr("The current file changed, moved, or was replaced. The operation was canceled. "
+           "Reopen the file and try again."));
     return false;
 }
 
-void MainWindow::copyFile()
-{
+void MainWindow::copyFile() {
     const auto url = QUrl::fromLocalFile(media().filePath);
-    if (!media().isStillImage()) {
+    if(!media().isStillImage()) {
         auto data = new QMimeData;
         data->setUrls({url});
         QApplication::clipboard()->setMimeData(data);
         notify(media().isAnimation() ? tr("Animation file copied") : tr("Video file copied"));
         return;
     }
-    m_session.requestImage([this, url](const QImage &image, const QString &error) {
-        if (image.isNull())
-            return notify(tr("Could not copy the image. The clipboard is unchanged. %1").arg(error));
+    m_session.requestImage([this, url](const QImage& image, const QString& error) {
+        if(image.isNull()) return notify(tr("Could not copy the image. The clipboard is unchanged. %1").arg(error));
         auto data = new QMimeData;
         data->setUrls({url});
         data->setImageData(image);
@@ -561,41 +496,34 @@ void MainWindow::copyFile()
     });
 }
 
-void MainWindow::saveAs()
-{
+void MainWindow::saveAs() {
     const auto serial = media().serial;
     const auto source = m_session.file();
     const auto path = QFileDialog::getSaveFileName(this, tr("Save a Copy of the Original"), source.path,
                                                    MediaFiles::allFilesFilter(), nullptr, QFileDialog::DontConfirmOverwrite);
-    if (path.isEmpty() || !checkFile(serial))
-        return;
+    if(path.isEmpty() || !checkFile(serial)) return;
     const auto target = FileStamp::read(path);
-    if (Files::sameFile(source, target))
-        return notify(tr("Choose a different location from the original file."));
-    if (target.valid()) {
+    if(Files::sameFile(source, target)) return notify(tr("Choose a different location from the original file."));
+    if(target.valid()) {
         const auto prompt = tr("Replace the existing file “%1”?").arg(QDir::toNativeSeparators(path));
-        if (QMessageBox::question(this, tr("Confirm Replacement"), prompt, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) !=
-            QMessageBox::Yes)
+        if(QMessageBox::question(this, tr("Confirm Replacement"), prompt, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) !=
+           QMessageBox::Yes)
             return;
-        if (!checkFile(serial))
-            return;
+        if(!checkFile(serial)) return;
     }
     m_session.saveCopy(target);
     notify(tr("Saving a copy. Switching files will cancel the save."));
 }
 
-void MainWindow::trash()
-{
+void MainWindow::trash() {
     const auto serial = media().serial;
     const auto path = media().filePath;
     const auto prompt = tr("Move “%1” to the trash?").arg(QFileInfo(path).fileName());
-    if (QMessageBox::question(this, tr("Move to Trash"), prompt, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) !=
-        QMessageBox::Yes)
+    if(QMessageBox::question(this, tr("Move to Trash"), prompt, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) !=
+       QMessageBox::Yes)
         return;
-    if (!checkFile(serial))
-        return;
+    if(!checkFile(serial)) return;
     const auto error = m_session.trash(targetSize());
-    if (!error.isEmpty())
-        return notify(error);
+    if(!error.isEmpty()) return notify(error);
     m_directory.removed(path);
 }
