@@ -14,7 +14,7 @@ namespace {
 
 class Engine {
    public:
-    explicit Engine(const QString& directory) : m_root(directory), m_library(m_root.filePath("libs/" ALCOR_OCR_LIBRARY)) {
+    explicit Engine(const QString& directory) : m_root(directory), m_library(m_root.filePath("libs/" ALCOR_PPOCR_LIBRARY)) {
         if(!m_library.load() || !resolve(m_createDet, "ocr_create_detector") || !resolve(m_createRec, "ocr_create_recognizer") ||
            !resolve(m_destroy, "destroy_model") || !resolve(m_predict, "ocr_predict") || !resolve(m_free, "free_ocr_results") ||
            !resolve(m_error, "ocr_last_error") || !resolve(m_crop, "crop_rects") || !resolve(m_freeImages, "free_images") ||
