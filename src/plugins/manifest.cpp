@@ -50,6 +50,10 @@ std::optional<Manifest> Manifest::parse(const QJsonObject &data, const QString &
         error = QCoreApplication::translate("PluginManifest", "Invalid plugin modes, settings or commands.");
         return {};
     }
+    if (data.contains("contextMenu") && !data.value("contextMenu").isArray()) {
+        error = QCoreApplication::translate("PluginManifest", "The context menu must be an array.");
+        return {};
+    }
     // Metadata is available before the plugin is enabled or its code is loaded.
     const auto translation = uiLanguage == "en" ? QJsonObject{}
                                                 : data.value("translations").toObject().value(uiLanguage).toObject();
@@ -57,6 +61,7 @@ std::optional<Manifest> Manifest::parse(const QJsonObject &data, const QString &
     if (!name.isEmpty())
         manifest.name = name;
     const auto titles = translation.value("commands").toObject();
+    const auto menuTitles = translation.value("menuItems").toObject();
     QSet<QString> ids;
     for (const auto &entry : commands) {
         const auto object = entry.toObject();
@@ -88,6 +93,59 @@ std::optional<Manifest> Manifest::parse(const QJsonObject &data, const QString &
         ids.insert(command.id);
         manifest.commands.append(std::move(command));
     }
+    if (const auto contextMenu = data.value("contextMenu").toArray(); !contextMenu.isEmpty()) {
+        QHash<QString, const Command *> commandsById;
+        for (const auto &command : std::as_const(manifest.commands))
+            commandsById.insert(command.id, &command);
+
+        QSet<QString> menuIds;
+        const auto parseMenuEntry = [&](auto &&self, const QJsonValue &value,
+                                        QList<Alcor::MenuItem> &items) -> bool {
+            if (!value.isObject()) {
+                error = QCoreApplication::translate("PluginManifest", "Context menu entries must be objects.");
+                return false;
+            }
+            const auto object = value.toObject();
+            if (object.contains("command")) {
+                const auto commandId = object.value("command").toString();
+                const auto command = commandsById.constFind(commandId);
+                if (!object.value("command").isString() || command == commandsById.cend() ||
+                    !command.value()->locations.contains(Location::ContextMenu) ||
+                    object.size() != 1) {
+                    error = QCoreApplication::translate("PluginManifest", "Invalid context menu command reference.");
+                    return false;
+                }
+                items.append(Alcor::MenuItem::command(commandId));
+                return true;
+            }
+
+            const auto id = object.value("id").toString();
+            auto title = object.value("title").toString().trimmed();
+            const auto children = object.value("children");
+            if (!identifier.match(id).hasMatch() || !id.startsWith(manifest.id + '.') ||
+                ids.contains(id) || menuIds.contains(id) ||
+                title.isEmpty() || !children.isArray() || children.toArray().isEmpty() || object.size() != 3) {
+                error = QCoreApplication::translate("PluginManifest", "Invalid or empty context submenu.");
+                return false;
+            }
+            if (const auto translated = menuTitles.value(id).toString().trimmed(); !translated.isEmpty())
+                title = translated;
+            menuIds.insert(id);
+            QList<Alcor::MenuItem> nested;
+            for (const auto &child : children.toArray()) {
+                if (!self(self, child, nested))
+                    return false;
+            }
+            items.append(Alcor::MenuItem::submenu(id, title, std::move(nested)));
+            return true;
+        };
+
+        for (const auto &entry : contextMenu) {
+            if (!parseMenuEntry(parseMenuEntry, entry, manifest.contextMenu))
+                return {};
+        }
+    }
+
     if (manifest.modes.isEmpty()) {
         for (const auto &command : std::as_const(manifest.commands))
             manifest.modes.unite(command.modes);

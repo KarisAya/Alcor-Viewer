@@ -5,5 +5,17 @@
     { "name": "libavif", "features": ["aom"] },
     { "name": "libyuv", "features": ["jpeg"] },
     { "name": "libwebp", "default-features": false, "features": ["simd"] }
-  ]
+  ],
+  "features": {
+    "ff-toolkit": {
+      "description": "Build and bundle the FFmpeg Toolkit plugin",
+      "dependencies": [
+        {
+          "name": "ffmpeg",
+          "default-features": false,
+          "features": ["aom", "ffmpeg", "ffprobe", "mp3lame", "openh264", "opus", "swresample", "swscale"]
+        }
+      ]
+    }
+  }
 }

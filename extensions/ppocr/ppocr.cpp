@@ -238,8 +238,8 @@ class OcrPlugin final : public QObject, public Alcor::Plugin {
 
     QList<Alcor::MenuItem> contextMenu(std::optional<QPointF> point) const override {
         if(!m_layout.hasSelection() || (point && !m_layout.selectedAt(*point))) return {};
-        return {{"org.alcorviewer.ppocr.copy", text(QT_TR_NOOP("Copy Selected Text"))},
-                {"org.alcorviewer.ppocr.copyAll", text(QT_TR_NOOP("Copy All Text"))}};
+        return {Alcor::MenuItem::command("org.alcorviewer.ppocr.copy", text(QT_TR_NOOP("Copy Selected Text"))),
+                Alcor::MenuItem::command("org.alcorviewer.ppocr.copyAll", text(QT_TR_NOOP("Copy All Text")))};
     }
 
     void execute(const QString& id, bool) override {

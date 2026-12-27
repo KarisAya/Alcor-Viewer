@@ -8,7 +8,9 @@
 #include <QPainter>
 #include <QVariant>
 #include <QtPlugin>
+#include <functional>
 #include <optional>
+#include <utility>
 
 namespace Alcor {
 
@@ -31,23 +33,25 @@ public:
     }
 };
 
-// All callbacks and host services run on the GUI thread. The host is valid only
-// between activate() and deactivate(). Never retain the painter or a reference to Media.
-class Host : public PluginContext {
-public:
-    virtual Media media() const = 0;
-    virtual void invalidate(QRectF mediaRect = {}) = 0;
-    virtual void notify(const QString &message) = 0;
-    // Request the full still image or current native animation/video frame, without view transforms or overlays.
-    // imageReady() may run immediately. Changing file or activation discards pending replies.
-    virtual void requestImage(quint64 tag = 0) = 0;
-};
-
 enum class StandardAction { Copy, SelectAll, Escape };
 
 struct MenuItem {
+    enum class Type { Command, Submenu };
+
+    Type type = Type::Command;
     QString id;
     QString title;
+    QList<MenuItem> children;
+
+    static MenuItem command(QString id, QString title = {})
+    {
+        return {Type::Command, std::move(id), std::move(title), {}};
+    }
+
+    static MenuItem submenu(QString id, QString title, QList<MenuItem> children)
+    {
+        return {Type::Submenu, std::move(id), std::move(title), std::move(children)};
+    }
 };
 
 struct SettingOption {
@@ -71,10 +75,39 @@ struct Setting {
     bool slider = false;
     QString fileFilter;
     QList<SettingOption> options;
+    QString placeholder;
 };
 
 using SettingsSchema = QList<Setting>;
 using SettingsValues = QMap<QString, QVariant>;
+
+struct FormRequest {
+    QString title;
+    QString acceptText;
+    SettingsSchema fields;
+    SettingsValues initialValues;
+    bool mediaBound = false;
+};
+
+using FormValidator = std::function<QString(const SettingsValues &)>;
+using FormCompletion = std::function<void(std::optional<SettingsValues>)>;
+
+// All callbacks and host services run on the GUI thread. The host is valid only
+// between activate() and deactivate(). Never retain the painter or a reference to Media.
+class Host : public PluginContext {
+public:
+    virtual Media media() const = 0;
+    virtual void invalidate(QRectF mediaRect = {}) = 0;
+    virtual void notify(const QString &message) = 0;
+    // Request the full still image or current native animation/video frame, without view transforms or overlays.
+    // imageReady() may run immediately. Changing file or activation discards pending replies.
+    virtual void requestImage(quint64 tag = 0) = 0;
+    // Opens a host-owned modal form and returns its ID, or zero if it cannot be opened.
+    // Validation returns an error message or an empty string. Completion receives nullopt
+    // on cancellation. Media-bound forms close on media change. Deactivation discards callbacks.
+    virtual quint64 openForm(const FormRequest &request, FormValidator validate, FormCompletion complete) = 0;
+    virtual void closeForm(quint64 id) = 0;
+};
 
 class Plugin {
 public:
@@ -99,12 +132,12 @@ public:
     virtual void release(bool /*cancelled*/) {}
     virtual bool doubleClick(QPointF) { return false; }
     virtual bool standardAction(StandardAction) { return false; }
-    // Non-empty items replace the entire menu. A keyboard request has no point.
-    // Selected IDs are delivered to execute() with checked == false.
+    // Visible items replace the entire menu. A keyboard request has no point.
+    // A command with no title references a declared command. Titled leaves invoke execute(id, false).
     virtual QList<MenuItem> contextMenu(std::optional<QPointF>) const { return {}; }
 };
 
 } // namespace Alcor
 
-#define ALCOR_PLUGIN_IID "org.alcorviewer.ViewerPlugin/0.2"
+#define ALCOR_PLUGIN_IID "org.alcorviewer.ViewerPlugin/0.3"
 Q_DECLARE_INTERFACE(Alcor::Plugin, ALCOR_PLUGIN_IID)

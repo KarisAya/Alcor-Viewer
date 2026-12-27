@@ -455,6 +455,22 @@ Use the arrow keys to browse or choose another file.</source>
         <source>Invalid locations for command %1.</source>
         <translation>コマンド %1 の locations が無効です。</translation>
     </message>
+    <message>
+        <source>The context menu must be an array.</source>
+        <translation>contextMenu は配列で指定してください。</translation>
+    </message>
+    <message>
+        <source>Context menu entries must be objects.</source>
+        <translation>コンテキストメニューの項目はオブジェクトで指定してください。</translation>
+    </message>
+    <message>
+        <source>Invalid context menu command reference.</source>
+        <translation>コンテキストメニューのコマンド参照が無効です。</translation>
+    </message>
+    <message>
+        <source>Invalid or empty context submenu.</source>
+        <translation>コンテキストメニューのサブメニューが無効か、空です。</translation>
+    </message>
 </context>
 <context>
     <name>PluginSettings</name>

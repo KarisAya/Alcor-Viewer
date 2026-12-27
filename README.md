@@ -24,11 +24,21 @@ Alcor-Viewer 是基于 Qt 6 Widgets 的图片、动图和视频查看器。可�
 
 模型放在 `extensions/ppocr/models/`，查看器统一提供深色设置面板，可更换检测模型、识别模型和检测参数。模型目录需以 `_det` 或 `_rec` 结尾，并满足 `model.bin`、`model.param` 文件要求，识别模型还需 `ppocr_keys.txt`。首次识别会在后台加载模型，期间界面仍可使用。
 
+## FFmpeg Toolkit
+
+播放或暂停视频时，打开右键菜单的“FFmpeg 工具”。
+
+- **提取音频**。复制首条音轨的原编码，按音轨类型保存为 `xxx_audio.mp3`、`xxx_audio.aac` 等。
+- **视频切片**。输入起止时间，支持 `HH:MM:SS` 和可选的毫秒。切片会重新编码为 MP4，以便从指定时间截取。示例文件名为 `xxx_00_00_00-119_59_59.mp4`。
+- **格式转换**。默认输出 MP4，画面与音轨均使用 `copy`，例如 `xxx.mp4.mp4`。修改分辨率、帧率或码率时需要选择视频编码器。恒定质量系数适用于 `libaom-av1`。FastStart 可用于 MP4 和 MOV。
+
+输出保存到系统下载文件夹，已有同名文件会保留。提交后的导出在后台运行，可以继续浏览其他文件。
+
 ## 构建与翻译
 
 使用 CMake 3.25+、Ninja、C++20 编译器和 Qt 6.8+（Widgets、Concurrent、Multimedia、LinguistTools，测试另需 Qt Test）。在已配置编译器和 Qt 的终端设置 `VCPKG_ROOT` 指向 vcpkg 仓库，`CMAKE_PREFIX_PATH` 指向 Qt 套件。Windows 使用 Qt MinGW x64，Linux x86_64 需要 NASM。
 
-配置时，vcpkg 根据 [vcpkg.json](vcpkg.json) 安装 WebP、AVIF 及其依赖。默认构建内置插件，CMake 通过 `FetchContent` 下载并校验 [PaddleOCR-ncnn-CPP v0.2.0](https://github.com/KarisAya/PaddleOCR-ncnn-CPP/releases/tag/v0.2.0) 对应的 Windows x86_64、Linux x86_64、Linux ARM64 或 macOS ARM64 运行库。配置时传入 `-DALCOR_BUILD_EXTENSIONS=OFF` 可跳过内置插件和 OCR 下载。
+配置时，vcpkg 根据 [vcpkg.json](vcpkg.json) 安装 WebP、AVIF 及其依赖。启用默认内置插件时，vcpkg 还会安装 FFmpeg。FFmpeg Toolkit 随插件目录部署 vcpkg 构建的 `ffmpeg` 和 `ffprobe` 工具。默认构建也会生成视频帧和 OCR 插件，CMake 通过 `FetchContent` 下载并校验 [PaddleOCR-ncnn-CPP v0.2.0](https://github.com/KarisAya/PaddleOCR-ncnn-CPP/releases/tag/v0.2.0) 对应的 Windows x86_64、Linux x86_64、Linux ARM64 或 macOS ARM64 运行库。配置时传入 `-DALCOR_BUILD_EXTENSIONS=OFF` 可跳过内置插件、FFmpeg 和 OCR 下载。
 
 ```sh
 cmake --preset release -DBUILD_TESTING=OFF

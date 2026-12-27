@@ -202,6 +202,7 @@ void MainWindow::setupActions() {
 
 void MainWindow::setupPlugins() {
     const auto userDir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/extensions";
+    m_plugins.setFormParent(this);
     m_plugins.setImageProvider([this](PluginManager::ImageReply reply) { m_session.requestImage(std::move(reply)); });
     connect(&m_plugins, &PluginManager::message, this, &MainWindow::notify);
     m_plugins.discover({QCoreApplication::applicationDirPath() + "/extensions", userDir});
@@ -451,12 +452,11 @@ void MainWindow::contextMenu(QPoint pos, std::optional<QPointF> mediaPoint) {
     if(!media().ready()) return;
     QMenu menu(this);
     Controls::styleMenu(&menu);
-    menu.addActions(m_plugins.contextMenu(mediaPoint, &menu));
+    menu.addActions(m_plugins.contextMenu(mediaPoint, menu));
     if(menu.isEmpty()) {
         if(media().isAnimation()) menu.addAction(m_animationPlay);
         menu.addActions(m_fileActions);
-        auto extras = m_plugins.commands(Plugins::Location::ContextMenu);
-        extras.removeIf([](auto action) { return !action->isVisible(); });
+        const auto extras = m_plugins.contextCommands(menu);
         if(!extras.isEmpty()) {
             if(!menu.isEmpty()) menu.addSeparator();
             menu.addActions(extras);

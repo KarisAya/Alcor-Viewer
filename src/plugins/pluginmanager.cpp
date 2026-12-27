@@ -1,14 +1,18 @@
 #include "pluginmanager.h"
 #include "ui/controls.h"
+#include "ui/pluginform.h"
 #include "ui/pluginsettings.h"
 
 #include <QCryptographicHash>
+#include <QDialog>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QLibrary>
+#include <QMenu>
 #include <QPluginLoader>
 #include <QPointer>
+#include <QScopedValueRollback>
 #include <QSet>
 #include <QSettings>
 #include <QSignalBlocker>
@@ -59,6 +63,33 @@ struct CommandAction {
     Plugins::Command command;
     QAction *action;
 };
+
+template <typename Resolve>
+QList<QAction *> populateMenu(QMenu &parent, const QList<Alcor::MenuItem> &items, const Resolve &resolve)
+{
+    QList<QAction *> actions;
+    for (const auto &item : items) {
+        if (item.type == Alcor::MenuItem::Type::Submenu) {
+            if (item.title.trimmed().isEmpty())
+                continue;
+            auto submenu = new QMenu(item.title, &parent);
+            submenu->setObjectName(item.id);
+            submenu->addActions(populateMenu(*submenu, item.children, resolve));
+            if (submenu->isEmpty()) {
+                delete submenu;
+                continue;
+            }
+            Controls::styleMenu(submenu);
+            actions.append(submenu->menuAction());
+            continue;
+        }
+        if (item.id.trimmed().isEmpty())
+            continue;
+        if (auto action = resolve(item, parent))
+            actions.append(action);
+    }
+    return actions;
+}
 } // namespace
 
 struct PluginManager::Extension final : Alcor::Host {
@@ -71,14 +102,32 @@ struct PluginManager::Extension final : Alcor::Host {
     Alcor::Plugin *instance = nullptr;
     bool active = false;
     bool configurable = false;
+    bool closingForms = false;
+    QPointer<QDialog> settingsDialog;
     QList<CommandAction> commands;
+    QList<Alcor::MenuItem> contextMenu;
     QSet<Alcor::MediaMode> modes;
     quint64 activation = 0;
+    struct FormSession {
+        QPointer<QDialog> dialog;
+        std::optional<quint64> mediaSerial;
+        Alcor::FormValidator validate;
+        Alcor::FormCompletion complete;
+    };
+    QHash<quint64, FormSession> forms;
 
     bool available() const
     {
         const auto &mode = owner->m_media.mode;
         return active && mode && modes.contains(*mode);
+    }
+
+    QAction *visibleCommand(const QString &id) const
+    {
+        const auto it = std::find_if(commands.cbegin(), commands.cend(), [&id](const auto &entry) {
+            return entry.command.id == id;
+        });
+        return it != commands.cend() && it->action->isVisible() ? it->action : nullptr;
     }
 
     QString key(const QString &name) const { return "plugins/" + id + '/' + name; }
@@ -105,6 +154,12 @@ struct PluginManager::Extension final : Alcor::Host {
                 instance->imageReady(tag, image, error);
         });
     }
+    quint64 openForm(const Alcor::FormRequest &request,
+                     Alcor::FormValidator validate, Alcor::FormCompletion complete) override
+    {
+        return owner->openForm(*this, request, std::move(validate), std::move(complete));
+    }
+    void closeForm(quint64 id) override { owner->cancelForm(*this, id); }
 };
 
 PluginManager::PluginManager(QString uiLanguage, QObject *parent)
@@ -112,6 +167,11 @@ PluginManager::PluginManager(QString uiLanguage, QObject *parent)
 PluginManager::~PluginManager()
 {
     shutdown();
+}
+
+void PluginManager::setFormParent(QWidget *parent)
+{
+    m_formParent = parent;
 }
 
 void PluginManager::discover(const QStringList &directories, bool remember)
@@ -157,6 +217,7 @@ void PluginManager::discover(const QStringList &directories, bool remember)
             ext.id = manifest->id;
             ext.configurable = manifest->settings;
             ext.modes = manifest->modes;
+            ext.contextMenu = manifest->contextMenu;
             ids.insert(ext.id);
             for (const auto &cmd : commands) {
                 commandIds.insert(cmd.id);
@@ -228,6 +289,7 @@ void PluginManager::enable(Extension &extension, bool enabled, bool persist)
         if (extension.available())
             extension.instance->onEvent(Alcor::Event::Ready, m_media);
     } else {
+        cancelForms(extension, false);
         if (m_capture == &extension)
             release(true);
         extension.instance->deactivate();
@@ -249,9 +311,82 @@ void PluginManager::configure(QAction *toggle, QWidget *parent)
 {
     for (const auto &ext : m_extensions) {
         if (ext->toggle == toggle && ext->configurable && load(*ext)) {
-            editPluginSettings(*ext->instance, *ext, toggle->text(), parent);
+            if (ext->settingsDialog) {
+                ext->settingsDialog->raise();
+                return;
+            }
+            if (auto dialog = createPluginSettingsDialog(*ext->instance, *ext, toggle->text(), parent)) {
+                ext->settingsDialog = dialog;
+                connect(dialog, &QDialog::finished, &ext->loader,
+                        [extension = ext.get()] { extension->settingsDialog.clear(); });
+                dialog->open();
+            }
             return;
         }
+    }
+}
+
+quint64 PluginManager::openForm(Extension &extension, const Alcor::FormRequest &request,
+                                Alcor::FormValidator validate, Alcor::FormCompletion complete)
+{
+    if (!extension.active || (request.mediaBound && !extension.available()) ||
+        extension.closingForms || !m_formParent)
+        return 0;
+
+    do {
+        ++m_nextFormId;
+    } while (!m_nextFormId || extension.forms.contains(m_nextFormId));
+
+    const auto id = m_nextFormId;
+    auto *dialog = createPluginFormDialog(
+        request, false,
+        [&extension, id](const Alcor::SettingsValues &values) {
+            const auto it = extension.forms.constFind(id);
+            const auto validate = it == extension.forms.cend() ? Alcor::FormValidator{} : it->validate;
+            return validate ? validate(values) : QString{};
+        },
+        [this, &extension, id](std::optional<Alcor::SettingsValues> values) {
+            finishForm(extension, id, std::move(values));
+        },
+        m_formParent);
+    if (!dialog)
+        return 0;
+
+    extension.forms.insert(id, {dialog, request.mediaBound ? std::optional{m_media.serial} : std::nullopt,
+                                std::move(validate), std::move(complete)});
+    connect(dialog, &QObject::destroyed, &extension.loader, [this, &extension, id] {
+        finishForm(extension, id, std::nullopt);
+    });
+    dialog->open();
+    return id;
+}
+
+void PluginManager::finishForm(Extension &extension, quint64 id, std::optional<Alcor::SettingsValues> values)
+{
+    auto session = extension.forms.take(id);
+    if (session.mediaSerial && session.mediaSerial != m_media.serial)
+        values.reset();
+    if (extension.active && session.complete)
+        session.complete(std::move(values));
+}
+
+void PluginManager::cancelForm(Extension &extension, quint64 id, bool notifyPlugin)
+{
+    const auto session = extension.forms.take(id);
+    if (session.dialog)
+        session.dialog->reject();
+    if (notifyPlugin && extension.active && session.complete)
+        session.complete(std::nullopt);
+}
+
+void PluginManager::cancelForms(Extension &extension, bool mediaBoundOnly)
+{
+    const QScopedValueRollback closing(extension.closingForms, true);
+    const auto ids = extension.forms.keys();
+    for (const auto id : ids) {
+        const auto it = extension.forms.constFind(id);
+        if (it != extension.forms.cend() && (!mediaBoundOnly || it->mediaSerial))
+            cancelForm(extension, id, mediaBoundOnly);
     }
 }
 
@@ -298,12 +433,36 @@ QList<QAction *> PluginManager::commands(Plugins::Location location) const
     return result;
 }
 
+QList<QAction *> PluginManager::contextCommands(QMenu &parent) const
+{
+    QList<QAction *> actions;
+    QSet<QAction *> placed;
+    for (const auto &ext : m_extensions) {
+        actions.append(populateMenu(parent, ext->contextMenu, [&ext, &placed](const Alcor::MenuItem &item, QMenu &) {
+            auto action = ext->visibleCommand(item.id);
+            if (action)
+                placed.insert(action);
+            return action;
+        }));
+    }
+    for (auto action : commands(Plugins::Location::ContextMenu)) {
+        if (action->isVisible() && !placed.contains(action))
+            actions.append(action);
+    }
+    return actions;
+}
+
 void PluginManager::update(Alcor::Event event, const Alcor::Media &media)
 {
     const bool modeChanged = m_media.mode != media.mode;
+    const bool mediaChanged = m_media.serial != media.serial || modeChanged || !media.ready();
     if (m_media.serial != media.serial || modeChanged || !media.ready() || (!m_media.playing && media.playing))
         release(true);
     m_media = media;
+    if (mediaChanged) {
+        for (const auto &ext : m_extensions)
+            cancelForms(*ext, true);
+    }
     if (modeChanged)
         refresh();
     for (const auto &ext : m_extensions) {
@@ -369,28 +528,29 @@ bool PluginManager::standardAction(Alcor::StandardAction action)
     return false;
 }
 
-QList<QAction *> PluginManager::contextMenu(std::optional<QPointF> point, QObject *parent)
+QList<QAction *> PluginManager::contextMenu(std::optional<QPointF> point, QMenu &parent)
 {
-    QList<QAction *> actions;
     for (auto it = m_extensions.rbegin(); it != m_extensions.rend(); ++it) {
         auto &ext = **it;
         if (!ext.available())
             continue;
         const auto items = ext.instance->contextMenu(point);
-        for (const auto &item : items) {
-            auto action = new QAction(item.title, parent);
+        const auto actions = populateMenu(parent, items, [this, &ext](const Alcor::MenuItem &item, QMenu &menu) {
+            if (item.title.trimmed().isEmpty())
+                return ext.visibleCommand(item.id);
+            auto action = new QAction(item.title, &menu);
             action->setObjectName(item.id);
             connect(action, &QAction::triggered, this,
                     [this, &ext, id = item.id, generation = ext.activation, serial = m_media.serial] {
                 if (ext.available() && generation == ext.activation && serial == m_media.serial)
                     ext.instance->execute(id, false);
             });
-            actions.append(action);
-        }
+            return action;
+        });
         if (!actions.isEmpty())
-            break;
+            return actions;
     }
-    return actions;
+    return {};
 }
 
 void PluginManager::drag(QPointF point)
@@ -410,6 +570,9 @@ void PluginManager::release(bool cancelled)
 void PluginManager::shutdown()
 {
     m_remember = false;
-    for (const auto &ext : m_extensions)
+    for (const auto &ext : m_extensions) {
+        if (ext->settingsDialog)
+            ext->settingsDialog->reject();
         enable(*ext, false, false);
+    }
 }

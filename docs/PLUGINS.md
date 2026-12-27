@@ -6,6 +6,8 @@
 
 [`extensions/imagesize`](../extensions/imagesize) 是随 SDK 提供的目录插件示例。它从插件目录读取 `size.txt` 和 `formats/` 下的本地化模板，在右键菜单中显示图片尺寸。独立构建时把下面命令中的 `videoframe` 换成 `imagesize` 即可。
 
+[`extensions/ff_toolkit`](../extensions/ff_toolkit) 展示递归菜单、宿主操作表单和异步子进程。它只在视频上启用，并用 vcpkg 构建的 FFmpeg 工具完成操作。
+
 ## 独立构建
 
 项目尚未发布，SDK 版本 `0.1.0` 是开发期占位符。公开接口可能在版本号不变的情况下调整。请使用与宿主同一份源码生成的 SDK，接口变更后重新安装 SDK 并重新构建插件。
@@ -110,6 +112,7 @@ public:
 | `checkable`、`order` | 复选开关，顺序默认 100。同一命令在多个位置共享 QAction |
 | `modes` | 非空数组，可包含 `still`、`animation`、`video`，不能重复。只在媒体就绪后生效 |
 | `locations` | 可包含 `toolbar.topLeft`、`viewer.context` |
+| `contextMenu` | 可选的递归右键菜单布局。命令通过 ID 引用 `commands` 中的命令 |
 | `settings` | 可选布尔值。为 `true` 时插件菜单项右侧显示齿轮，并允许插件提供设置窗口 |
 
 启动时读取元数据并加载插件。默认启用所有插件，插件菜单中的单独开关可停用插件，宿主按插件 ID 持久化此决定。命令和事件只分发给已启用且匹配当前媒体的插件。命令触发时调用 `execute(id, checked)`。在 `activate(Host&)` 里可用 `host.media()` 读取当前状态。后续事件由 `onEvent` 提供。`Changed` 使上一份媒体状态失效，`Ready` 提供原图尺寸，`View` 包含新变换，`Playback` 通知播放状态。停用时释放捕获、停止分发、调用 `deactivate()`、重置开关并移除图层。再次启用时调用 `activate()`。更新已加载的原生库需要重启应用。
@@ -140,9 +143,72 @@ QString validateSettings(const Alcor::PluginContext &,
 
 插件可在 `settings()` 中根据资源发现结果动态构造选项。若已保存的下拉值不在新选项中，宿主仍会显示该值并标记为不可用，直到用户选中有效选项。插件的设置标签和说明由插件自行按 `PluginContext::uiLanguage()` 翻译。
 
+### 插件右键菜单和操作表单
+
+静态右键菜单布局写在 `contextMenu` 中。子菜单用稳定的 `id`、`title` 和非空 `children` 表示，叶子通过 `command` 引用 `commands[].id`。引用的命令需要声明 `viewer.context`。不在树中引用的右键命令仍会作为根菜单项显示，原来的平铺清单继续有效。
+
+```json
+{
+  "contextMenu": [
+    {
+      "id": "org.example.tool.export",
+      "title": "Export",
+      "children": [
+        {"command": "org.example.tool.save"},
+        {
+          "id": "org.example.tool.image",
+          "title": "Image",
+          "children": [
+            {"command": "org.example.tool.png"},
+            {"command": "org.example.tool.jpeg"}
+          ]
+        }
+      ]
+    }
+  ],
+  "translations": {
+    "zh_CN": {
+      "menuItems": {
+        "org.example.tool.export": "导出",
+        "org.example.tool.image": "图像"
+      }
+    }
+  }
+}
+```
+
+需要在插件运行时决定菜单内容时，可从 `contextMenu()` 返回 `Alcor::MenuItem::command()` 与 `Alcor::MenuItem::submenu()` 构成的树。宿主递归创建 Qt `QMenu`，没有可见命令的子菜单会隐藏。带标题的命令叶子调用 `execute(id, false)`。省略标题可引用清单里已有的命令，复用它的标题、图标和选中状态。
+
+插件可用 `Host::openForm()` 请求宿主显示字段表单，无需链接 Qt Widgets。`FormRequest` 包含标题、确认按钮文字、字段列表和可选的初始值。该窗口复用设置面板的输入控件和样式，提交值由插件回调接收。宿主仅在插件设置窗口保存配置。
+
+```cpp
+void execute(const QString &, bool) override
+{
+    Alcor::FormRequest request;
+    request.title = tr("Export");
+    request.mediaBound = true;
+    Alcor::Setting name;
+    name.key = "name";
+    name.label = tr("Name");
+    request.fields.append(name);
+    const auto input = m_host->media().filePath;
+    m_host->openForm(request,
+        [](const Alcor::SettingsValues &values) {
+            return values.value("name").toString().trimmed().isEmpty()
+                ? tr("Enter a name.") : QString{};
+        },
+        [this, input](std::optional<Alcor::SettingsValues> values) {
+            if (values)
+                startExport(input, values->value("name").toString());
+        });
+}
+```
+
+校验回调返回错误文字时，表单保持打开。用户取消或关闭窗口时，完成回调收到 `std::nullopt`。设置 `mediaBound = true` 会在媒体切换时取消表单。停用插件会关闭其操作表单并释放回调。`openForm()` 返回用于 `Host::closeForm(id)` 的表单 ID，打开失败时返回 `0`。表单回调与其他宿主调用一样都在 GUI 线程执行，耗时工作应在后台运行。
+
 ## 界面语言和译文
 
-宿主在扫描插件前确定界面语言，一次运行中保持不变。`plugin.json` 的 `name` 和 `commands[].title` 始终填写英文。可选的 `translations` 按语言分组，`commands` 内以完整命令 ID 为键，顺序与命令数组无关。
+宿主在扫描插件前确定界面语言，一次运行中保持不变。`plugin.json` 的 `name` 和 `commands[].title` 始终填写英文。可选的 `translations` 按语言分组，`commands` 内以完整命令 ID 为键，`menuItems` 内以子菜单 ID 为键，顺序与菜单树无关。
 
 下面的清单提供一个仅用于静态图片的命令。
 

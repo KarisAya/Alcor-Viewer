@@ -455,6 +455,22 @@ Use the arrow keys to browse or choose another file.</source>
         <source>Invalid locations for command %1.</source>
         <translation>命令 %1 的 locations 無效。</translation>
     </message>
+    <message>
+        <source>The context menu must be an array.</source>
+        <translation>contextMenu 必須是陣列。</translation>
+    </message>
+    <message>
+        <source>Context menu entries must be objects.</source>
+        <translation>右鍵選單項目必須是物件。</translation>
+    </message>
+    <message>
+        <source>Invalid context menu command reference.</source>
+        <translation>右鍵選單參照了無效命令。</translation>
+    </message>
+    <message>
+        <source>Invalid or empty context submenu.</source>
+        <translation>右鍵子選單無效或是空的。</translation>
+    </message>
 </context>
 <context>
     <name>PluginSettings</name>

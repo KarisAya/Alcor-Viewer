@@ -1,6 +1,6 @@
 #pragma once
 
-#include <alcor/media.h>
+#include <alcor/plugin.h>
 #include <QJsonObject>
 #include <QSet>
 
@@ -27,6 +27,7 @@ struct Manifest {
     QSet<Alcor::MediaMode> modes;
     bool settings = false;
     QList<Command> commands;
+    QList<Alcor::MenuItem> contextMenu;
     static std::optional<Manifest> parse(const QJsonObject &data, const QString &uiLanguage, QString &error);
 };
 

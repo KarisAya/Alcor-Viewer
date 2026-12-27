@@ -15,6 +15,7 @@ qt_add_library(viewer STATIC
     ui/videocontrols.cpp ui/videocontrols.h
     ui/viewbar.cpp ui/viewbar.h
     ui/controls.cpp ui/controls.h
+    ui/pluginform.cpp ui/pluginform.h
     ui/pluginsettings.cpp ui/pluginsettings.h
     ui/mainwindow.cpp ui/mainwindow.h ui/mainwindow.ui
 )

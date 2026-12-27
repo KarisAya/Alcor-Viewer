@@ -43,7 +43,8 @@ if(ALCOR_BUILD_EXTENSIONS)
         set(ALCOR_PPOCR_LIBRARY libppocr_ncnn.so)
     endif()
     add_subdirectory(extensions/ppocr)
-    set(plugins Videoframe ppocr)
+    add_subdirectory(extensions/ff_toolkit)
+    set(plugins Videoframe ppocr ff_toolkit)
     alcor_attach_extensions(Alcor-Viewer ${plugins})
     foreach(plugin IN LISTS plugins)
         alcor_install_plugin(${plugin} "${ALCOR_EXTENSIONS_DIR}" COMPONENT Runtime)
@@ -57,6 +58,12 @@ foreach(port IN ITEMS libwebp libavif aom libyuv libjpeg-turbo)
     install(FILES "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/${port}/copyright"
         DESTINATION "${ALCOR_LICENSES_DIR}" RENAME "${port}.txt" COMPONENT Runtime)
 endforeach()
+if(ALCOR_BUILD_EXTENSIONS)
+    foreach(port IN ITEMS ffmpeg mp3lame openh264 opus)
+        install(FILES "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/${port}/copyright"
+            DESTINATION "${ALCOR_LICENSES_DIR}" RENAME "${port}.txt" COMPONENT Runtime)
+    endforeach()
+endif()
 install(DIRECTORY extensions/videoframe extensions/imagesize DESTINATION examples COMPONENT SDK
     FILES_MATCHING PATTERN "*.cpp" PATTERN "*.json" PATTERN "*.ts" PATTERN "*.txt")
 
