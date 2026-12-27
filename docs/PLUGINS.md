@@ -51,11 +51,11 @@ extensions/
 
 宿主先扫描程序目录，再扫描用户目录。在每个目录中，先按名称扫描根目录的动态库，再按名称检查一级子目录。每个子目录只取下表中第一个存在的同名入口，找不到就跳过。上例会发现 `MyPlugin.dll` 和 `MyPlugin2/MyPlugin2.dll`，忽略 `helper.dll`，也不会递归扫描 `others/`。
 
-| `MyPlugin2/` 所在平台 | 入口文件名，按优先级排列 |
-| --- | --- |
-| Windows | `MyPlugin2.dll` |
-| Linux | `MyPlugin2.so`、`libMyPlugin2.so` |
-| macOS | `MyPlugin2.so`、`MyPlugin2.dylib`、`libMyPlugin2.so`、`libMyPlugin2.dylib` |
+| `MyPlugin2/` 所在平台 | 入口文件名，按优先级排列                                                   |
+| --------------------- | -------------------------------------------------------------------------- |
+| Windows               | `MyPlugin2.dll`                                                            |
+| Linux                 | `MyPlugin2.so`、`libMyPlugin2.so`                                          |
+| macOS                 | `MyPlugin2.so`、`MyPlugin2.dylib`、`libMyPlugin2.so`、`libMyPlugin2.dylib` |
 
 文件夹名用于定位入口，插件 ID 仍由清单声明。插件或命令 ID 重复时保留先发现的有效插件。冲突、不兼容或清单错误可在插件菜单查看。启用记录只关联入口库的摘要，修改外部资源不会重置启用状态。
 
@@ -103,17 +103,17 @@ public:
 
 插件继承 `QObject` 与 `Alcor::Plugin`，在类中声明 `Q_OBJECT`、`Q_PLUGIN_METADATA(IID ALCOR_PLUGIN_IID FILE "plugin.json")`、`Q_INTERFACES(Alcor::Plugin)`。如果定义在 `.cpp` 内，请在末尾包含同名 `.moc`。可参考 `videoframe.cpp` 和 `plugin.json`。
 
-| 字段 | 约定 |
-| --- | --- |
-| `id`、`name`、`version` | 插件 ID 采用反向域名，英文名称和版本为非空字符串 |
-| `commands[].id`、`title` | ID 必须以插件 ID 加点号开头，在所有命令中唯一。英文标题用作菜单文字和工具提示 |
-| `translations` | 可选。以宿主的界面语言代码为键，分别提供名称和命令标题译文 |
-| `icon` | 可选，使用区分大小写的内置图标名，如 `Camera`、`Copy`、`Save`、`Image`、`Animation`、`Video`。工具栏显示图标，菜单同时显示图标和标题。省略或名称未知时显示文字 |
-| `checkable`、`order` | 复选开关，顺序默认 100。同一命令在多个位置共享 QAction |
-| `modes` | 非空数组，可包含 `still`、`animation`、`video`，不能重复。只在媒体就绪后生效 |
-| `locations` | 可包含 `toolbar.topLeft`、`viewer.context` |
-| `contextMenu` | 可选的递归右键菜单布局。命令通过 ID 引用 `commands` 中的命令 |
-| `settings` | 可选布尔值。为 `true` 时插件菜单项右侧显示齿轮，并允许插件提供设置窗口 |
+| 字段                     | 约定                                                                                                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`、`name`、`version`  | 插件 ID 采用反向域名，英文名称和版本为非空字符串                                                                                                               |
+| `commands[].id`、`title` | ID 必须以插件 ID 加点号开头，在所有命令中唯一。英文标题用作菜单文字和工具提示                                                                                  |
+| `translations`           | 可选。以宿主的界面语言代码为键，分别提供名称和命令标题译文                                                                                                     |
+| `icon`                   | 可选，使用区分大小写的内置图标名，如 `Camera`、`Copy`、`Save`、`Image`、`Animation`、`Video`。工具栏显示图标，菜单同时显示图标和标题。省略或名称未知时显示文字 |
+| `checkable`、`order`     | 复选开关，顺序默认 100。同一命令在多个位置共享 QAction                                                                                                         |
+| `modes`                  | 非空数组，可包含 `still`、`animation`、`video`，不能重复。只在媒体就绪后生效                                                                                   |
+| `locations`              | 可包含 `toolbar.topLeft`、`viewer.context`                                                                                                                     |
+| `contextMenu`            | 可选的递归右键菜单布局。命令通过 ID 引用 `commands` 中的命令                                                                                                   |
+| `settings`               | 可选布尔值。为 `true` 时插件菜单项右侧显示齿轮，并允许插件提供设置窗口                                                                                         |
 
 启动时读取元数据并加载插件。默认启用所有插件，插件菜单中的单独开关可停用插件，宿主按插件 ID 持久化此决定。命令和事件只分发给已启用且匹配当前媒体的插件。命令触发时调用 `execute(id, checked)`。在 `activate(Host&)` 里可用 `host.media()` 读取当前状态。后续事件由 `onEvent` 提供。`Changed` 使上一份媒体状态失效，`Ready` 提供原图尺寸，`View` 包含新变换，`Playback` 通知播放状态。停用时释放捕获、停止分发、调用 `deactivate()`、重置开关并移除图层。再次启用时调用 `activate()`。更新已加载的原生库需要重启应用。
 
@@ -154,14 +154,11 @@ QString validateSettings(const Alcor::PluginContext &,
       "id": "org.example.tool.export",
       "title": "Export",
       "children": [
-        {"command": "org.example.tool.save"},
+        { "command": "org.example.tool.save" },
         {
           "id": "org.example.tool.image",
           "title": "Image",
-          "children": [
-            {"command": "org.example.tool.png"},
-            {"command": "org.example.tool.jpeg"}
-          ]
+          "children": [{ "command": "org.example.tool.png" }, { "command": "org.example.tool.jpeg" }]
         }
       ]
     }
@@ -244,11 +241,11 @@ void execute(const QString &, bool) override
 
 ## 按媒体模式限制功能
 
-| `modes` 条目 | C++ 判断 | `host.requestImage()` 返回 |
-| --- | --- | --- |
-| `still` | `media.isStillImage()` | 静态图片的完整像素，包括单帧 GIF、WebP 和 AVIF |
-| `animation` | `media.isAnimation()` | 动图当前已显示的合成帧，暂停时仍属于动图 |
-| `video` | `media.isVideo()` | 当前视频帧 |
+| `modes` 条目 | C++ 判断               | `host.requestImage()` 返回                     |
+| ------------ | ---------------------- | ---------------------------------------------- |
+| `still`      | `media.isStillImage()` | 静态图片的完整像素，包括单帧 GIF、WebP 和 AVIF |
+| `animation`  | `media.isAnimation()`  | 动图当前已显示的合成帧，暂停时仍属于动图       |
+| `video`      | `media.isVideo()`      | 当前视频帧                                     |
 
 宿主以实际帧数区分静态图片和动图。在 `Ready` 后判断类型。暂停只改变 `playing`。动图播放时每次换帧沿用同一 `serial`，不会重复发送 `Ready`。
 
