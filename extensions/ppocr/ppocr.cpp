@@ -110,10 +110,6 @@ class OcrPlugin final : public QObject, public Alcor::Plugin {
         loadLanguage(context);
         const ModelList models(context);
         Alcor::SettingsSchema schema;
-        Alcor::Setting group;
-        group.type = Alcor::Setting::Type::Group;
-        group.label = text(QT_TR_NOOP("Models"));
-        schema.append(group);
 
         Alcor::Setting detector;
         detector.type = Alcor::Setting::Type::Choice;
@@ -130,11 +126,6 @@ class OcrPlugin final : public QObject, public Alcor::Plugin {
         recognizer.defaultValue = models.defaults().recognizer;
         for(const auto& name : models.recognizers) recognizer.options.append({name, name});
         schema.append(recognizer);
-
-        Alcor::Setting detection;
-        detection.type = Alcor::Setting::Type::Group;
-        detection.label = text(QT_TR_NOOP("Detection"));
-        schema.append(detection);
 
         Alcor::Setting maxSide;
         maxSide.type = Alcor::Setting::Type::Integer;

@@ -8,14 +8,6 @@
         <translation>文字認識に失敗しました。%1</translation>
     </message>
     <message>
-        <source>Models</source>
-        <translation>モデル</translation>
-    </message>
-    <message>
-        <source>Detection</source>
-        <translation>検出</translation>
-    </message>
-    <message>
         <source>Detection model</source>
         <translation>検出モデル</translation>
     </message>

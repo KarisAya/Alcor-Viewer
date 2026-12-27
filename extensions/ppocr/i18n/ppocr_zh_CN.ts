@@ -8,14 +8,6 @@
         <translation>文字识别失败。%1</translation>
     </message>
     <message>
-        <source>Models</source>
-        <translation>模型</translation>
-    </message>
-    <message>
-        <source>Detection</source>
-        <translation>检测</translation>
-    </message>
-    <message>
         <source>Detection model</source>
         <translation>检测模型</translation>
     </message>
