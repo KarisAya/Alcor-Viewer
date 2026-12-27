@@ -58,12 +58,6 @@ foreach(port IN ITEMS libwebp libavif aom libyuv libjpeg-turbo)
     install(FILES "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/${port}/copyright"
         DESTINATION "${ALCOR_LICENSES_DIR}" RENAME "${port}.txt" COMPONENT Runtime)
 endforeach()
-if(ALCOR_BUILD_EXTENSIONS)
-    foreach(port IN ITEMS ffmpeg mp3lame openh264 opus)
-        install(FILES "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/${port}/copyright"
-            DESTINATION "${ALCOR_LICENSES_DIR}" RENAME "${port}.txt" COMPONENT Runtime)
-    endforeach()
-endif()
 install(DIRECTORY extensions/videoframe extensions/imagesize DESTINATION examples COMPONENT SDK
     FILES_MATCHING PATTERN "*.cpp" PATTERN "*.json" PATTERN "*.ts" PATTERN "*.txt")
 

@@ -38,7 +38,7 @@ Alcor-Viewer 是基于 Qt 6 Widgets 的图片、动图和视频查看器。可�
 
 使用 CMake 3.25+、Ninja、C++20 编译器和 Qt 6.8+（Widgets、Concurrent、Multimedia、LinguistTools，测试另需 Qt Test）。在已配置编译器和 Qt 的终端设置 `VCPKG_ROOT` 指向 vcpkg 仓库，`CMAKE_PREFIX_PATH` 指向 Qt 套件。Windows 使用 Qt MinGW x64，Linux x86_64 需要 NASM。
 
-配置时，vcpkg 根据 [vcpkg.json](vcpkg.json) 安装 WebP、AVIF 及其依赖。启用默认内置插件时，vcpkg 还会安装 FFmpeg。FFmpeg Toolkit 随插件目录部署 vcpkg 构建的 `ffmpeg` 和 `ffprobe` 工具。默认构建也会生成视频帧和 OCR 插件，CMake 通过 `FetchContent` 下载并校验 [PaddleOCR-ncnn-CPP v0.2.0](https://github.com/KarisAya/PaddleOCR-ncnn-CPP/releases/tag/v0.2.0) 对应的 Windows x86_64、Linux x86_64、Linux ARM64 或 macOS ARM64 运行库。配置时传入 `-DALCOR_BUILD_EXTENSIONS=OFF` 可跳过内置插件、FFmpeg 和 OCR 下载。
+配置时，vcpkg 根据 [vcpkg.json](vcpkg.json) 安装宿主所需的 WebP、AVIF 及其依赖。FFmpeg Toolkit 在插件目录提供自己的 [vcpkg 清单](extensions/ff_toolkit/vcpkg.json)，并使用独立安装目录获取 `ffmpeg` 与 `ffprobe`，再随插件部署。默认构建也会生成视频帧和 OCR 插件，CMake 通过 `FetchContent` 下载并校验 [PaddleOCR-ncnn-CPP v0.2.0](https://github.com/KarisAya/PaddleOCR-ncnn-CPP/releases/tag/v0.2.0) 对应的 Windows x86_64、Linux x86_64、Linux ARM64 或 macOS ARM64 运行库。配置时传入 `-DALCOR_BUILD_EXTENSIONS=OFF` 可跳过内置插件、FFmpeg 和 OCR 下载。
 
 ```sh
 cmake --preset release -DBUILD_TESTING=OFF

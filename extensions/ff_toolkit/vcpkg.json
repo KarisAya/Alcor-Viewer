@@ -1,0 +1,11 @@
+{
+  "name": "ff-toolkit",
+  "builtin-baseline": "b96df68c0580f97e0f8fd9ed66b77b4d9b6324ed",
+  "dependencies": [
+    {
+      "name": "ffmpeg",
+      "default-features": false,
+      "features": ["aom", "ffmpeg", "ffprobe", "mp3lame", "openh264", "opus", "swresample", "swscale"]
+    }
+  ]
+}

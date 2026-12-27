@@ -14,14 +14,15 @@ Alcor-Viewer 的应用和示例沿用仓库中的 Apache License 2.0。此声明
 | ------------------- | --------------------------------- | ----------------------------------------------------------- |
 | libwebp 1.6.0       | WebP 静态解码、动图拆帧和合成     | `libwebp.txt`                                               |
 | libavif 1.4.2       | AVIF 静态图片和序列解析、色彩转换 | `libavif.txt`                                               |
-| libaom 3.15.3       | AVIF 的 AV1 解码、FFmpeg Toolkit 的 AV1 编码 | `aom.txt`                                             |
+| libaom 3.15.3       | AVIF 的 AV1 解码 | `aom.txt`                                             |
 | libyuv 1989         | 像素格式和色彩转换                | `libyuv.txt`                                                |
 | libjpeg-turbo 3.2.1 | libyuv 的 JPEG 支持               | `libjpeg-turbo.txt`                                         |
-| FFmpeg 9.1 | FFmpeg Toolkit 的媒体探测、音频提取、视频切片和格式转换 | `ffmpeg.txt` |
-| LAME | FFmpeg Toolkit 的 MP3 编码支持 | `mp3lame.txt` |
-| OpenH264 2.7.0 | FFmpeg Toolkit 的 H.264 编码支持 | `openh264.txt` |
-| Opus 1.6.1 | FFmpeg Toolkit 的 Opus 编码支持 | `opus.txt` |
+| FFmpeg 9.1 | FFmpeg Toolkit 的媒体探测、音频提取、视频切片和格式转换 | `ff_toolkit/ffmpeg.txt` |
+| LAME | FFmpeg Toolkit 的 MP3 编码支持 | `ff_toolkit/mp3lame.txt` |
+| OpenH264 2.7.0 | FFmpeg Toolkit 的 H.264 编码支持 | `ff_toolkit/openh264.txt` |
+| Opus 1.6.1 | FFmpeg Toolkit 的 Opus 编码支持 | `ff_toolkit/opus.txt` |
+| libaom 3.15.3 | FFmpeg Toolkit 的 AV1 编码支持 | `ff_toolkit/aom.txt` |
 
-FFmpeg 是插件目录中单独分发的命令行程序，不会静态链接进 Alcor-Viewer。`vcpkg.json` 固定依赖基线，FFmpeg 通过 vcpkg manifest feature `ff-toolkit` 启用。关闭 `ALCOR_BUILD_EXTENSIONS` 时不会安装这一组 vcpkg 依赖。打包时从各组件的 vcpkg 安装目录复制 `copyright` 文件。OCR 运行库和随附的许可证取自 PaddleOCR-ncnn-CPP v0.2.0 对应平台的发行包。
+FFmpeg 是插件目录中单独分发的命令行程序，不会静态链接进 Alcor-Viewer。宿主清单和 FFmpeg Toolkit 插件清单分别固定 vcpkg 依赖基线，插件的工具及许可证从插件自己的安装目录打包。关闭 `ALCOR_BUILD_EXTENSIONS` 时不会安装 FFmpeg Toolkit 的 vcpkg 依赖。OCR 运行库和随附的许可证取自 PaddleOCR-ncnn-CPP v0.2.0 对应平台的发行包。
 
 本地构建产物用于开发验收。对外分发前请按实际二进制清单核对适用的 Qt 授权、许可证文本、第三方声明及对应源码获取方式，并确认编解码器在目标地区的分发条件。

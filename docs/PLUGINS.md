@@ -6,7 +6,7 @@
 
 [`extensions/imagesize`](../extensions/imagesize) 是随 SDK 提供的目录插件示例。它从插件目录读取 `size.txt` 和 `formats/` 下的本地化模板，在右键菜单中显示图片尺寸。独立构建时把下面命令中的 `videoframe` 换成 `imagesize` 即可。
 
-[`extensions/ff_toolkit`](../extensions/ff_toolkit) 展示递归菜单、宿主操作表单和异步子进程。它只在视频上启用，并用 vcpkg 构建的 FFmpeg 工具完成操作。
+[`extensions/ff_toolkit`](../extensions/ff_toolkit) 展示递归菜单、宿主操作表单和异步子进程。它只在视频上启用，并在插件目录维护独立的 vcpkg 清单和安装目录来获取 FFmpeg 工具。
 
 ## 独立构建
 
