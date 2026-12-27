@@ -28,16 +28,8 @@
         <translation>偵測長邊上限</translation>
     </message>
     <message>
-        <source>Larger values can detect smaller text and use more processing time.</source>
-        <translation>較大的數值可偵測更小的文字，但需要更多處理時間。</translation>
-    </message>
-    <message>
         <source>Detection threshold</source>
         <translation>偵測信心度閾值</translation>
-    </message>
-    <message>
-        <source>Higher values require stronger confidence for detected text.</source>
-        <translation>較大的數值要求偵測到的文字具有更高信心度。</translation>
     </message>
     <message>
         <source>OCR settings are outside the supported range.</source>

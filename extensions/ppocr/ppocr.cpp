@@ -120,8 +120,7 @@ class OcrPlugin final : public QObject, public Alcor::Plugin {
         detector.key = "detector";
         detector.label = text(QT_TR_NOOP("Detection model"));
         detector.defaultValue = models.defaults().detector;
-        for(const auto& name : models.detectors)
-            detector.options.append({name, name});
+        for(const auto& name : models.detectors) detector.options.append({name, name});
         schema.append(detector);
 
         Alcor::Setting recognizer;
@@ -129,8 +128,7 @@ class OcrPlugin final : public QObject, public Alcor::Plugin {
         recognizer.key = "recognizer";
         recognizer.label = text(QT_TR_NOOP("Recognition model"));
         recognizer.defaultValue = models.defaults().recognizer;
-        for(const auto& name : models.recognizers)
-            recognizer.options.append({name, name});
+        for(const auto& name : models.recognizers) recognizer.options.append({name, name});
         schema.append(recognizer);
 
         Alcor::Setting detection;
@@ -142,10 +140,9 @@ class OcrPlugin final : public QObject, public Alcor::Plugin {
         maxSide.type = Alcor::Setting::Type::Integer;
         maxSide.key = "maxSide";
         maxSide.label = text(QT_TR_NOOP("Maximum detection side"));
-        maxSide.description = text(QT_TR_NOOP("Larger values can detect smaller text and use more processing time."));
         maxSide.defaultValue = 768;
         maxSide.minimum = 128;
-        maxSide.maximum = 8192;
+        maxSide.maximum = 4096;
         maxSide.step = 128;
         maxSide.suffix = " px";
         maxSide.slider = true;
@@ -155,7 +152,6 @@ class OcrPlugin final : public QObject, public Alcor::Plugin {
         threshold.type = Alcor::Setting::Type::Number;
         threshold.key = "threshold";
         threshold.label = text(QT_TR_NOOP("Detection threshold"));
-        threshold.description = text(QT_TR_NOOP("Higher values require stronger confidence for detected text."));
         threshold.defaultValue = 0.80;
         threshold.minimum = 0.0;
         threshold.maximum = 1.0;

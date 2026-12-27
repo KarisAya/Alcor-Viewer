@@ -9,6 +9,7 @@
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDialog>
+#include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QFrame>
 #include <QGridLayout>
@@ -19,14 +20,16 @@
 #include <QPainter>
 #include <QPixmap>
 #include <QPushButton>
-#include <QSet>
 #include <QScrollArea>
-#include <QSignalBlocker>
+#include <QSet>
 #include <QShowEvent>
-#include <QSpacerItem>
+#include <QSignalBlocker>
 #include <QSlider>
+#include <QSpacerItem>
 #include <QSpinBox>
-#include <QDoubleSpinBox>
+#include <QStyle>
+#include <QStyleOptionComboBox>
+#include <QStyledItemDelegate>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QWidgetAction>
@@ -40,6 +43,32 @@ public:
     bool hitButton(const QPoint &pos) const override { return rect().contains(pos); }
 };
 
+class SettingsChoice final : public QComboBox {
+public:
+    explicit SettingsChoice(QWidget *parent) : QComboBox(parent)
+    {
+        setObjectName("settingsChoice");
+        setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+        setItemDelegate(new QStyledItemDelegate(this));
+        connect(this, &QComboBox::currentTextChanged, this, &QWidget::setToolTip);
+    }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        QComboBox::paintEvent(event);
+        QStyleOptionComboBox option;
+        initStyleOption(&option);
+        const auto area = style()->subControlRect(QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxArrow, this);
+        QPainter painter(this);
+        const auto arrow = QStyle::alignedRect(layoutDirection(), Qt::AlignCenter, QSize(16, 16), area);
+        m_arrow.paint(&painter, arrow, Qt::AlignCenter, isEnabled() ? QIcon::Normal : QIcon::Disabled);
+    }
+
+private:
+    const QIcon m_arrow = Controls::icon(Controls::Symbol::Down);
+};
+
 class SettingsDialog final : public QDialog {
 public:
     explicit SettingsDialog(QWidget *parent) : QDialog(parent, Qt::Dialog | Qt::FramelessWindowHint)
@@ -51,27 +80,47 @@ public:
         setObjectName("pluginSettingsOverlay");
         setStyleSheet(QStringLiteral(R"(
             #pluginSettingsOverlay { background: transparent; color: #f2f2f2; }
-            #settingsPanel { background: #2c2c2c; border: 1px solid #4b4b4b; border-radius: 12px; }
+            #settingsPanel, #settingsScroll { background: #2c2c2c; }
+            #settingsPanel { border: 1px solid #4b4b4b; border-radius: 12px; }
             #settingsTitle { color: #f5f5f5; font-size: 17px; font-weight: 600; }
             #settingsGroup { color: #bde2ff; font-size: 13px; font-weight: 600; }
             #settingsLabel { color: #ededed; font-size: 13px; }
-            #settingsDescription { color: #a9a9a9; font-size: 12px; }
+            #settingsDescription { color: #b8b8b8; font-size: 12px; }
             #settingsError { color: #ffad91; font-size: 12px; }
             QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {
                 color: #f3f3f3; background: #202020; border: 1px solid #505050;
                 border-radius: 5px; min-height: 30px; padding: 0 8px;
-                selection-background-color: #47769a;
+                selection-color: #fff; selection-background-color: #47769a;
             }
             QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
                 border-color: #77bdf2;
             }
-            QComboBox::drop-down { border: none; width: 24px; }
+            #settingsChoice { padding-right: 30px; }
+            #settingsChoice::drop-down { subcontrol-origin: padding; border: none; width: 30px; }
+            #settingsChoice::down-arrow { image: none; width: 0; height: 0; }
+            #settingsChoice QAbstractItemView {
+                color: #f3f3f3; background: #2c2c2c; border: 1px solid #505050;
+                selection-color: #f5f5f5; selection-background-color: #364e62;
+                outline: none;
+            }
+            #settingsChoice QAbstractItemView::item { padding: 6px 8px; }
+            #settingsChoice QAbstractItemView::item:hover { background: #414141; }
+            #settingsChoice QAbstractItemView::item:selected { background: #364e62; }
             QCheckBox { color: #ededed; spacing: 8px; }
             QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #777;
                                    border-radius: 4px; background: #202020; }
             QCheckBox::indicator:checked { border-color: #77bdf2; background: #77bdf2; }
-            QScrollArea { border: none; background: transparent; }
-            QAbstractScrollArea::viewport { background: transparent; }
+            #settingsScroll { border: none; }
+            #settingsViewport, #settingsContents { background: transparent; }
+            #settingsScroll QScrollBar:vertical { background: transparent; width: 14px; margin: 0; }
+            #settingsScroll QScrollBar::handle:vertical {
+                background: #626262; border-radius: 4px; min-height: 24px; margin-left: 6px;
+            }
+            #settingsScroll QScrollBar::handle:vertical:hover { background: #858585; }
+            #settingsScroll QScrollBar::add-line:vertical, #settingsScroll QScrollBar::sub-line:vertical { height: 0; }
+            #settingsScroll QScrollBar::add-page:vertical, #settingsScroll QScrollBar::sub-page:vertical {
+                background: transparent;
+            }
             QToolButton#settingsBrowse, QToolButton#settingsColor {
                 color: #f2f2f2; background: #393939; border: 1px solid #555;
                 border-radius: 5px; min-height: 30px; padding: 0 9px;
@@ -279,13 +328,16 @@ void editPluginSettings(Alcor::Plugin &plugin, Alcor::PluginContext &context, co
     panelLayout->addLayout(heading);
 
     auto scroll = new QScrollArea(panel);
+    scroll->setObjectName("settingsScroll");
+    scroll->viewport()->setObjectName("settingsViewport");
     scroll->setWidgetResizable(true);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     auto contents = new QWidget(scroll);
+    contents->setObjectName("settingsContents");
     auto form = new QGridLayout(contents);
-    form->setContentsMargins(2, 3, 6, 8);
+    form->setContentsMargins(0, 2, 0, 4);
     form->setHorizontalSpacing(12);
-    form->setVerticalSpacing(7);
+    form->setVerticalSpacing(8);
     form->setColumnStretch(1, 1);
     QMap<QString, SettingEditor> editors;
     Alcor::SettingsValues initial;
@@ -295,17 +347,17 @@ void editPluginSettings(Alcor::Plugin &plugin, Alcor::PluginContext &context, co
     for (const auto &definition : schema) {
         if (definition.type == Alcor::Setting::Type::Group) {
             if (groupStarted)
-                form->addItem(new QSpacerItem(1, 7), row++, 0, 1, 2);
+                form->addItem(new QSpacerItem(1, 7), row++, 0, 1, -1);
             auto label = new QLabel(definition.label, contents);
             label->setObjectName("settingsGroup");
             label->setTextFormat(Qt::PlainText);
-            form->addWidget(label, row++, 0, 1, 2);
+            form->addWidget(label, row++, 0, 1, -1);
             if (!definition.description.isEmpty()) {
                 auto description = new QLabel(definition.description, contents);
                 description->setObjectName("settingsDescription");
                 description->setTextFormat(Qt::PlainText);
                 description->setWordWrap(true);
-                form->addWidget(description, row++, 0, 1, 2);
+                form->addWidget(description, row++, 0, 1, -1);
             }
             groupStarted = true;
             continue;
@@ -326,7 +378,7 @@ void editPluginSettings(Alcor::Plugin &plugin, Alcor::PluginContext &context, co
         label->setObjectName("settingsLabel");
         label->setTextFormat(Qt::PlainText);
         label->setWordWrap(true);
-        form->addWidget(label, row, 0, Qt::AlignTop);
+        form->addWidget(label, row, 0, Qt::AlignVCenter);
 
         QWidget *field = nullptr;
         switch (definition.type) {
@@ -335,22 +387,17 @@ void editPluginSettings(Alcor::Plugin &plugin, Alcor::PluginContext &context, co
             field = editor.check;
             break;
         case Alcor::Setting::Type::Integer: {
-            auto holder = new QWidget(contents);
-            auto layout = new QHBoxLayout(holder);
-            layout->setContentsMargins(0, 0, 0, 0);
-            layout->setSpacing(10);
-            editor.integer = new QSpinBox(holder);
+            editor.integer = new QSpinBox(contents);
             editor.integer->setRange(definition.minimum.isValid() ? definition.minimum.toInt() : -999999999,
                                      definition.maximum.isValid() ? definition.maximum.toInt() : 999999999);
             editor.integer->setSingleStep(definition.step.isValid() ? definition.step.toInt() : 1);
             editor.integer->setSuffix(definition.suffix);
             if (definition.slider) {
-                editor.slider = new Controls::Slider(holder);
+                editor.slider = new Controls::Slider(contents);
                 const int step = std::max(1, editor.integer->singleStep());
                 const int minimum = editor.integer->minimum();
                 editor.slider->setRange(minimum, editor.integer->maximum());
                 editor.slider->setSingleStep(step);
-                layout->addWidget(editor.slider, 1);
                 QObject::connect(editor.slider, &QSlider::valueChanged, editor.integer,
                                  [spin = editor.integer, minimum, step](int value) {
                     spin->setValue(minimum + qRound(double(value - minimum) / step) * step);
@@ -361,16 +408,11 @@ void editPluginSettings(Alcor::Plugin &plugin, Alcor::PluginContext &context, co
                     slider->setValue(value);
                 });
             }
-            layout->addWidget(editor.integer);
-            field = holder;
+            field = editor.integer;
             break;
         }
         case Alcor::Setting::Type::Number: {
-            auto holder = new QWidget(contents);
-            auto layout = new QHBoxLayout(holder);
-            layout->setContentsMargins(0, 0, 0, 0);
-            layout->setSpacing(10);
-            editor.number = new QDoubleSpinBox(holder);
+            editor.number = new QDoubleSpinBox(contents);
             editor.number->setRange(definition.minimum.isValid() ? definition.minimum.toDouble() : -1e9,
                                     definition.maximum.isValid() ? definition.maximum.toDouble() : 1e9);
             editor.number->setSingleStep(definition.step.isValid() ? definition.step.toDouble() : 0.1);
@@ -380,10 +422,9 @@ void editPluginSettings(Alcor::Plugin &plugin, Alcor::PluginContext &context, co
                 const int scale = qRound(std::pow(10., editor.number->decimals()));
                 const int minimum = qRound(editor.number->minimum() * scale);
                 const int step = std::max(1, qRound(editor.number->singleStep() * scale));
-                editor.slider = new Controls::Slider(holder);
+                editor.slider = new Controls::Slider(contents);
                 editor.slider->setRange(minimum, qRound(editor.number->maximum() * scale));
                 editor.slider->setSingleStep(step);
-                layout->addWidget(editor.slider, 1);
                 QObject::connect(editor.slider, &QSlider::valueChanged, editor.number,
                                  [number = editor.number, minimum, step, scale](int value) {
                     const int snapped = minimum + qRound(double(value - minimum) / step) * step;
@@ -395,12 +436,11 @@ void editPluginSettings(Alcor::Plugin &plugin, Alcor::PluginContext &context, co
                     slider->setValue(qRound(value * scale));
                 });
             }
-            layout->addWidget(editor.number);
-            field = holder;
+            field = editor.number;
             break;
         }
         case Alcor::Setting::Type::Choice:
-            editor.choice = new QComboBox(contents);
+            editor.choice = new SettingsChoice(contents);
             for (const auto &option : definition.options)
                 editor.choice->addItem(option.label, option.value);
             field = editor.choice;
@@ -457,19 +497,28 @@ void editPluginSettings(Alcor::Plugin &plugin, Alcor::PluginContext &context, co
         case Alcor::Setting::Type::Group:
             break;
         }
-        form->addWidget(field, row++, 1);
+        if (editor.slider) {
+            form->addWidget(editor.slider, row, 1);
+            form->addWidget(field, row, 2);
+        } else {
+            form->addWidget(field, row, 1, 1, -1);
+        }
+        ++row;
         if (!definition.description.isEmpty()) {
             auto description = new QLabel(definition.description, contents);
             description->setObjectName("settingsDescription");
             description->setTextFormat(Qt::PlainText);
             description->setWordWrap(true);
-            form->addWidget(description, row++, 1);
+            form->addWidget(description, row++, 1, 1, -1);
         }
         writeEditor(editor, current);
         editors.insert(definition.key, editor);
     }
     form->setRowStretch(row, 1);
     scroll->setWidget(contents);
+    // setWidget() enables background filling on the content widget. Let the panel show through.
+    contents->setAutoFillBackground(false);
+    scroll->viewport()->setAutoFillBackground(false);
     panelLayout->addWidget(scroll, 1);
 
     auto error = new QLabel(panel);
