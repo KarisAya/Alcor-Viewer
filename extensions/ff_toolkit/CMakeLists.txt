@@ -1,64 +1,27 @@
 if(NOT DEFINED ENV{VCPKG_ROOT})
-    message(FATAL_ERROR "FFmpeg Toolkit requires VCPKG_ROOT to point to the vcpkg checkout.")
-endif()
-file(TO_CMAKE_PATH "$ENV{VCPKG_ROOT}" ff_toolkit_vcpkg_root)
-if(CMAKE_HOST_WIN32)
-    set(ff_toolkit_vcpkg_executable "${ff_toolkit_vcpkg_root}/vcpkg.exe")
-else()
-    set(ff_toolkit_vcpkg_executable "${ff_toolkit_vcpkg_root}/vcpkg")
-endif()
-if(NOT EXISTS "${ff_toolkit_vcpkg_executable}")
-    message(FATAL_ERROR "FFmpeg Toolkit requires ${ff_toolkit_vcpkg_executable}.")
+    message(FATAL_ERROR "FFmpeg Toolkit requires VCPKG_ROOT.")
 endif()
 
+if(CMAKE_HOST_WIN32)
+    set(ff_toolkit_vcpkg "$ENV{VCPKG_ROOT}/vcpkg.exe")
+else()
+    set(ff_toolkit_vcpkg "$ENV{VCPKG_ROOT}/vcpkg")
+endif()
 set(ff_toolkit_vcpkg_installed_dir "${CMAKE_CURRENT_BINARY_DIR}/vcpkg_installed")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg.json")
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg-configuration.json")
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-        "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg-configuration.json")
-endif()
 
 set(ff_toolkit_vcpkg_args
     install
     --triplet "${VCPKG_TARGET_TRIPLET}"
-    --vcpkg-root "${ff_toolkit_vcpkg_root}"
-    --x-wait-for-lock
     "--x-manifest-root=${CMAKE_CURRENT_SOURCE_DIR}"
     "--x-install-root=${ff_toolkit_vcpkg_installed_dir}")
-if(DEFINED VCPKG_HOST_TRIPLET AND NOT VCPKG_HOST_TRIPLET STREQUAL "")
+if(VCPKG_HOST_TRIPLET)
     list(APPEND ff_toolkit_vcpkg_args "--host-triplet=${VCPKG_HOST_TRIPLET}")
 endif()
-foreach(overlay_port IN LISTS VCPKG_OVERLAY_PORTS)
-    list(APPEND ff_toolkit_vcpkg_args "--overlay-ports=${overlay_port}")
-endforeach()
-foreach(overlay_triplet IN LISTS VCPKG_OVERLAY_TRIPLETS)
-    list(APPEND ff_toolkit_vcpkg_args "--overlay-triplets=${overlay_triplet}")
-endforeach()
-if(DEFINED VCPKG_FEATURE_FLAGS OR DEFINED CACHE{VCPKG_FEATURE_FLAGS})
-    list(JOIN VCPKG_FEATURE_FLAGS "," ff_toolkit_vcpkg_feature_flags)
-    list(APPEND ff_toolkit_vcpkg_args "--feature-flags=${ff_toolkit_vcpkg_feature_flags}")
-endif()
-if(VCPKG_MANIFEST_NO_DEFAULT_FEATURES)
-    list(APPEND ff_toolkit_vcpkg_args --x-no-default-features)
-endif()
-if(VCPKG_INSTALL_OPTIONS)
-    list(APPEND ff_toolkit_vcpkg_args ${VCPKG_INSTALL_OPTIONS})
-endif()
-
 execute_process(
-    COMMAND "${ff_toolkit_vcpkg_executable}" ${ff_toolkit_vcpkg_args}
-    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-    RESULT_VARIABLE ff_toolkit_vcpkg_result
-    OUTPUT_VARIABLE ff_toolkit_vcpkg_output
-    ERROR_VARIABLE ff_toolkit_vcpkg_error
-    ECHO_OUTPUT_VARIABLE
-    ECHO_ERROR_VARIABLE)
-if(NOT ff_toolkit_vcpkg_result STREQUAL "0")
-    message(FATAL_ERROR
-        "FFmpeg Toolkit's vcpkg install failed.\n"
-        "${ff_toolkit_vcpkg_output}\n${ff_toolkit_vcpkg_error}")
-endif()
+    COMMAND "${ff_toolkit_vcpkg}" ${ff_toolkit_vcpkg_args}
+    COMMAND_ERROR_IS_FATAL ANY)
 
 set(ffmpeg_tool_dir
     "${ff_toolkit_vcpkg_installed_dir}/${VCPKG_TARGET_TRIPLET}/tools/ffmpeg")
