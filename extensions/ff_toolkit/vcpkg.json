@@ -5,7 +5,7 @@
     {
       "name": "ffmpeg",
       "default-features": false,
-      "features": ["aom", "ffmpeg", "ffprobe", "mp3lame", "openh264", "opus", "swresample", "swscale"]
+      "features": ["aom", "ffmpeg", "ffprobe", "mp3lame", "openh264", "opus", "swresample", "swscale", "x264", "x265"]
     }
   ]
 }

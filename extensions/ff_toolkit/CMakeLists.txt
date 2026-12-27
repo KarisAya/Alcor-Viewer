@@ -38,7 +38,7 @@ add_dependencies(ff_toolkit ff_toolkit_tools)
 
 install(PROGRAMS ${ffmpeg_tools}
     DESTINATION "${ALCOR_EXTENSIONS_DIR}/ff_toolkit/tools" COMPONENT Runtime)
-foreach(port IN ITEMS ffmpeg mp3lame openh264 opus aom)
+foreach(port IN ITEMS ffmpeg mp3lame openh264 opus aom x264 x265)
     install(FILES "${prefix}/share/${port}/copyright"
         DESTINATION "${ALCOR_LICENSES_DIR}/ff_toolkit"
         RENAME "${port}.txt" COMPONENT Runtime)

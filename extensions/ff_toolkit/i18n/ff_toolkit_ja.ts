@@ -88,10 +88,6 @@
             <translation>品質係数</translation>
         </message>
         <message>
-            <source>Available with the libaom-av1 video encoder.</source>
-            <translation>libaom-av1 動画エンコーダーで使用できます。</translation>
-        </message>
-        <message>
             <source>Format Conversion</source>
             <translation>形式変換</translation>
         </message>
@@ -100,8 +96,12 @@
             <translation>基本設定</translation>
         </message>
         <message>
-            <source>Output format</source>
-            <translation>出力形式</translation>
+            <source>Output format (extension)</source>
+            <translation>出力形式（拡張子）</translation>
+        </message>
+        <message>
+            <source>Enter a file extension such as mp4 or mkv.</source>
+            <translation>mp4 や mkv などの拡張子を入力してください。</translation>
         </message>
         <message>
             <source>Target resolution</source>
@@ -150,58 +150,6 @@
         <message>
             <source>Could not open the format conversion form.</source>
             <translation>形式変換の画面を開けませんでした。</translation>
-        </message>
-        <message>
-            <source>Choose a supported output format and encoders.</source>
-            <translation>対応する出力形式とエンコーダーを選択してください。</translation>
-        </message>
-        <message>
-            <source>Enter the resolution as width x height, for example 1920x1080.</source>
-            <translation>解像度を幅 x 高さで入力してください。例は 1920x1080 です。</translation>
-        </message>
-        <message>
-            <source>OpenH264 requires an even width and height.</source>
-            <translation>OpenH264 では幅と高さを偶数にしてください。</translation>
-        </message>
-        <message>
-            <source>Enter a frame rate greater than 0 and at most 1000, such as 30 or 30000/1001.</source>
-            <translation>0 より大きく 1000 以下のフレームレートを入力してください。30 や 30000/1001 も使えます。</translation>
-        </message>
-        <message>
-            <source>Bitrate and buffer values must be positive, with an optional k, M, or G suffix.</source>
-            <translation>ビットレートとバッファーサイズは正の値を入力してください。k、M、G を末尾に付けられます。</translation>
-        </message>
-        <message>
-            <source>Select a video encoder when changing video parameters.</source>
-            <translation>映像の設定を変更するには動画エンコーダーを選択してください。</translation>
-        </message>
-        <message>
-            <source>Constant quality must be an integer from 0 to 63.</source>
-            <translation>品質係数は 0 から 63 までの整数で入力してください。</translation>
-        </message>
-        <message>
-            <source>OpenH264 does not support setting the buffer size.</source>
-            <translation>OpenH264 ではバッファーサイズを指定できません。</translation>
-        </message>
-        <message>
-            <source>Set a maximum bitrate when specifying a buffer size for MPEG-4.</source>
-            <translation>MPEG-4 でバッファーサイズを指定する場合は、最大ビットレートも指定してください。</translation>
-        </message>
-        <message>
-            <source>Set an average bitrate to use these rate control parameters.</source>
-            <translation>これらのビットレート設定を使うには、平均ビットレートを指定してください。</translation>
-        </message>
-        <message>
-            <source>Set an average bitrate that is no greater than the maximum bitrate.</source>
-            <translation>最大ビットレート以下の平均ビットレートを指定してください。</translation>
-        </message>
-        <message>
-            <source>FastStart is available for MP4 and MOV output.</source>
-            <translation>FastStart は MP4 と MOV の出力で使えます。</translation>
-        </message>
-        <message>
-            <source>For WebM, choose libaom-av1 video and libopus audio, or copy compatible streams.</source>
-            <translation>WebM には libaom-av1 の映像と libopus の音声を選ぶか、互換性のあるストリームをコピーしてください。</translation>
         </message>
     </context>
 </TS>

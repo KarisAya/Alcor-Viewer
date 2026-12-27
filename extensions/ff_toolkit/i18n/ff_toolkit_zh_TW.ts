@@ -88,10 +88,6 @@
             <translation>固定品質係數</translation>
         </message>
         <message>
-            <source>Available with the libaom-av1 video encoder.</source>
-            <translation>此項適用於 libaom-av1 影片編碼器。</translation>
-        </message>
-        <message>
             <source>Format Conversion</source>
             <translation>格式轉換</translation>
         </message>
@@ -100,8 +96,12 @@
             <translation>基本參數</translation>
         </message>
         <message>
-            <source>Output format</source>
-            <translation>輸出格式</translation>
+            <source>Output format (extension)</source>
+            <translation>輸出格式（副檔名）</translation>
+        </message>
+        <message>
+            <source>Enter a file extension such as mp4 or mkv.</source>
+            <translation>請輸入副檔名，例如 mp4 或 mkv。</translation>
         </message>
         <message>
             <source>Target resolution</source>
@@ -150,58 +150,6 @@
         <message>
             <source>Could not open the format conversion form.</source>
             <translation>無法開啟格式轉換視窗。</translation>
-        </message>
-        <message>
-            <source>Choose a supported output format and encoders.</source>
-            <translation>請選擇支援的輸出格式與編碼器。</translation>
-        </message>
-        <message>
-            <source>Enter the resolution as width x height, for example 1920x1080.</source>
-            <translation>請按寬度 x 高度填寫解析度，例如 1920x1080。</translation>
-        </message>
-        <message>
-            <source>OpenH264 requires an even width and height.</source>
-            <translation>OpenH264 要求寬度和高度均為偶數。</translation>
-        </message>
-        <message>
-            <source>Enter a frame rate greater than 0 and at most 1000, such as 30 or 30000/1001.</source>
-            <translation>請輸入大於 0 且不超過 1000 的影格速率，例如 30 或 30000/1001。</translation>
-        </message>
-        <message>
-            <source>Bitrate and buffer values must be positive, with an optional k, M, or G suffix.</source>
-            <translation>位元速率和緩衝區大小必須為正數，可用 k、M 或 G 作為單位字尾。</translation>
-        </message>
-        <message>
-            <source>Select a video encoder when changing video parameters.</source>
-            <translation>修改影片參數時，請選擇影片編碼器。</translation>
-        </message>
-        <message>
-            <source>Constant quality must be an integer from 0 to 63.</source>
-            <translation>固定品質係數必須是 0 到 63 之間的整數。</translation>
-        </message>
-        <message>
-            <source>OpenH264 does not support setting the buffer size.</source>
-            <translation>OpenH264 不支援設定緩衝區大小。</translation>
-        </message>
-        <message>
-            <source>Set a maximum bitrate when specifying a buffer size for MPEG-4.</source>
-            <translation>為 MPEG-4 設定緩衝區大小時，請同時填寫最大位元速率。</translation>
-        </message>
-        <message>
-            <source>Set an average bitrate to use these rate control parameters.</source>
-            <translation>請填寫平均位元速率以使用這些速率控制參數。</translation>
-        </message>
-        <message>
-            <source>Set an average bitrate that is no greater than the maximum bitrate.</source>
-            <translation>請填寫平均位元速率，且不得超過最大位元速率。</translation>
-        </message>
-        <message>
-            <source>FastStart is available for MP4 and MOV output.</source>
-            <translation>FastStart 適用於 MP4 和 MOV 輸出。</translation>
-        </message>
-        <message>
-            <source>For WebM, choose libaom-av1 video and libopus audio, or copy compatible streams.</source>
-            <translation>WebM 可使用 libaom-av1 影片和 libopus 音訊，也可複製已相容的串流。</translation>
         </message>
     </context>
 </TS>

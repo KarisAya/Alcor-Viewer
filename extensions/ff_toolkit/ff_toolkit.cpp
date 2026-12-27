@@ -15,29 +15,11 @@
 #endif
 
 #include <cmath>
-#include <limits>
 #include <memory>
 
 namespace {
 using Values = Alcor::SettingsValues;
 using Setting = Alcor::Setting;
-
-struct Format {
-    QString extension;
-    QString muxer;
-    bool fastStart = false;
-};
-
-const QList<Format> formats = {{"mp4", "mp4", true}, {"mkv", "matroska"}, {"mov", "mov", true}, {"webm", "webm"}, {"avi", "avi"}};
-const QStringList videoEncoders = {"copy", "libopenh264", "libaom-av1", "mpeg4"};
-const QStringList audioEncoders = {"copy", "aac", "libmp3lame", "libopus", "flac", "pcm_s16le"};
-
-const Format* findFormat(const QString& extension) {
-    for(const auto& format : formats) {
-        if(format.extension == extension) return &format;
-    }
-    return nullptr;
-}
 
 QString field(const Values& values, const char* key) {
     return values.value(QString::fromLatin1(key)).toString().trimmed();
@@ -68,16 +50,6 @@ Setting booleanField(QString key, QString label) {
     return setting;
 }
 
-Setting choiceField(QString key, QString label, const QStringList& options) {
-    Setting setting;
-    setting.type = Setting::Type::Choice;
-    setting.key = std::move(key);
-    setting.label = std::move(label);
-    setting.defaultValue = options.constFirst();
-    for(const auto& option : options) setting.options.append({option, option});
-    return setting;
-}
-
 std::optional<qint64> parseTime(const QString& time) {
     static const QRegularExpression pattern(R"(^([0-9]{1,6}):([0-5][0-9]):([0-5][0-9])(?:\.([0-9]{1,3}))?$)");
     const auto match = pattern.match(time);
@@ -97,36 +69,6 @@ QString timeText(qint64 ms) {
 
 QString fileTime(qint64 ms) {
     return timeText(ms).replace(':', '_').replace('.', '_');
-}
-
-std::optional<int> parseRate(QString value) {
-    if(value.isEmpty()) return 0;
-    double multiplier = 1;
-    switch(value.back().toUpper().unicode()) {
-        case 'K':
-            multiplier = 1000;
-            break;
-        case 'M':
-            multiplier = 1000000;
-            break;
-        case 'G':
-            multiplier = 1000000000;
-            break;
-    }
-    if(multiplier != 1) value.chop(1);
-    bool ok = false;
-    const auto rate = std::round(value.toDouble(&ok) * multiplier);
-    if(!ok || !std::isfinite(rate) || rate < 1 || rate > std::numeric_limits<int>::max()) return std::nullopt;
-    return static_cast<int>(rate);
-}
-
-bool validFrameRate(const QString& value) {
-    if(value.isEmpty()) return true;
-    static const QRegularExpression pattern(R"(^([0-9]+(?:\.[0-9]+)?)(?:/([0-9]+))?$)");
-    const auto match = pattern.match(value);
-    if(!match.hasMatch()) return false;
-    const auto rate = match.captured(1).toDouble() / (match.hasCaptured(2) ? match.captured(2).toDouble() : 1);
-    return std::isfinite(rate) && rate > 0 && rate <= 1000;
 }
 
 QString audioExtension(const QString& codec) {
@@ -356,107 +298,55 @@ class FFmpegToolkit final : public QObject, public Alcor::Plugin {
     }
 
     void showConversionForm(const QString& input) {
-        QStringList extensions;
-        for(const auto& format : formats) extensions.append(format.extension);
-        auto quality = stringField("crf", text(QT_TR_NOOP("Constant rate factor")), "0–63");
         Alcor::FormRequest request;
         request.title = text(QT_TR_NOOP("Format Conversion"));
         request.mediaBound = true;
         request.fields = {group(text(QT_TR_NOOP("Basic Parameters"))),
-                          choiceField("format", text(QT_TR_NOOP("Output format")), extensions),
+                          stringField("format", text(QT_TR_NOOP("Output format (extension)")), {}, "mp4"),
                           stringField("resolution", text(QT_TR_NOOP("Target resolution")), "1920x1080"),
                           stringField("frameRate", text(QT_TR_NOOP("Frame rate")), "30"),
-                          choiceField("videoEncoder", text(QT_TR_NOOP("Video encoder")), videoEncoders),
-                          choiceField("audioEncoder", text(QT_TR_NOOP("Audio encoder")), audioEncoders),
+                          stringField("videoEncoder", text(QT_TR_NOOP("Video encoder")), {}, "copy"),
+                          stringField("audioEncoder", text(QT_TR_NOOP("Audio encoder")), {}, "copy"),
                           group(text(QT_TR_NOOP("Bitrate"))),
-                          quality,
+                          stringField("crf", text(QT_TR_NOOP("Constant rate factor")), "23"),
                           stringField("averageRate", text(QT_TR_NOOP("Average bitrate")), "4M"),
                           stringField("maximumRate", text(QT_TR_NOOP("Maximum bitrate")), "6M"),
                           stringField("bufferSize", text(QT_TR_NOOP("Buffer size")), "12M"),
                           group(text(QT_TR_NOOP("Other"))),
                           booleanField("fastStart", text(QT_TR_NOOP("FastStart"))),
                           booleanField("stripMetadata", text(QT_TR_NOOP("Strip metadata")))};
-        if(!m_host->openForm(
-               request, [this](const Values& values) { return validateConversion(values); },
-               [this, input](std::optional<Values> values) {
-                   if(values) convert(input, *values);
-               }))
+        if(!m_host->openForm(request, {}, [this, input](std::optional<Values> values) {
+               if(values) convert(input, *values);
+           }))
             m_host->notify(text(QT_TR_NOOP("Could not open the format conversion form.")));
     }
 
-    QString validateConversion(const Values& values) const {
-        const auto format = findFormat(field(values, "format"));
-        const auto video = field(values, "videoEncoder");
-        const auto audio = field(values, "audioEncoder");
-        if(!format || !videoEncoders.contains(video) || !audioEncoders.contains(audio))
-            return text(QT_TR_NOOP("Choose a supported output format and encoders."));
-        const auto resolution = field(values, "resolution");
-        static const QRegularExpression dimensions(R"(^([1-9][0-9]{0,4})\s*[xX]\s*([1-9][0-9]{0,4})$)");
-        const auto size = dimensions.match(resolution);
-        if(!resolution.isEmpty() && !size.hasMatch())
-            return text(QT_TR_NOOP("Enter the resolution as width x height, for example 1920x1080."));
-        if(size.hasMatch() && video == "libopenh264" && (size.captured(1).toInt() % 2 || size.captured(2).toInt() % 2))
-            return text(QT_TR_NOOP("OpenH264 requires an even width and height."));
-        const auto frameRate = field(values, "frameRate");
-        if(!validFrameRate(frameRate))
-            return text(QT_TR_NOOP("Enter a frame rate greater than 0 and at most 1000, such as 30 or 30000/1001."));
-        const auto crf = field(values, "crf");
-        const auto average = parseRate(field(values, "averageRate"));
-        const auto maximum = parseRate(field(values, "maximumRate"));
-        const auto buffer = parseRate(field(values, "bufferSize"));
-        if(!average || !maximum || !buffer)
-            return text(QT_TR_NOOP("Bitrate and buffer values must be positive, with an optional k, M, or G suffix."));
-        if(video == "copy" &&
-           (!resolution.isEmpty() || !frameRate.isEmpty() || !crf.isEmpty() || *average || *maximum || *buffer))
-            return text(QT_TR_NOOP("Select a video encoder when changing video parameters."));
-        if(!crf.isEmpty()) {
-            bool ok = false;
-            const auto quality = crf.toInt(&ok);
-            if(!ok || quality < 0 || quality > 63) return text(QT_TR_NOOP("Constant quality must be an integer from 0 to 63."));
-            if(video != "libaom-av1") return text(QT_TR_NOOP("Available with the libaom-av1 video encoder."));
-        }
-        if(video == "libopenh264" && *buffer) return text(QT_TR_NOOP("OpenH264 does not support setting the buffer size."));
-        if(video == "mpeg4" && *buffer && !*maximum)
-            return text(QT_TR_NOOP("Set a maximum bitrate when specifying a buffer size for MPEG-4."));
-        if((video == "libaom-av1" && (*maximum || *buffer) && !*average) || (video == "libopenh264" && *maximum && !*average))
-            return text(QT_TR_NOOP("Set an average bitrate to use these rate control parameters."));
-        if(*maximum && *average > *maximum)
-            return text(QT_TR_NOOP("Set an average bitrate that is no greater than the maximum bitrate."));
-        if(values.value("fastStart").toBool() && !format->fastStart)
-            return text(QT_TR_NOOP("FastStart is available for MP4 and MOV output."));
-        if(format->extension == "webm" && ((video != "copy" && video != "libaom-av1") || (audio != "copy" && audio != "libopus")))
-            return text(QT_TR_NOOP("For WebM, choose libaom-av1 video and libopus audio, or copy compatible streams."));
-        return {};
-    }
-
     void convert(const QString& input, const Values& values) {
-        const auto format = findFormat(field(values, "format"));
-        const auto video = field(values, "videoEncoder");
-        QStringList arguments{"-i", input, "-map", "0:V", "-map", "0:a?", "-c:v", video, "-c:a", field(values, "audioEncoder")};
-        auto size = field(values, "resolution").toLower();
-        if(!size.isEmpty()) {
-            size.remove(QRegularExpression("\\s"));
-            arguments << "-s:v" << size;
-        } else if(video == "libopenh264") {
-            arguments << "-vf" << "pad=ceil(iw/2)*2:ceil(ih/2)*2";
+        auto extension = field(values, "format");
+        if(extension.startsWith('.')) extension.remove(0, 1);
+        static const QRegularExpression safeExtension(R"(^[a-zA-Z0-9_+-]+$)");
+        if(!safeExtension.match(extension).hasMatch()) {
+            m_host->notify(text(QT_TR_NOOP("Enter a file extension such as mp4 or mkv.")));
+            return;
         }
-        if(video == "libaom-av1") arguments << "-cpu-used" << "6";
-        const auto frameRate = field(values, "frameRate");
-        if(!frameRate.isEmpty()) arguments << "-r:v" << frameRate << "-fps_mode:v" << "cfr";
-        const auto crf = field(values, "crf");
-        const auto average = *parseRate(field(values, "averageRate"));
-        const auto maximum = *parseRate(field(values, "maximumRate"));
-        const auto buffer = *parseRate(field(values, "bufferSize"));
-        if(!crf.isEmpty()) arguments << "-crf" << crf;
-        if(average || !crf.isEmpty()) arguments << "-b:v" << QString::number(average);
-        if(average && video == "libopenh264") arguments << "-rc_mode" << "bitrate";
-        if(maximum) arguments << "-maxrate:v" << QString::number(maximum);
-        if(buffer) arguments << "-bufsize:v" << QString::number(buffer);
+
+        QStringList arguments{"-i", input, "-map", "0:V", "-map", "0:a?"};
+        const auto addOption = [&arguments, &values](const char* option, const char* key) {
+            const auto value = field(values, key);
+            if(!value.isEmpty()) arguments << option << value;
+        };
+        addOption("-c:v", "videoEncoder");
+        addOption("-c:a", "audioEncoder");
+        addOption("-s:v", "resolution");
+        addOption("-r:v", "frameRate");
+        addOption("-crf", "crf");
+        addOption("-b:v", "averageRate");
+        addOption("-maxrate:v", "maximumRate");
+        addOption("-bufsize:v", "bufferSize");
         if(values.value("fastStart").toBool()) arguments << "-movflags" << "+faststart";
         if(values.value("stripMetadata").toBool())
             arguments << "-map_metadata" << "-1" << "-map_metadata:s" << "-1" << "-map_chapters" << "-1";
-        arguments << "-f" << format->muxer;
-        exportMedia(QFileInfo(input).fileName() + '.' + format->extension, std::move(arguments));
+        exportMedia(QFileInfo(input).fileName() + '.' + extension, std::move(arguments));
     }
 
     Alcor::Host* m_host = nullptr;
