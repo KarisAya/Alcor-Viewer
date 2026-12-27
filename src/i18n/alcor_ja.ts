@@ -463,8 +463,32 @@ Use the arrow keys to browse or choose another file.</source>
         <translation>%1 の設定</translation>
     </message>
     <message>
-        <source>Could not open plugin settings.</source>
-        <translation>プラグインの設定を開けませんでした。</translation>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Unavailable: %1</source>
+        <translation>利用不可：%1</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>参照…</translation>
+    </message>
+    <message>
+        <source>Choose Color</source>
+        <translation>色を選択</translation>
+    </message>
+    <message>
+        <source>Restore Defaults</source>
+        <translation>既定値に戻す</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>保存</translation>
     </message>
 </context>
 <context>

@@ -3,6 +3,8 @@
 #include "media.h"
 #include <QDir>
 #include <QImage>
+#include <QList>
+#include <QMap>
 #include <QPainter>
 #include <QVariant>
 #include <QtPlugin>
@@ -48,16 +50,43 @@ struct MenuItem {
     QString title;
 };
 
+struct SettingOption {
+    QVariant value;
+    QString label;
+};
+
+struct Setting {
+    enum class Type { Group, Boolean, Integer, Number, Choice, String, File, Directory, Color };
+
+    Type type = Type::String;
+    QString key;
+    QString label;
+    QString description;
+    QVariant defaultValue;
+    QVariant minimum;
+    QVariant maximum;
+    QVariant step;
+    int decimals = 2;
+    QString suffix;
+    bool slider = false;
+    QString fileFilter;
+    QList<SettingOption> options;
+};
+
+using SettingsSchema = QList<Setting>;
+using SettingsValues = QMap<QString, QVariant>;
+
 class Plugin {
 public:
     virtual ~Plugin() = default;
     virtual void activate(Host &host) = 0;
     virtual void deactivate() = 0;
     virtual void execute(const QString &, bool) {}
-    // The viewer owns the editor. Only applySettings commits changes. Return an error to keep editing.
-    virtual QWidget *createSettingsWidget(const PluginContext &, QWidget *) { return nullptr; }
-    virtual void restoreDefaults(QWidget *) {}
-    virtual QString applySettings(PluginContext &, QWidget *) { return {}; }
+    // Settings are declared without exposing Qt Widgets to plugins. The viewer
+    // owns editing and persistence, then calls settingsChanged after a commit.
+    virtual SettingsSchema settings(const PluginContext &) { return {}; }
+    virtual QString validateSettings(const PluginContext &, const SettingsValues &) const { return {}; }
+    virtual void settingsChanged(PluginContext &, const SettingsValues &) {}
     // Changed invalidates the old file. Other events require a matching media mode.
     virtual void onEvent(Event, const Media &) {}
     virtual void imageReady(quint64, const QImage &, const QString &) {}
@@ -77,5 +106,5 @@ public:
 
 } // namespace Alcor
 
-#define ALCOR_PLUGIN_IID "org.alcorviewer.ViewerPlugin/0.1"
+#define ALCOR_PLUGIN_IID "org.alcorviewer.ViewerPlugin/0.2"
 Q_DECLARE_INTERFACE(Alcor::Plugin, ALCOR_PLUGIN_IID)

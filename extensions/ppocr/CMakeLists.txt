@@ -13,7 +13,6 @@ set(ppocr_runtime "${ppocr_ncnn_SOURCE_DIR}/${ALCOR_PPOCR_LIBRARY}")
 alcor_add_plugin(ppocr ppocr.cpp plugin.json recognizer.h recognizer.cpp textlayout.h textlayout.cpp)
 target_include_directories(ppocr PRIVATE "${ppocr_ncnn_SOURCE_DIR}")
 target_compile_definitions(ppocr PRIVATE ALCOR_PPOCR_LIBRARY="${ALCOR_PPOCR_LIBRARY}")
-target_link_libraries(ppocr PRIVATE Qt6::Widgets)
 target_compile_options(ppocr PRIVATE "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Wextra;-Wpedantic>")
 alcor_package_plugin(ppocr RESOURCES models/)
 

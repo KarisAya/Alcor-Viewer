@@ -463,8 +463,32 @@ Use the arrow keys to browse or choose another file.</source>
         <translation>%1 設定</translation>
     </message>
     <message>
-        <source>Could not open plugin settings.</source>
-        <translation>無法開啟外掛程式設定。</translation>
+        <source>Close</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
+        <source>Unavailable: %1</source>
+        <translation>無法使用：%1</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>瀏覽…</translation>
+    </message>
+    <message>
+        <source>Choose Color</source>
+        <translation>選擇色彩</translation>
+    </message>
+    <message>
+        <source>Restore Defaults</source>
+        <translation>還原預設值</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>儲存</translation>
     </message>
 </context>
 <context>

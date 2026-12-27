@@ -1,13 +1,8 @@
 #include <alcor/plugin.h>
 
 #include <QClipboard>
-#include <QComboBox>
 #include <QCoreApplication>
-#include <QDoubleSpinBox>
-#include <QFormLayout>
 #include <QGuiApplication>
-#include <QLabel>
-#include <QSpinBox>
 #include <QTimer>
 #include <QTranslator>
 #include <algorithm>
@@ -50,38 +45,6 @@ struct ModelList {
 
     QStringList detectors;
     QStringList recognizers;
-};
-
-class Editor final : public QWidget {
-   public:
-    explicit Editor(const Alcor::PluginContext& context, QWidget* parent) : QWidget(parent), models(context) {
-        detector.addItems(models.detectors);
-        recognizer.addItems(models.recognizers);
-        maxSide.setRange(128, 8192);
-        maxSide.setSingleStep(128);
-        maxSide.setSuffix(" px");
-        threshold.setRange(0, 1);
-        threshold.setSingleStep(.05);
-        threshold.setDecimals(2);
-        message.setWordWrap(true);
-        message.setTextFormat(Qt::PlainText);
-        message.setStyleSheet("color: #e89d51");
-        setMinimumWidth(360);
-    }
-
-    void populate(const Ocr::Options& options) {
-        detector.setCurrentIndex(detector.findText(options.detector));
-        recognizer.setCurrentIndex(recognizer.findText(options.recognizer));
-        maxSide.setValue(options.maxSide);
-        threshold.setValue(options.threshold);
-        message.setVisible(!models.valid(options));
-    }
-
-    ModelList models;
-    QComboBox detector, recognizer;
-    QSpinBox maxSide;
-    QDoubleSpinBox threshold;
-    QLabel message;
 };
 
 }  // namespace
@@ -143,44 +106,91 @@ class OcrPlugin final : public QObject, public Alcor::Plugin {
         m_worker.submit({tag, image, m_host->media().pixelSize, m_host->pluginDirectory(), m_options});
     }
 
-    QWidget* createSettingsWidget(const Alcor::PluginContext& context, QWidget* parent) override {
+    Alcor::SettingsSchema settings(const Alcor::PluginContext& context) override {
         loadLanguage(context);
-        auto edit = new Editor(context, parent);
-        auto form = new QFormLayout(edit);
-        form->setContentsMargins(0, 0, 0, 0);
-        form->setVerticalSpacing(12);
-        form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-        form->addRow(text(QT_TR_NOOP("Detection model")), &edit->detector);
-        form->addRow(text(QT_TR_NOOP("Recognition model")), &edit->recognizer);
-        form->addRow(text(QT_TR_NOOP("Maximum detection side")), &edit->maxSide);
-        form->addRow(text(QT_TR_NOOP("Detection threshold")), &edit->threshold);
-        edit->message.setText(modelError());
-        form->addRow(&edit->message);
-        edit->populate(edit->models.read(context));
-        return edit;
+        const ModelList models(context);
+        Alcor::SettingsSchema schema;
+        Alcor::Setting group;
+        group.type = Alcor::Setting::Type::Group;
+        group.label = text(QT_TR_NOOP("Models"));
+        schema.append(group);
+
+        Alcor::Setting detector;
+        detector.type = Alcor::Setting::Type::Choice;
+        detector.key = "detector";
+        detector.label = text(QT_TR_NOOP("Detection model"));
+        detector.defaultValue = models.defaults().detector;
+        for(const auto& name : models.detectors)
+            detector.options.append({name, name});
+        schema.append(detector);
+
+        Alcor::Setting recognizer;
+        recognizer.type = Alcor::Setting::Type::Choice;
+        recognizer.key = "recognizer";
+        recognizer.label = text(QT_TR_NOOP("Recognition model"));
+        recognizer.defaultValue = models.defaults().recognizer;
+        for(const auto& name : models.recognizers)
+            recognizer.options.append({name, name});
+        schema.append(recognizer);
+
+        Alcor::Setting detection;
+        detection.type = Alcor::Setting::Type::Group;
+        detection.label = text(QT_TR_NOOP("Detection"));
+        schema.append(detection);
+
+        Alcor::Setting maxSide;
+        maxSide.type = Alcor::Setting::Type::Integer;
+        maxSide.key = "maxSide";
+        maxSide.label = text(QT_TR_NOOP("Maximum detection side"));
+        maxSide.description = text(QT_TR_NOOP("Larger values can detect smaller text and use more processing time."));
+        maxSide.defaultValue = 768;
+        maxSide.minimum = 128;
+        maxSide.maximum = 8192;
+        maxSide.step = 128;
+        maxSide.suffix = " px";
+        maxSide.slider = true;
+        schema.append(maxSide);
+
+        Alcor::Setting threshold;
+        threshold.type = Alcor::Setting::Type::Number;
+        threshold.key = "threshold";
+        threshold.label = text(QT_TR_NOOP("Detection threshold"));
+        threshold.description = text(QT_TR_NOOP("Higher values require stronger confidence for detected text."));
+        threshold.defaultValue = 0.80;
+        threshold.minimum = 0.0;
+        threshold.maximum = 1.0;
+        threshold.step = 0.05;
+        threshold.decimals = 2;
+        threshold.slider = true;
+        schema.append(threshold);
+        return schema;
     }
 
-    void restoreDefaults(QWidget* widget) override {
-        auto edit = static_cast<Editor*>(widget);
-        edit->populate(edit->models.defaults());
-    }
-
-    QString applySettings(Alcor::PluginContext& context, QWidget* widget) override {
-        auto edit = static_cast<Editor*>(widget);
-        const Ocr::Options options{edit->detector.currentText(), edit->recognizer.currentText(), edit->maxSide.value(),
-                                   edit->threshold.value()};
+    QString validateSettings(const Alcor::PluginContext& context, const Alcor::SettingsValues& values) const override {
+        const ModelList models(context);
+        auto options = models.read(context);
+        options.detector = values.value("detector").toString();
+        options.recognizer = values.value("recognizer").toString();
+        options.maxSide = values.value("maxSide").toInt();
+        options.threshold = values.value("threshold").toDouble();
         if(!ModelList(context).valid(options)) return modelError();
-        context.setSetting("detector", options.detector);
-        context.setSetting("recognizer", options.recognizer);
-        context.setSetting("maxSide", options.maxSide);
-        context.setSetting("threshold", options.threshold);
+        if(options.maxSide < 128 || options.maxSide > 8192 || options.threshold < 0.0 || options.threshold > 1.0)
+            return text(QT_TR_NOOP("OCR settings are outside the supported range."));
+        return {};
+    }
+
+    void settingsChanged(Alcor::PluginContext&, const Alcor::SettingsValues& values) override {
+        auto options = m_options;
+        options.detector = values.value("detector").toString();
+        options.recognizer = values.value("recognizer").toString();
+        options.maxSide = values.value("maxSide").toInt();
+        options.threshold = values.value("threshold").toDouble();
         if(m_host && (!m_configured || m_options != options)) {
             m_options = options;
             m_configured = true;
             const auto media = m_host->media();
             if(media.isStillImage()) schedule(media.serial);
         }
-        return {};
     }
 
     void paint(QPainter& painter, const Alcor::Media&) override {
@@ -254,7 +264,7 @@ class OcrPlugin final : public QObject, public Alcor::Plugin {
 
    private:
     void loadLanguage(const Alcor::PluginContext& context) {
-        (void)m_translator.load(":/org.alcorviewer.ppocr/i18n/ocr_" + context.uiLanguage() + ".qm");
+        (void)m_translator.load(":/org.alcorviewer.ppocr/i18n/ppocr_" + context.uiLanguage() + ".qm");
     }
 
     QString text(const char* source) const {

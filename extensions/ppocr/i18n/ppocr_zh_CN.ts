@@ -8,6 +8,14 @@
         <translation>文字识别失败。%1</translation>
     </message>
     <message>
+        <source>Models</source>
+        <translation>模型</translation>
+    </message>
+    <message>
+        <source>Detection</source>
+        <translation>检测</translation>
+    </message>
+    <message>
         <source>Detection model</source>
         <translation>检测模型</translation>
     </message>
@@ -20,8 +28,20 @@
         <translation>检测长边上限</translation>
     </message>
     <message>
+        <source>Larger values can detect smaller text and use more processing time.</source>
+        <translation>较大的值可以检测更小的文字，但需要更多处理时间。</translation>
+    </message>
+    <message>
         <source>Detection threshold</source>
         <translation>检测置信度阈值</translation>
+    </message>
+    <message>
+        <source>Higher values require stronger confidence for detected text.</source>
+        <translation>较大的值要求识别出的文字具有更高置信度。</translation>
+    </message>
+    <message>
+        <source>OCR settings are outside the supported range.</source>
+        <translation>OCR 设置超出支持范围。</translation>
     </message>
     <message>
         <source>Copy Selected Text</source>

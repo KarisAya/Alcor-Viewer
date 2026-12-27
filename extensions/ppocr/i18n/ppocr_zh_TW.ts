@@ -8,6 +8,14 @@
         <translation>文字辨識失敗。%1</translation>
     </message>
     <message>
+        <source>Models</source>
+        <translation>模型</translation>
+    </message>
+    <message>
+        <source>Detection</source>
+        <translation>偵測</translation>
+    </message>
+    <message>
         <source>Detection model</source>
         <translation>偵測模型</translation>
     </message>
@@ -20,8 +28,20 @@
         <translation>偵測長邊上限</translation>
     </message>
     <message>
+        <source>Larger values can detect smaller text and use more processing time.</source>
+        <translation>較大的數值可偵測更小的文字，但需要更多處理時間。</translation>
+    </message>
+    <message>
         <source>Detection threshold</source>
         <translation>偵測信心度閾值</translation>
+    </message>
+    <message>
+        <source>Higher values require stronger confidence for detected text.</source>
+        <translation>較大的數值要求偵測到的文字具有更高信心度。</translation>
+    </message>
+    <message>
+        <source>OCR settings are outside the supported range.</source>
+        <translation>OCR 設定超出支援範圍。</translation>
     </message>
     <message>
         <source>Copy Selected Text</source>

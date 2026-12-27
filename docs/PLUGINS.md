@@ -114,7 +114,31 @@ public:
 
 启动时读取元数据并加载插件。默认启用所有插件，插件菜单中的单独开关可停用插件，宿主按插件 ID 持久化此决定。命令和事件只分发给已启用且匹配当前媒体的插件。命令触发时调用 `execute(id, checked)`。在 `activate(Host&)` 里可用 `host.media()` 读取当前状态。后续事件由 `onEvent` 提供。`Changed` 使上一份媒体状态失效，`Ready` 提供原图尺寸，`View` 包含新变换，`Playback` 通知播放状态。停用时释放捕获、停止分发、调用 `deactivate()`、重置开关并移除图层。再次启用时调用 `activate()`。更新已加载的原生库需要重启应用。
 
-声明 `"settings": true` 后，插件应实现 `createSettingsWidget()`、`applySettings()`，也可实现 `restoreDefaults()`。设置窗口由宿主创建和管理，插件只提供编辑控件。用户确认时宿主调用 `applySettings()`，返回非空错误文字会保留窗口以便修正。设置界面可以在插件停用时打开，此时通过传入的 `PluginContext` 读写设置。
+声明 `"settings": true` 后，插件菜单会显示设置按钮。插件在 `settings(const PluginContext&)` 中返回 `SettingsSchema`，宿主统一生成深色模态设置面板。设置界面可以在插件停用时打开，当前值从宿主按插件 ID 隔离的持久化配置读取。
+
+每个设置项有稳定的 `key`、显示用 `label`、可选 `description` 和 `defaultValue`。可用类型包括 `Boolean`、`Integer`、`Number`、`Choice`、`String`、`File`、`Directory` 和 `Color`。用 `Group` 插入分组标题和说明。数值项可设置 `minimum`、`maximum`、`step`、`suffix` 和 `decimals`，也可设置 `slider = true` 生成与输入框同步的滑条。下拉框使用 `SettingOption` 提供稳定值和本地化标签。文件类型可以通过 `fileFilter` 指定过滤器。
+
+`validateSettings()` 在提交前接收完整候选值。返回非空文字会留在设置面板中显示，用户可以继续修改。验证成功后，宿主只写入发生变化的键，再调用 `settingsChanged()`。插件应在此回调中更新运行状态；重复保存相同值时也会收到回调，因此应只在配置确实需要更新时重新执行工作。恢复默认值只改动面板中的草稿，取消不会写入配置。设置完成不会启用已停用的插件。
+
+```cpp
+Alcor::SettingsSchema settings(const Alcor::PluginContext &) override
+{
+    Alcor::Setting enabled;
+    enabled.type = Alcor::Setting::Type::Boolean;
+    enabled.key = "enabled";
+    enabled.label = tr("Enable feature");
+    enabled.defaultValue = true;
+    return {enabled};
+}
+
+QString validateSettings(const Alcor::PluginContext &,
+                         const Alcor::SettingsValues &values) const override
+{
+    return values.value("enabled").isValid() ? QString{} : tr("Choose a value.");
+}
+```
+
+插件可在 `settings()` 中根据资源发现结果动态构造选项。若已保存的下拉值不在新选项中，宿主仍会显示该值并标记为不可用，直到用户选中有效选项。插件的设置标签和说明由插件自行按 `PluginContext::uiLanguage()` 翻译。
 
 ## 界面语言和译文
 
