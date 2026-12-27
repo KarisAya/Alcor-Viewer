@@ -2,6 +2,9 @@
   "id": "org.alcorviewer.videoframe",
   "name": "Copy Video Frame",
   "version": "0.1.0",
+  "modes": [
+    "video"
+  ],
   "translations": {
     "zh_CN": {
       "name": "复制视频帧",
@@ -27,11 +30,7 @@
       "id": "org.alcorviewer.videoframe.copy",
       "title": "Copy Current Frame",
       "icon": "Camera",
-      "modes": [
-        "video"
-      ],
       "locations": [
-        "toolbar.topLeft",
         "viewer.context"
       ]
     }

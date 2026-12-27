@@ -2,15 +2,23 @@
   "id": "org.alcorviewer.ff_toolkit",
   "name": "FFmpeg Toolkit",
   "version": "0.1.0",
-  "modes": ["video"],
+  "modes": [
+    "video"
+  ],
   "contextMenu": [
     {
       "id": "org.alcorviewer.ff_toolkit.menu",
       "title": "FFmpeg Tools",
       "children": [
-        {"command": "org.alcorviewer.ff_toolkit.extractAudio"},
-        {"command": "org.alcorviewer.ff_toolkit.videoSlice"},
-        {"command": "org.alcorviewer.ff_toolkit.convert"}
+        {
+          "command": "org.alcorviewer.ff_toolkit.extractAudio"
+        },
+        {
+          "command": "org.alcorviewer.ff_toolkit.videoSlice"
+        },
+        {
+          "command": "org.alcorviewer.ff_toolkit.convert"
+        }
       ]
     }
   ],
@@ -18,17 +26,23 @@
     {
       "id": "org.alcorviewer.ff_toolkit.extractAudio",
       "title": "Extract Audio",
-      "locations": ["viewer.context"]
+      "locations": [
+        "viewer.context"
+      ]
     },
     {
       "id": "org.alcorviewer.ff_toolkit.videoSlice",
       "title": "Video Slice",
-      "locations": ["viewer.context"]
+      "locations": [
+        "viewer.context"
+      ]
     },
     {
       "id": "org.alcorviewer.ff_toolkit.convert",
       "title": "Format Conversion",
-      "locations": ["viewer.context"]
+      "locations": [
+        "viewer.context"
+      ]
     }
   ],
   "translations": {

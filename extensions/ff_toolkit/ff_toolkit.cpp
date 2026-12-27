@@ -305,7 +305,7 @@ class FFmpegToolkit final : public QObject, public Alcor::Plugin {
                           stringField("format", text(QT_TR_NOOP("Output format (extension)")), {}, "mp4"),
                           stringField("resolution", text(QT_TR_NOOP("Target resolution")), "1920x1080"),
                           stringField("frameRate", text(QT_TR_NOOP("Frame rate")), "30"),
-                          stringField("videoEncoder", text(QT_TR_NOOP("Video encoder")), {}, "copy"),
+                          stringField("videoEncoder", text(QT_TR_NOOP("Video encoder")), {}, "libx264"),
                           stringField("audioEncoder", text(QT_TR_NOOP("Audio encoder")), {}, "copy"),
                           group(text(QT_TR_NOOP("Bitrate"))),
                           stringField("crf", text(QT_TR_NOOP("Constant rate factor")), "23"),
