@@ -340,6 +340,18 @@ Use the arrow keys to browse or choose another file.</source>
         <translation>コピーを保存しています。別のファイルに切り替えると保存をキャンセルします。</translation>
     </message>
     <message>
+        <source>Could not print the image. %1</source>
+        <translation>画像を印刷できませんでした。%1</translation>
+    </message>
+    <message>
+        <source>Could not prepare the image for printing.</source>
+        <translation>印刷用の画像を準備できませんでした。</translation>
+    </message>
+    <message>
+        <source>Could not open the print page in your browser.</source>
+        <translation>ブラウザーで印刷用のページを開けませんでした。</translation>
+    </message>
+    <message>
         <source>Move “%1” to the trash?</source>
         <translation>「%1」をごみ箱に移動しますか？</translation>
     </message>

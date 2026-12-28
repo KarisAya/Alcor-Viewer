@@ -340,6 +340,18 @@ Use the arrow keys to browse or choose another file.</source>
         <translation>正在儲存副本，切換檔案會取消儲存。</translation>
     </message>
     <message>
+        <source>Could not print the image. %1</source>
+        <translation>無法列印圖片。%1</translation>
+    </message>
+    <message>
+        <source>Could not prepare the image for printing.</source>
+        <translation>無法產生列印用的圖片。</translation>
+    </message>
+    <message>
+        <source>Could not open the print page in your browser.</source>
+        <translation>無法在瀏覽器中開啟列印頁面。</translation>
+    </message>
+    <message>
         <source>Move “%1” to the trash?</source>
         <translation>要將「%1」移至資源回收筒嗎？</translation>
     </message>
