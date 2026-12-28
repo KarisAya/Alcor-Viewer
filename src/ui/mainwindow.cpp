@@ -3,7 +3,6 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QDesktopServices>
-#include <QDialog>
 #include <QDir>
 #include <QDropEvent>
 #include <QFileDialog>
@@ -536,25 +535,14 @@ void MainWindow::printFile() {
         if(!checkFile(serial)) return;
         if(image.isNull()) return notify(tr("Could not print the image. %1").arg(error));
 
-        const auto path = media().filePath;
-        m_dialogs.openDialog(ImagePrintWidget::dialogOptions(path), [&](const Alcor::Dialog& dialog) {
-            auto print = new ImagePrintWidget(image, path, dialog);
-            connect(dialog.window, &QDialog::accepted, print, [this, print, serial] {
-                auto job = print->takeJob();
-                if(!job) return;
-                // A native print driver can process events while prompting for a file. Leave the
-                // auto-deleting dialog's accept handler before starting the independent job.
-                QTimer::singleShot(0, this, [this, serial, job = std::move(job)] {
-                    if(!checkFile(serial)) return;
-                    const auto output = job->outputFileName();
-                    if(!output.isEmpty() && Files::sameFile(m_session.file(), FileStamp::read(output)))
-                        return notify(tr("Choose a different location from the original file."));
-                    QPointer<MainWindow> window(this);
-                    const auto failure = job->print();
-                    if(window && !failure.isEmpty()) window->notify(failure);
-                });
-            });
-            return print;
+        ImagePrintWidget::open(m_dialogs, this, image, media().filePath, [this, serial](ImagePrintJob& job) {
+            if(!checkFile(serial)) return;
+            const auto output = job.outputFileName();
+            if(!output.isEmpty() && Files::sameFile(m_session.file(), FileStamp::read(output)))
+                return notify(tr("Choose a different location from the original file."));
+            QPointer<MainWindow> window(this);
+            const auto failure = job.print();
+            if(window && !failure.isEmpty()) window->notify(failure);
         });
     });
 }

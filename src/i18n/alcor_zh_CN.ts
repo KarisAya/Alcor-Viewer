@@ -128,6 +128,21 @@
     </message>
 </context>
 <context>
+    <name>ImagePrintJob</name>
+    <message>
+        <source>Could not start printing.</source>
+        <translation>无法开始打印。</translation>
+    </message>
+    <message>
+        <source>This printer is unavailable. Choose another printer.</source>
+        <translation>此打印机不可用，请选择其他打印机。</translation>
+    </message>
+    <message>
+        <source>Could not finish printing.</source>
+        <translation>无法完成打印。</translation>
+    </message>
+</context>
+<context>
     <name>ImagePrintWidget</name>
     <message>
         <source>%1 × %2 mm</source>
@@ -242,10 +257,6 @@
         <translation>保存 PDF…</translation>
     </message>
     <message>
-        <source>This printer is unavailable. Choose another printer.</source>
-        <translation>此打印机不可用，请选择其他打印机。</translation>
-    </message>
-    <message>
         <source>This paper size or orientation is unavailable.</source>
         <translation>当前打印机不支持所选的纸张大小或方向。</translation>
     </message>
@@ -260,14 +271,6 @@
     <message>
         <source>PDF files (*.pdf)</source>
         <translation>PDF 文件 (*.pdf)</translation>
-    </message>
-    <message>
-        <source>Could not start printing.</source>
-        <translation>无法开始打印。</translation>
-    </message>
-    <message>
-        <source>Could not finish printing.</source>
-        <translation>无法完成打印。</translation>
     </message>
 </context>
 <context>

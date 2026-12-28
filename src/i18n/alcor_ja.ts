@@ -128,6 +128,21 @@
     </message>
 </context>
 <context>
+    <name>ImagePrintJob</name>
+    <message>
+        <source>Could not start printing.</source>
+        <translation>印刷を開始できませんでした。</translation>
+    </message>
+    <message>
+        <source>This printer is unavailable. Choose another printer.</source>
+        <translation>このプリンターは使用できません。別のプリンターを選択してください。</translation>
+    </message>
+    <message>
+        <source>Could not finish printing.</source>
+        <translation>印刷を完了できませんでした。</translation>
+    </message>
+</context>
+<context>
     <name>ImagePrintWidget</name>
     <message>
         <source>%1 × %2 mm</source>
@@ -242,10 +257,6 @@
         <translation>PDF を保存…</translation>
     </message>
     <message>
-        <source>This printer is unavailable. Choose another printer.</source>
-        <translation>このプリンターは使用できません。別のプリンターを選択してください。</translation>
-    </message>
-    <message>
         <source>This paper size or orientation is unavailable.</source>
         <translation>選択した用紙サイズまたは向きは使用できません。</translation>
     </message>
@@ -260,14 +271,6 @@
     <message>
         <source>PDF files (*.pdf)</source>
         <translation>PDF ファイル (*.pdf)</translation>
-    </message>
-    <message>
-        <source>Could not start printing.</source>
-        <translation>印刷を開始できませんでした。</translation>
-    </message>
-    <message>
-        <source>Could not finish printing.</source>
-        <translation>印刷を完了できませんでした。</translation>
     </message>
 </context>
 <context>

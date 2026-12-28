@@ -19,6 +19,7 @@ qt_add_library(viewer STATIC
     ui/dialog.cpp ui/dialog.h
     ui/pluginform.cpp ui/pluginform.h
     ui/pluginsettings.cpp ui/pluginsettings.h
+    ui/imageprintjob.cpp ui/imageprintjob.h
     ui/imageprintdialog.cpp ui/imageprintdialog.h
     ui/mainwindow.cpp ui/mainwindow.h ui/mainwindow.ui
 )
