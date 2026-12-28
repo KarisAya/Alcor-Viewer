@@ -18,13 +18,14 @@ qt_add_library(viewer STATIC
     ui/controls.cpp ui/controls.h
     ui/pluginform.cpp ui/pluginform.h
     ui/pluginsettings.cpp ui/pluginsettings.h
+    ui/imageprintdialog.cpp ui/imageprintdialog.h
     ui/mainwindow.cpp ui/mainwindow.h ui/mainwindow.ui
 )
 target_include_directories(viewer PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 set_property(TARGET viewer PROPERTY AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/ui")
 target_compile_features(viewer PUBLIC cxx_std_20)
 target_link_libraries(viewer
-    PUBLIC Alcor::SDK Qt6::Widgets Qt6::Concurrent Qt6::Multimedia
+    PUBLIC Alcor::SDK Qt6::Widgets Qt6::Concurrent Qt6::Multimedia Qt6::PrintSupport
     PRIVATE WebP::webpdemux WebP::webp avif
 )
 target_compile_options(viewer PRIVATE

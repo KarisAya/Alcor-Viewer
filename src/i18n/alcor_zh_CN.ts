@@ -117,6 +117,153 @@
     </message>
 </context>
 <context>
+    <name>ImagePrintDialog</name>
+    <message>
+        <source>%1 × %2 mm</source>
+        <translation>%1 × %2 毫米</translation>
+    </message>
+    <message>
+        <source>Print Image</source>
+        <translation>打印图片</translation>
+    </message>
+    <message>
+        <source>Save as PDF</source>
+        <translation>另存为 PDF</translation>
+    </message>
+    <message>
+        <source>Printer</source>
+        <translation>打印机</translation>
+    </message>
+    <message>
+        <source>Paper size</source>
+        <translation>纸张大小</translation>
+    </message>
+    <message>
+        <source>Portrait</source>
+        <translation>纵向</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>横向</translation>
+    </message>
+    <message>
+        <source>Orientation</source>
+        <translation>纸张方向</translation>
+    </message>
+    <message>
+        <source>Copies</source>
+        <translation>份数</translation>
+    </message>
+    <message>
+        <source>Full printable area</source>
+        <translation>整个可打印区域</translation>
+    </message>
+    <message>
+        <source>Small ID photo</source>
+        <translation>一寸证件照</translation>
+    </message>
+    <message>
+        <source>Large ID photo</source>
+        <translation>二寸证件照</translation>
+    </message>
+    <message>
+        <source>3.5 × 5 in</source>
+        <translation>五寸</translation>
+    </message>
+    <message>
+        <source>10 × 15 cm</source>
+        <translation>10 × 15 厘米</translation>
+    </message>
+    <message>
+        <source>4 × 6 in</source>
+        <translation>六寸</translation>
+    </message>
+    <message>
+        <source>5 × 7 in</source>
+        <translation>七寸</translation>
+    </message>
+    <message>
+        <source>8 × 10 in</source>
+        <translation>十寸</translation>
+    </message>
+    <message>
+        <source>Custom size</source>
+        <translation>自定义尺寸</translation>
+    </message>
+    <message>
+        <source>Photo size</source>
+        <translation>照片尺寸</translation>
+    </message>
+    <message>
+        <source>mm</source>
+        <translation>毫米</translation>
+    </message>
+    <message>
+        <source>Photo width</source>
+        <translation>照片宽度</translation>
+    </message>
+    <message>
+        <source>Photo height</source>
+        <translation>照片高度</translation>
+    </message>
+    <message>
+        <source>Fit entire image</source>
+        <translation>完整显示</translation>
+    </message>
+    <message>
+        <source>Crop to fill</source>
+        <translation>裁剪铺满</translation>
+    </message>
+    <message>
+        <source>Scaling</source>
+        <translation>缩放方式</translation>
+    </message>
+    <message>
+        <source>Print</source>
+        <translation>打印</translation>
+    </message>
+    <message>
+        <source>Print preview</source>
+        <translation>打印预览</translation>
+    </message>
+    <message>
+        <source>Save PDF…</source>
+        <translation>保存 PDF…</translation>
+    </message>
+    <message>
+        <source>This printer is unavailable. Choose another printer.</source>
+        <translation>此打印机不可用，请选择其他打印机。</translation>
+    </message>
+    <message>
+        <source>This paper size or orientation is unavailable.</source>
+        <translation>当前打印机不支持所选的纸张大小或方向。</translation>
+    </message>
+    <message>
+        <source>The photo exceeds the printable area (%1). Choose a smaller photo or larger paper.</source>
+        <translation>照片超出可打印区域（%1）。请选择较小的照片尺寸或较大的纸张。</translation>
+    </message>
+    <message>
+        <source>Could not generate a print preview.</source>
+        <translation>无法生成打印预览。</translation>
+    </message>
+    <message>
+        <source>Printed size</source>
+        <translation>实际打印尺寸</translation>
+    </message>
+    <message>
+        <source>PDF files (*.pdf)</source>
+        <translation>PDF 文件 (*.pdf)</translation>
+    </message>
+    <message>
+        <source>Could not start printing.</source>
+        <translation>无法开始打印。</translation>
+    </message>
+    <message>
+        <source>Could not finish printing.</source>
+        <translation>无法完成打印。</translation>
+    </message>
+</context>
+<context>
     <name>ImageReader</name>
     <message>
         <source>The file has moved or changed.</source>
@@ -342,14 +489,6 @@ Use the arrow keys to browse or choose another file.</source>
     <message>
         <source>Could not print the image. %1</source>
         <translation>无法打印图片。%1</translation>
-    </message>
-    <message>
-        <source>Could not prepare the image for printing.</source>
-        <translation>无法生成用于打印的图片。</translation>
-    </message>
-    <message>
-        <source>Could not open the print page in your browser.</source>
-        <translation>无法在浏览器中打开打印页面。</translation>
     </message>
     <message>
         <source>Move “%1” to the trash?</source>

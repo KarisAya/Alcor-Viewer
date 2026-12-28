@@ -6,18 +6,23 @@
 #include <QDir>
 #include <QDropEvent>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QHoverEvent>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QPainter>
 #include <QSignalBlocker>
 #include <QStandardPaths>
 #include <QToolButton>
 #include <QWindow>
+#include <memory>
 #include <utility>
 
 #include "canvas/canvas.h"
 #include "controls.h"
+#include "imageprintdialog.h"
+#include "platform/files.h"
 #include "pluginsettings.h"
 #include "ui_mainwindow.h"
 #include "videocontrols.h"
@@ -527,37 +532,15 @@ void MainWindow::printFile() {
     m_session.requestImage([this, serial = media().serial](const QImage& image, const QString& error) {
         if(!checkFile(serial)) return;
         if(image.isNull()) return notify(tr("Could not print the image. %1").arg(error));
-        // Keep the print page and its image available while the browser loads them.
-        auto files = new QObject(qApp);
-        auto create = [files](QFile& file) {
-            if(!file.open(QIODevice::WriteOnly | QIODevice::NewOnly, QFileDevice::ReadOwner | QFileDevice::WriteOwner))
-                return false;
-            connect(files, &QObject::destroyed, [path = file.fileName()] { QFile::remove(path); });
-            return true;
-        };
-        const auto base = QDir::temp().filePath(QUuid::createUuid().toString(QUuid::Id128));
-        QFile picture(base + ".png");
-        QFile page(base + ".html");
-        const auto html =
-            QStringLiteral(
-                "<!doctype html><meta charset=\"utf-8\"><title>%1</title>"
-                "<style>@page{size:%2}body{margin:0}img{display:block;width:100%;height:100vh;object-fit:contain}</style>"
-                "<img src=\"%3\" onload=\"window.print()\">")
-                .arg(QFileInfo(media().filePath).fileName().toHtmlEscaped(),
-                     image.width() > image.height() ? "landscape" : "portrait", QFileInfo(picture).fileName())
-                .toUtf8();
-        if(!create(picture) || !image.save(&picture, "PNG") || !picture.flush() || !create(page) ||
-           page.write(html) != html.size() || !page.flush()) {
-            files->deleteLater();
-            return notify(tr("Could not prepare the image for printing."));
-        }
-        picture.close();
-        page.close();
-        if(!QDesktopServices::openUrl(QUrl::fromLocalFile(page.fileName()))) {
-            files->deleteLater();
-            return notify(tr("Could not open the print page in your browser."));
-        }
-        QTimer::singleShot(60000, files, &QObject::deleteLater);
+
+        ImagePrintDialog dialog(image, media().filePath, this);
+        connect(&m_session, &MediaSession::changed, &dialog, &QDialog::reject);
+        if(dialog.exec() != QDialog::Accepted || !checkFile(serial)) return;
+        const auto output = dialog.outputFileName();
+        if(!output.isEmpty() && Files::sameFile(m_session.file(), FileStamp::read(output)))
+            return notify(tr("Choose a different location from the original file."));
+        const auto failure = dialog.print();
+        if(!failure.isEmpty()) notify(failure);
     });
 }
 

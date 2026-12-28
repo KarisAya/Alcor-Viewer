@@ -117,6 +117,153 @@
     </message>
 </context>
 <context>
+    <name>ImagePrintDialog</name>
+    <message>
+        <source>%1 × %2 mm</source>
+        <translation>%1 × %2 mm</translation>
+    </message>
+    <message>
+        <source>Print Image</source>
+        <translation>画像の印刷</translation>
+    </message>
+    <message>
+        <source>Save as PDF</source>
+        <translation>PDF として保存</translation>
+    </message>
+    <message>
+        <source>Printer</source>
+        <translation>プリンター</translation>
+    </message>
+    <message>
+        <source>Paper size</source>
+        <translation>用紙サイズ</translation>
+    </message>
+    <message>
+        <source>Portrait</source>
+        <translation>縦向き</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>横向き</translation>
+    </message>
+    <message>
+        <source>Orientation</source>
+        <translation>用紙の向き</translation>
+    </message>
+    <message>
+        <source>Copies</source>
+        <translation>部数</translation>
+    </message>
+    <message>
+        <source>Full printable area</source>
+        <translation>印刷可能領域全体</translation>
+    </message>
+    <message>
+        <source>Small ID photo</source>
+        <translation>証明写真（小）</translation>
+    </message>
+    <message>
+        <source>Large ID photo</source>
+        <translation>証明写真（大）</translation>
+    </message>
+    <message>
+        <source>3.5 × 5 in</source>
+        <translation>3.5 × 5 インチ</translation>
+    </message>
+    <message>
+        <source>10 × 15 cm</source>
+        <translation>10 × 15 cm</translation>
+    </message>
+    <message>
+        <source>4 × 6 in</source>
+        <translation>4 × 6 インチ</translation>
+    </message>
+    <message>
+        <source>5 × 7 in</source>
+        <translation>5 × 7 インチ</translation>
+    </message>
+    <message>
+        <source>8 × 10 in</source>
+        <translation>8 × 10 インチ</translation>
+    </message>
+    <message>
+        <source>Custom size</source>
+        <translation>サイズを指定</translation>
+    </message>
+    <message>
+        <source>Photo size</source>
+        <translation>写真サイズ</translation>
+    </message>
+    <message>
+        <source>mm</source>
+        <translation>mm</translation>
+    </message>
+    <message>
+        <source>Photo width</source>
+        <translation>写真の幅</translation>
+    </message>
+    <message>
+        <source>Photo height</source>
+        <translation>写真の高さ</translation>
+    </message>
+    <message>
+        <source>Fit entire image</source>
+        <translation>画像全体を表示</translation>
+    </message>
+    <message>
+        <source>Crop to fill</source>
+        <translation>切り抜いて全面に印刷</translation>
+    </message>
+    <message>
+        <source>Scaling</source>
+        <translation>拡大・縮小</translation>
+    </message>
+    <message>
+        <source>Print</source>
+        <translation>印刷</translation>
+    </message>
+    <message>
+        <source>Print preview</source>
+        <translation>印刷プレビュー</translation>
+    </message>
+    <message>
+        <source>Save PDF…</source>
+        <translation>PDF を保存…</translation>
+    </message>
+    <message>
+        <source>This printer is unavailable. Choose another printer.</source>
+        <translation>このプリンターは使用できません。別のプリンターを選択してください。</translation>
+    </message>
+    <message>
+        <source>This paper size or orientation is unavailable.</source>
+        <translation>選択した用紙サイズまたは向きは使用できません。</translation>
+    </message>
+    <message>
+        <source>The photo exceeds the printable area (%1). Choose a smaller photo or larger paper.</source>
+        <translation>写真が印刷可能領域（%1）を超えています。写真を小さくするか、大きな用紙を選択してください。</translation>
+    </message>
+    <message>
+        <source>Could not generate a print preview.</source>
+        <translation>印刷プレビューを作成できませんでした。</translation>
+    </message>
+    <message>
+        <source>Printed size</source>
+        <translation>印刷サイズ</translation>
+    </message>
+    <message>
+        <source>PDF files (*.pdf)</source>
+        <translation>PDF ファイル (*.pdf)</translation>
+    </message>
+    <message>
+        <source>Could not start printing.</source>
+        <translation>印刷を開始できませんでした。</translation>
+    </message>
+    <message>
+        <source>Could not finish printing.</source>
+        <translation>印刷を完了できませんでした。</translation>
+    </message>
+</context>
+<context>
     <name>ImageReader</name>
     <message>
         <source>The file has moved or changed.</source>
@@ -342,14 +489,6 @@ Use the arrow keys to browse or choose another file.</source>
     <message>
         <source>Could not print the image. %1</source>
         <translation>画像を印刷できませんでした。%1</translation>
-    </message>
-    <message>
-        <source>Could not prepare the image for printing.</source>
-        <translation>印刷用の画像を準備できませんでした。</translation>
-    </message>
-    <message>
-        <source>Could not open the print page in your browser.</source>
-        <translation>ブラウザーで印刷用のページを開けませんでした。</translation>
     </message>
     <message>
         <source>Move “%1” to the trash?</source>
