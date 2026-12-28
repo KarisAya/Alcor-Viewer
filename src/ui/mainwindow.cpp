@@ -13,6 +13,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPainter>
+#include <QPointer>
 #include <QSignalBlocker>
 #include <QStandardPaths>
 #include <QToolButton>
@@ -539,12 +540,19 @@ void MainWindow::printFile() {
         m_dialogs.openDialog(ImagePrintWidget::dialogOptions(path), [&](const Alcor::Dialog& dialog) {
             auto print = new ImagePrintWidget(image, path, dialog);
             connect(dialog.window, &QDialog::accepted, print, [this, print, serial] {
-                if(!checkFile(serial)) return;
-                const auto output = print->outputFileName();
-                if(!output.isEmpty() && Files::sameFile(m_session.file(), FileStamp::read(output)))
-                    return notify(tr("Choose a different location from the original file."));
-                const auto failure = print->print();
-                if(!failure.isEmpty()) notify(failure);
+                auto job = print->takeJob();
+                if(!job) return;
+                // A native print driver can process events while prompting for a file. Leave the
+                // auto-deleting dialog's accept handler before starting the independent job.
+                QTimer::singleShot(0, this, [this, serial, job = std::move(job)] {
+                    if(!checkFile(serial)) return;
+                    const auto output = job->outputFileName();
+                    if(!output.isEmpty() && Files::sameFile(m_session.file(), FileStamp::read(output)))
+                        return notify(tr("Choose a different location from the original file."));
+                    QPointer<MainWindow> window(this);
+                    const auto failure = job->print();
+                    if(window && !failure.isEmpty()) window->notify(failure);
+                });
             });
             return print;
         });
