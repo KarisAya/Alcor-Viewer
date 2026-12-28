@@ -1,11 +1,12 @@
 #pragma once
 
-#include "media.h"
 #include <QIcon>
 #include <QList>
 #include <QSet>
 #include <functional>
 #include <utility>
+
+#include "media.h"
 
 namespace Alcor {
 
@@ -25,8 +26,7 @@ struct MenuItem {
 
     MenuItem(CommandId command) : type(Type::Command), id(std::move(command.value)) {}
 
-    static MenuItem submenu(QString id, QString title, QList<MenuItem> children)
-    {
+    static MenuItem submenu(QString id, QString title, QList<MenuItem> children) {
         return MenuItem(std::move(id), std::move(title), std::move(children));
     }
 
@@ -59,25 +59,21 @@ struct PluginRegistry {
     // need no placement here. Their callbacks have the same activation lifetime.
     QList<MenuItem> contextMenu;
 
-    CommandId command(QString id, QString title, std::function<void()> run, QIcon icon = {}, Modes subset = {})
-    {
+    CommandId command(QString id, QString title, std::function<void()> run, QIcon icon = {}, Modes subset = {}) {
         std::function<void(bool)> trigger;
-        if (run)
-            trigger = [run = std::move(run)](bool) { run(); };
+        if(run) trigger = [run = std::move(run)](bool) { run(); };
         commands.append({id, std::move(title), std::move(icon), std::move(subset), false, std::move(trigger)});
         return {std::move(id)};
     }
 
-    CommandId toggle(QString id, QString title, std::function<void(bool)> run, QIcon icon = {}, Modes subset = {})
-    {
+    CommandId toggle(QString id, QString title, std::function<void(bool)> run, QIcon icon = {}, Modes subset = {}) {
         commands.append({id, std::move(title), std::move(icon), std::move(subset), true, std::move(run)});
         return {std::move(id)};
     }
 
-    void addToToolbar(CommandId command, int order = 100)
-    {
+    void addToToolbar(CommandId command, int order = 100) {
         toolbar.append({std::move(command.value), order});
     }
 };
 
-} // namespace Alcor
+}  // namespace Alcor

@@ -1,19 +1,19 @@
 #pragma once
 
 // Optional Qt Widgets helpers for custom dialog content.
-#include "lineicon.h"
 #include <QComboBox>
 #include <QPolygonF>
 #include <QStyle>
-#include <QStyledItemDelegate>
 #include <QStyleOptionComboBox>
+#include <QStyledItemDelegate>
 #include <QVariant>
+
+#include "lineicon.h"
 
 namespace Alcor {
 class DialogChoice final : public QComboBox {
 public:
-    explicit DialogChoice(QWidget *parent) : QComboBox(parent)
-    {
+    explicit DialogChoice(QWidget* parent) : QComboBox(parent) {
         setProperty("dialogChoice", true);
         setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
         setItemDelegate(new QStyledItemDelegate(this));
@@ -21,8 +21,7 @@ public:
     }
 
 protected:
-    void paintEvent(QPaintEvent *event) override
-    {
+    void paintEvent(QPaintEvent* event) override {
         QComboBox::paintEvent(event);
         QStyleOptionComboBox option;
         initStyleOption(&option);
@@ -33,9 +32,7 @@ protected:
     }
 
 private:
-    const QIcon m_arrow = lineIcon([](QPainter &painter) {
-        painter.drawPolyline(QPolygonF{{5, 9}, {12, 16}, {19, 9}});
-    });
+    const QIcon m_arrow = lineIcon([](QPainter& painter) { painter.drawPolyline(QPolygonF{{5, 9}, {12, 16}, {19, 9}}); });
 };
 
-} // namespace Alcor
+}  // namespace Alcor

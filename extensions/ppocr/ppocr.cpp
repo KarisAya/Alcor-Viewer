@@ -54,7 +54,7 @@ class OcrPlugin final : public QObject, public Alcor::Plugin {
     Q_PLUGIN_METADATA(IID ALCOR_PLUGIN_IID FILE "plugin.json")
     Q_INTERFACES(Alcor::Plugin)
 
-   public:
+public:
     OcrPlugin() {
         qRegisterMetaType<Ocr::TextLayout>();
         m_delay.setSingleShot(true);
@@ -63,7 +63,9 @@ class OcrPlugin final : public QObject, public Alcor::Plugin {
             if(current(m_tag)) m_host->requestImage(m_tag);
         });
         connect(
-            &m_worker, &Ocr::Recognizer::recognized, this,
+            &m_worker,
+            &Ocr::Recognizer::recognized,
+            this,
             [this](quint64 tag, Ocr::TextLayout layout, const QString& error) {
                 if(!current(tag)) return;
                 if(!error.isEmpty()) {
@@ -244,7 +246,7 @@ class OcrPlugin final : public QObject, public Alcor::Plugin {
         return {m_copy, m_copyAll};
     }
 
-   private:
+private:
     void loadLanguage(const Alcor::PluginContext& context) {
         (void)m_translator.load(":/org.alcorviewer.ppocr/i18n/ppocr_" + context.uiLanguage() + ".qm");
     }

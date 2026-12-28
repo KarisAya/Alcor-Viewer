@@ -31,7 +31,7 @@ struct TextLine {
 };
 
 class TextLayout {
-   public:
+public:
     TextLayout() = default;
     explicit TextLayout(QList<TextLine> lines);
     bool empty() const {
@@ -51,7 +51,7 @@ class TextLayout {
     QString allText() const;
     void paint(QPainter& painter) const;
 
-   private:
+private:
     struct Position {
         qsizetype line = 0;
         qsizetype index = 0;

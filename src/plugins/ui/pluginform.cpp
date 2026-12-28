@@ -138,10 +138,10 @@ QIcon colorSwatch(const QColor& color) {
 class FormWidget final : public QWidget {
 public:
     FormWidget(const Alcor::Dialog& ui,
-               const Alcor::FormRequest& request,
-               bool showDefaults,
-               Alcor::FormValidator validate,
-               Alcor::FormCompletion complete);
+        const Alcor::FormRequest& request,
+        bool showDefaults,
+        Alcor::FormValidator validate,
+        Alcor::FormCompletion complete);
 
     QSize sizeHint() const override {
         return {558, std::min(550, m_contents->sizeHint().height() + 4)};
@@ -161,10 +161,10 @@ private:
 };
 
 FormWidget::FormWidget(const Alcor::Dialog& ui,
-                       const Alcor::FormRequest& request,
-                       bool showDefaults,
-                       Alcor::FormValidator validate,
-                       Alcor::FormCompletion complete)
+    const Alcor::FormRequest& request,
+    bool showDefaults,
+    Alcor::FormValidator validate,
+    Alcor::FormCompletion complete)
     : QWidget(ui.parent), m_schema(request.fields) {
     auto layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -269,7 +269,7 @@ void FormWidget::populate(QDialog* dialog, const Alcor::SettingsValues& initialV
             case Alcor::Setting::Type::Integer: {
                 editor.integer = new QSpinBox(contents);
                 editor.integer->setRange(definition.minimum.isValid() ? definition.minimum.toInt() : -999999999,
-                                         definition.maximum.isValid() ? definition.maximum.toInt() : 999999999);
+                    definition.maximum.isValid() ? definition.maximum.toInt() : 999999999);
                 editor.integer->setSingleStep(definition.step.isValid() ? definition.step.toInt() : 1);
                 editor.integer->setSuffix(definition.suffix);
                 if(definition.slider) {
@@ -278,19 +278,17 @@ void FormWidget::populate(QDialog* dialog, const Alcor::SettingsValues& initialV
                     const int minimum = editor.integer->minimum();
                     editor.slider->setRange(minimum, editor.integer->maximum());
                     editor.slider->setSingleStep(step);
-                    QObject::connect(editor.slider,
-                                     &QSlider::valueChanged,
-                                     editor.integer,
-                                     [spin = editor.integer, minimum, step](int value) {
-                                         spin->setValue(minimum + qRound(double(value - minimum) / step) * step);
-                                     });
+                    QObject::connect(
+                        editor.slider, &QSlider::valueChanged, editor.integer, [spin = editor.integer, minimum, step](int value) {
+                            spin->setValue(minimum + qRound(double(value - minimum) / step) * step);
+                        });
                     QObject::connect(editor.integer,
-                                     qOverload<int>(&QSpinBox::valueChanged),
-                                     editor.slider,
-                                     [slider = editor.slider](int value) {
-                                         const QSignalBlocker blocker(slider);
-                                         slider->setValue(value);
-                                     });
+                        qOverload<int>(&QSpinBox::valueChanged),
+                        editor.slider,
+                        [slider = editor.slider](int value) {
+                            const QSignalBlocker blocker(slider);
+                            slider->setValue(value);
+                        });
                 }
                 field = editor.integer;
                 break;
@@ -298,7 +296,7 @@ void FormWidget::populate(QDialog* dialog, const Alcor::SettingsValues& initialV
             case Alcor::Setting::Type::Number: {
                 editor.number = new QDoubleSpinBox(contents);
                 editor.number->setRange(definition.minimum.isValid() ? definition.minimum.toDouble() : -1e9,
-                                        definition.maximum.isValid() ? definition.maximum.toDouble() : 1e9);
+                    definition.maximum.isValid() ? definition.maximum.toDouble() : 1e9);
                 editor.number->setSingleStep(definition.step.isValid() ? definition.step.toDouble() : 0.1);
                 editor.number->setDecimals(std::clamp(definition.decimals, 0, 8));
                 editor.number->setSuffix(definition.suffix);
@@ -310,19 +308,19 @@ void FormWidget::populate(QDialog* dialog, const Alcor::SettingsValues& initialV
                     editor.slider->setRange(minimum, qRound(editor.number->maximum() * scale));
                     editor.slider->setSingleStep(step);
                     QObject::connect(editor.slider,
-                                     &QSlider::valueChanged,
-                                     editor.number,
-                                     [number = editor.number, minimum, step, scale](int value) {
-                                         const int snapped = minimum + qRound(double(value - minimum) / step) * step;
-                                         number->setValue(double(snapped) / scale);
-                                     });
+                        &QSlider::valueChanged,
+                        editor.number,
+                        [number = editor.number, minimum, step, scale](int value) {
+                            const int snapped = minimum + qRound(double(value - minimum) / step) * step;
+                            number->setValue(double(snapped) / scale);
+                        });
                     QObject::connect(editor.number,
-                                     qOverload<double>(&QDoubleSpinBox::valueChanged),
-                                     editor.slider,
-                                     [slider = editor.slider, scale](double value) {
-                                         const QSignalBlocker blocker(slider);
-                                         slider->setValue(qRound(value * scale));
-                                     });
+                        qOverload<double>(&QDoubleSpinBox::valueChanged),
+                        editor.slider,
+                        [slider = editor.slider, scale](double value) {
+                            const QSignalBlocker blocker(slider);
+                            slider->setValue(qRound(value * scale));
+                        });
                 }
                 field = editor.number;
                 break;
@@ -355,8 +353,8 @@ void FormWidget::populate(QDialog* dialog, const Alcor::SettingsValues& initialV
                 QObject::connect(browse, &QToolButton::clicked, dialog, [dialog, line = editor.line, type, title, filter] {
                     auto picker = new QFileDialog(dialog, title, line->text(), filter);
                     picker->setAttribute(Qt::WA_DeleteOnClose);
-                    picker->setFileMode(type == Alcor::Setting::Type::Directory ? QFileDialog::Directory
-                                                                                : QFileDialog::ExistingFile);
+                    picker->setFileMode(
+                        type == Alcor::Setting::Type::Directory ? QFileDialog::Directory : QFileDialog::ExistingFile);
                     QObject::connect(picker, &QFileDialog::fileSelected, line, &QLineEdit::setText);
                     picker->open();
                 });
@@ -411,10 +409,10 @@ void FormWidget::populate(QDialog* dialog, const Alcor::SettingsValues& initialV
 }  // namespace
 
 QDialog* createPluginFormDialog(const Alcor::FormRequest& request,
-                                bool showDefaults,
-                                Alcor::FormValidator validate,
-                                Alcor::FormCompletion complete,
-                                QWidget* parent) {
+    bool showDefaults,
+    Alcor::FormValidator validate,
+    Alcor::FormCompletion complete,
+    QWidget* parent) {
     if(request.fields.isEmpty() || !validSchema(request.fields)) return nullptr;
     Alcor::DialogOptions options;
     options.title = request.title;

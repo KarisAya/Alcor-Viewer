@@ -74,10 +74,25 @@ QString fileTime(qint64 ms) {
 
 QString audioExtension(const QString& codec) {
     static const QHash<QString, QString> extensions = {
-        {"mp3", "mp3"},       {"mp2", "mp2"},       {"aac", "aac"},       {"ac3", "ac3"},    {"eac3", "eac3"},
-        {"flac", "flac"},     {"opus", "opus"},     {"vorbis", "ogg"},    {"alac", "m4a"},   {"dts", "dts"},
-        {"pcm_s16le", "wav"}, {"pcm_s24le", "wav"}, {"pcm_s32le", "wav"}, {"pcm_u8", "wav"}, {"pcm_f32le", "wav"},
-        {"pcm_f64le", "wav"}, {"pcm_alaw", "wav"},  {"pcm_mulaw", "wav"}};
+        {"mp3", "mp3"},
+        {"mp2", "mp2"},
+        {"aac", "aac"},
+        {"ac3", "ac3"},
+        {"eac3", "eac3"},
+        {"flac", "flac"},
+        {"opus", "opus"},
+        {"vorbis", "ogg"},
+        {"alac", "m4a"},
+        {"dts", "dts"},
+        {"pcm_s16le", "wav"},
+        {"pcm_s24le", "wav"},
+        {"pcm_s32le", "wav"},
+        {"pcm_u8", "wav"},
+        {"pcm_f32le", "wav"},
+        {"pcm_f64le", "wav"},
+        {"pcm_alaw", "wav"},
+        {"pcm_mulaw", "wav"},
+    };
     return extensions.value(codec, QStringLiteral("mka"));
 }
 
@@ -115,17 +130,26 @@ class FFmpegToolkit final : public QObject, public Alcor::Plugin {
     Q_PLUGIN_METADATA(IID ALCOR_PLUGIN_IID FILE "plugin.json")
     Q_INTERFACES(Alcor::Plugin)
 
-   public:
+public:
     void activate(Alcor::Host& host, Alcor::PluginRegistry& registry) override {
         m_host = &host;
         (void)m_translator.load(":/org.alcorviewer.ff_toolkit/i18n/ff_toolkit_" + host.uiLanguage() + ".qm");
         registry.modes = {Alcor::MediaMode::Video};
-        const auto audio = registry.command("extractAudio", text(QT_TR_NOOP("Extract Audio")),
-                                            [this] { extractAudio(m_host->media().filePath); }, Alcor::lineIcon(drawAudio));
-        const auto slice = registry.command("videoSlice", text(QT_TR_NOOP("Video Slice")),
-                                            [this] { prepareSliceForm(m_host->media()); }, Alcor::lineIcon(drawScissors));
-        const auto convert = registry.command("convert", text(QT_TR_NOOP("Format Conversion")),
-                                              [this] { showConversionForm(m_host->media().filePath); }, Alcor::lineIcon(drawSwap));
+        const auto audio = registry.command(
+            "extractAudio",
+            text(QT_TR_NOOP("Extract Audio")),
+            [this] { extractAudio(m_host->media().filePath); },
+            Alcor::lineIcon(drawAudio));
+        const auto slice = registry.command(
+            "videoSlice",
+            text(QT_TR_NOOP("Video Slice")),
+            [this] { prepareSliceForm(m_host->media()); },
+            Alcor::lineIcon(drawScissors));
+        const auto convert = registry.command(
+            "convert",
+            text(QT_TR_NOOP("Format Conversion")),
+            [this] { showConversionForm(m_host->media().filePath); },
+            Alcor::lineIcon(drawSwap));
         registry.contextMenu = {Alcor::MenuItem::submenu("menu", text(QT_TR_NOOP("FFmpeg Tools")), {audio, slice, convert})};
     }
 
@@ -143,7 +167,7 @@ class FFmpegToolkit final : public QObject, public Alcor::Plugin {
         m_outputs.clear();
     }
 
-   private:
+private:
     struct Job {
         ToolCompletion complete;
         QByteArray errors;
@@ -185,11 +209,14 @@ class FFmpegToolkit final : public QObject, public Alcor::Plugin {
                 it->errors = it->errors.right(2048);
             }
         });
-        connect(process, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
-                [this, process](int code, QProcess::ExitStatus status) {
-                    finishTool(process, code == 0 && status == QProcess::NormalExit,
-                               text(QT_TR_NOOP("FFmpeg exited with code %1.")).arg(code));
-                });
+        connect(process,
+            qOverload<int, QProcess::ExitStatus>(&QProcess::finished),
+            this,
+            [this, process](int code, QProcess::ExitStatus status) {
+                finishTool(process,
+                    code == 0 && status == QProcess::NormalExit,
+                    text(QT_TR_NOOP("FFmpeg exited with code %1.")).arg(code));
+            });
         connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError error) {
             if(error == QProcess::FailedToStart) finishTool(process, false, process->errorString());
         });
@@ -242,36 +269,42 @@ class FFmpegToolkit final : public QObject, public Alcor::Plugin {
 
     void extractAudio(const QString& input) {
         runTool("ffprobe",
-                {"-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_name", "-of",
-                 "default=noprint_wrappers=1:nokey=1", input},
-                [this, input](const ToolResult& result) {
-                    if(!result.ok) {
-                        m_host->notify(text(QT_TR_NOOP("Could not read the audio track. %1")).arg(result.error));
-                        return;
-                    }
-                    if(result.data.isEmpty()) {
-                        m_host->notify(text(QT_TR_NOOP("No audio track was found in this video.")));
-                        return;
-                    }
-                    const auto name = QFileInfo(input).completeBaseName() + "_audio." + audioExtension(result.data);
-                    exportMedia(name, {"-i", input, "-map", "0:a:0", "-c:a", "copy"});
-                });
+            {"-v",
+                "error",
+                "-select_streams",
+                "a:0",
+                "-show_entries",
+                "stream=codec_name",
+                "-of",
+                "default=noprint_wrappers=1:nokey=1",
+                input},
+            [this, input](const ToolResult& result) {
+                if(!result.ok) {
+                    m_host->notify(text(QT_TR_NOOP("Could not read the audio track. %1")).arg(result.error));
+                    return;
+                }
+                if(result.data.isEmpty()) {
+                    m_host->notify(text(QT_TR_NOOP("No audio track was found in this video.")));
+                    return;
+                }
+                const auto name = QFileInfo(input).completeBaseName() + "_audio." + audioExtension(result.data);
+                exportMedia(name, {"-i", input, "-map", "0:a:0", "-c:a", "copy"});
+            });
     }
 
     void prepareSliceForm(const Alcor::Media& media) {
         if(m_sliceProbeSerial == media.serial) return;
         m_sliceProbeSerial = media.serial;
         runTool("ffprobe",
-                {"-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", media.filePath},
-                [this, input = media.filePath, serial = media.serial](const ToolResult& result) {
-                    if(m_sliceProbeSerial == serial) m_sliceProbeSerial.reset();
-                    if(m_host->media().serial != serial || !m_host->media().isVideo()) return;
-                    const double seconds = result.ok ? result.data.toDouble() : 0;
-                    // Input accepts up to six hour digits, which also keeps the probe conversion in range.
-                    const auto duration =
-                        seconds > 0 && seconds < 3600000000. ? static_cast<qint64>(std::ceil(seconds * 1000.0)) : 0;
-                    showSliceForm(input, duration);
-                });
+            {"-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", media.filePath},
+            [this, input = media.filePath, serial = media.serial](const ToolResult& result) {
+                if(m_sliceProbeSerial == serial) m_sliceProbeSerial.reset();
+                if(m_host->media().serial != serial || !m_host->media().isVideo()) return;
+                const double seconds = result.ok ? result.data.toDouble() : 0;
+                // Input accepts up to six hour digits, which also keeps the probe conversion in range.
+                const auto duration = seconds > 0 && seconds < 3600000000. ? static_cast<qint64>(std::ceil(seconds * 1000.0)) : 0;
+                showSliceForm(input, duration);
+            });
     }
 
     void showSliceForm(const QString& input, qint64 duration) {
@@ -280,8 +313,8 @@ class FFmpegToolkit final : public QObject, public Alcor::Plugin {
         Alcor::FormRequest request;
         request.title = text(QT_TR_NOOP("Video Slice"));
         request.mediaBound = true;
-        request.fields = {
-            range, stringField("start", text(QT_TR_NOOP("Start time")), {}, "00:00:00"),
+        request.fields = {range,
+            stringField("start", text(QT_TR_NOOP("Start time")), {}, "00:00:00"),
             stringField("end", text(QT_TR_NOOP("End time")), "00:00:10", duration > 0 ? timeText(duration) : QString{})};
         if(!m_host->openForm(
                request,
@@ -298,19 +331,35 @@ class FFmpegToolkit final : public QObject, public Alcor::Plugin {
                    const auto start = *parseTime(field(*values, "start"));
                    const auto end = *parseTime(field(*values, "end"));
                    const auto name = QFileInfo(input).completeBaseName() + '_' + fileTime(start) + '-' + fileTime(end) + ".mp4";
-                   exportMedia(name, {"-ss",         QString::number(start) + "ms",
-                                      "-i",          input,
-                                      "-t",          QString::number(end - start) + "ms",
-                                      "-map",        "0:V:0",
-                                      "-map",        "0:a?",
-                                      "-c:v",        "libopenh264",
-                                      "-b:v",        "8M",
-                                      "-vf",         "pad=ceil(iw/2)*2:ceil(ih/2)*2",
-                                      "-pix_fmt",    "yuv420p",
-                                      "-fps_mode:v", "vfr",
-                                      "-c:a",        "aac",
-                                      "-b:a",        "192k",
-                                      "-movflags",   "+faststart"});
+                   exportMedia(name,
+                       {
+                           "-ss",
+                           QString::number(start) + "ms",
+                           "-i",
+                           input,
+                           "-t",
+                           QString::number(end - start) + "ms",
+                           "-map",
+                           "0:V:0",
+                           "-map",
+                           "0:a?",
+                           "-c:v",
+                           "libopenh264",
+                           "-b:v",
+                           "8M",
+                           "-vf",
+                           "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+                           "-pix_fmt",
+                           "yuv420p",
+                           "-fps_mode:v",
+                           "vfr",
+                           "-c:a",
+                           "aac",
+                           "-b:a",
+                           "192k",
+                           "-movflags",
+                           "+faststart",
+                       });
                }))
             m_host->notify(text(QT_TR_NOOP("Could not open the video slice form.")));
     }
@@ -320,19 +369,19 @@ class FFmpegToolkit final : public QObject, public Alcor::Plugin {
         request.title = text(QT_TR_NOOP("Format Conversion"));
         request.mediaBound = true;
         request.fields = {group(text(QT_TR_NOOP("Basic Parameters"))),
-                          stringField("format", text(QT_TR_NOOP("Output format (extension)")), {}, "mp4"),
-                          stringField("resolution", text(QT_TR_NOOP("Target resolution")), "1920x1080"),
-                          stringField("frameRate", text(QT_TR_NOOP("Frame rate")), "30"),
-                          stringField("videoEncoder", text(QT_TR_NOOP("Video encoder")), {}, "libx264"),
-                          stringField("audioEncoder", text(QT_TR_NOOP("Audio encoder")), {}, "copy"),
-                          group(text(QT_TR_NOOP("Bitrate"))),
-                          stringField("crf", text(QT_TR_NOOP("Constant rate factor")), "23"),
-                          stringField("averageRate", text(QT_TR_NOOP("Average bitrate")), "4M"),
-                          stringField("maximumRate", text(QT_TR_NOOP("Maximum bitrate")), "6M"),
-                          stringField("bufferSize", text(QT_TR_NOOP("Buffer size")), "12M"),
-                          group(text(QT_TR_NOOP("Other"))),
-                          booleanField("fastStart", text(QT_TR_NOOP("FastStart"))),
-                          booleanField("stripMetadata", text(QT_TR_NOOP("Strip metadata")))};
+            stringField("format", text(QT_TR_NOOP("Output format (extension)")), {}, "mp4"),
+            stringField("resolution", text(QT_TR_NOOP("Target resolution")), "1920x1080"),
+            stringField("frameRate", text(QT_TR_NOOP("Frame rate")), "30"),
+            stringField("videoEncoder", text(QT_TR_NOOP("Video encoder")), {}, "libx264"),
+            stringField("audioEncoder", text(QT_TR_NOOP("Audio encoder")), {}, "copy"),
+            group(text(QT_TR_NOOP("Bitrate"))),
+            stringField("crf", text(QT_TR_NOOP("Constant rate factor")), "23"),
+            stringField("averageRate", text(QT_TR_NOOP("Average bitrate")), "4M"),
+            stringField("maximumRate", text(QT_TR_NOOP("Maximum bitrate")), "6M"),
+            stringField("bufferSize", text(QT_TR_NOOP("Buffer size")), "12M"),
+            group(text(QT_TR_NOOP("Other"))),
+            booleanField("fastStart", text(QT_TR_NOOP("FastStart"))),
+            booleanField("stripMetadata", text(QT_TR_NOOP("Strip metadata")))};
         if(!m_host->openForm(request, {}, [this, input](std::optional<Values> values) {
                if(values) convert(input, *values);
            }))

@@ -52,9 +52,8 @@ LoadedImage readImage(const FileStamp& file, QSize target, qint64 budget) {
     const bool scalable = reader.supportsOption(QImageIOHandler::ScaledSize);
     const bool limited = area > maxPixels;
     const auto tooLarge = [] {
-        return failure(
-            QCoreApplication::translate("ImageReader",
-                                        "The full image exceeds the decoding limit. Use Save As to copy the original file."));
+        return failure(QCoreApplication::translate(
+            "ImageReader", "The full image exceeds the decoding limit. Use Save As to copy the original file."));
     };
     if(limited && (target.isEmpty() || !scalable || maxPixels < 1)) return tooLarge();
     QSize wanted = original;

@@ -13,12 +13,12 @@ namespace Ocr {
 namespace {
 
 class Engine {
-   public:
+public:
     explicit Engine(const QString& directory) : m_root(directory), m_library(m_root.filePath("libs/" ALCOR_PPOCR_LIBRARY)) {
         if(!m_library.load() || !resolve(m_createDet, "ocr_create_detector") || !resolve(m_createRec, "ocr_create_recognizer") ||
-           !resolve(m_destroy, "destroy_model") || !resolve(m_predict, "ocr_predict") || !resolve(m_free, "free_ocr_results") ||
-           !resolve(m_error, "ocr_last_error") || !resolve(m_crop, "crop_rects") || !resolve(m_freeImages, "free_images") ||
-           !resolve(m_read, "rec_predict") || !resolve(m_freeTokens, "free_tokens"))
+            !resolve(m_destroy, "destroy_model") || !resolve(m_predict, "ocr_predict") || !resolve(m_free, "free_ocr_results") ||
+            !resolve(m_error, "ocr_last_error") || !resolve(m_crop, "crop_rects") || !resolve(m_freeImages, "free_images") ||
+            !resolve(m_read, "rec_predict") || !resolve(m_freeTokens, "free_tokens"))
             m_loadError = m_library.errorString();
     }
 
@@ -26,7 +26,7 @@ class Engine {
         if(!m_loadError.isEmpty()) return m_loadError;
         const auto& options = request.options;
         if(!m_detector || options.detector != m_options.detector || options.maxSide != m_options.maxSide ||
-           options.threshold != m_options.threshold) {
+            options.threshold != m_options.threshold) {
             const auto path = m_root.filePath("models/" + options.detector).toUtf8();
             m_detector = Model(m_createDet(path.constData(), options.maxSide, float(options.threshold)), m_destroy);
             if(!m_detector) return QString::fromUtf8(m_error());
@@ -76,7 +76,7 @@ class Engine {
         return {};
     }
 
-   private:
+private:
     std::optional<TextLine> readLine(const OcrImage& page, const OcrResult& row) const {
         QPolygonF corners;
         for(const auto& p : row.corners.points) corners.append({p.x + .5, p.y + .5});

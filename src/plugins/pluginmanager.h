@@ -60,10 +60,8 @@ private:
     bool activate(Extension& extension);
     bool activationFailed(Extension& extension, const QString& error);
     void deactivate(Extension& extension);
-    quint64 openForm(Extension& extension,
-                     const Alcor::FormRequest& request,
-                     Alcor::FormValidator validate,
-                     Alcor::FormCompletion complete);
+    quint64 openForm(
+        Extension& extension, const Alcor::FormRequest& request, Alcor::FormValidator validate, Alcor::FormCompletion complete);
     void finishForm(Extension& extension, quint64 id, std::optional<Alcor::SettingsValues> values);
     void cancelForm(Extension& extension, quint64 id, bool notifyPlugin = true);
     void cancelForms(Extension& extension, bool mediaBoundOnly);

@@ -99,14 +99,14 @@ public:
             if(!features.has_animation) {
                 QImage pixels(features.width, features.height, QImage::Format_RGBA8888);
                 if(pixels.isNull() ||
-                   !WebPDecodeRGBAInto(data.bytes, data.size, pixels.bits(), pixels.sizeInBytes(), int(pixels.bytesPerLine())))
+                    !WebPDecodeRGBAInto(data.bytes, data.size, pixels.bits(), pixels.sizeInBytes(), int(pixels.bytesPerLine())))
                     return invalid();
                 return {pixels, 0, 1, 0, {}};
             }
             m_decoder.reset(WebPAnimDecoderNew(&data, nullptr));
             if(!m_decoder || !WebPAnimDecoderGetInfo(m_decoder.get(), &m_info) || !m_info.frame_count ||
-               m_info.frame_count > quint32(std::numeric_limits<int>::max()) ||
-               !fits(m_info.canvas_width, m_info.canvas_height, m_budget))
+                m_info.frame_count > quint32(std::numeric_limits<int>::max()) ||
+                !fits(m_info.canvas_width, m_info.canvas_height, m_budget))
                 return invalid();
         }
         uint8_t* rgba = nullptr;
@@ -141,16 +141,15 @@ public:
     ImageFrame next() override {
         const auto invalid = [](avifResult result) {
             return failure(QCoreApplication::translate("FrameReader", "Could not decode the AVIF image. %1")
-                               .arg(QString::fromLatin1(avifResultToString(result))));
+                    .arg(QString::fromLatin1(avifResultToString(result))));
         };
         if(!m_decoder) {
             m_decoder.reset(avifDecoderCreate());
             if(!m_decoder) return tooLarge();
             m_decoder->maxThreads = 2;
             m_decoder->ignoreXMP = AVIF_TRUE;
-            auto result = avifDecoderSetIOMemory(m_decoder.get(),
-                                                 reinterpret_cast<const uint8_t*>(m_bytes.constData()),
-                                                 size_t(m_bytes.size()));
+            auto result = avifDecoderSetIOMemory(
+                m_decoder.get(), reinterpret_cast<const uint8_t*>(m_bytes.constData()), size_t(m_bytes.size()));
             if(result == AVIF_RESULT_OK) result = avifDecoderParse(m_decoder.get());
             if(result != AVIF_RESULT_OK) return invalid(result);
             if(!fits(m_decoder->image->width, m_decoder->image->height, m_budget)) return tooLarge();

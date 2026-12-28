@@ -14,7 +14,7 @@ QString validateRegistration(const Alcor::PluginRegistry& registry) {
     QSet<QString> commands;
     for(const auto& command : registry.commands) {
         if(!localId.match(command.id).hasMatch() || commands.contains(command.id) || command.title.trimmed().isEmpty() ||
-           !command.trigger || !registry.modes.contains(command.modes))
+            !command.trigger || !registry.modes.contains(command.modes))
             return QCoreApplication::translate("PluginRegistry", "Invalid or duplicate command: %1").arg(command.id);
         commands.insert(command.id);
     }
@@ -31,7 +31,7 @@ QString validateRegistration(const Alcor::PluginRegistry& registry) {
                 if(!commands.contains(item.id)) return false;
             } else {
                 if(!localId.match(item.id).hasMatch() || commands.contains(item.id) || submenus.contains(item.id) ||
-                   item.title.trimmed().isEmpty() || item.children.isEmpty())
+                    item.title.trimmed().isEmpty() || item.children.isEmpty())
                     return false;
                 submenus.insert(item.id);
                 if(!self(self, item.children)) return false;

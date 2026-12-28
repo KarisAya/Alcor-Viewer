@@ -28,16 +28,16 @@ struct Request {
 // (including the library) are created, used and destroyed on this thread.
 class Recognizer final : public QThread {
     Q_OBJECT
-   public:
+public:
     ~Recognizer() override;
     void submit(Request request);
     void cancel(bool releaseModels);
     void shutdown();
 
-   signals:
+signals:
     void recognized(quint64 tag, Ocr::TextLayout layout, QString error);
 
-   private:
+private:
     void run() override;
     QMutex m_mutex;
     QWaitCondition m_wake;

@@ -19,12 +19,24 @@ struct Media {
     QTransform mediaToView;
     QSize viewport;
 
-    bool ready() const { return mode.has_value(); }
-    bool isStillImage() const { return mode == MediaMode::StillImage; }
-    bool isAnimation() const { return mode == MediaMode::Animation; }
-    bool isVideo() const { return mode == MediaMode::Video; }
-    bool canPlay() const { return isAnimation() || isVideo(); }
-    QPointF toMedia(QPointF point) const { return mediaToView.inverted().map(point); }
+    bool ready() const {
+        return mode.has_value();
+    }
+    bool isStillImage() const {
+        return mode == MediaMode::StillImage;
+    }
+    bool isAnimation() const {
+        return mode == MediaMode::Animation;
+    }
+    bool isVideo() const {
+        return mode == MediaMode::Video;
+    }
+    bool canPlay() const {
+        return isAnimation() || isVideo();
+    }
+    QPointF toMedia(QPointF point) const {
+        return mediaToView.inverted().map(point);
+    }
 };
 
-} // namespace Alcor
+}  // namespace Alcor

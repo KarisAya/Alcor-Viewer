@@ -26,12 +26,12 @@ FileStamp FileStamp::read(const QString& path) {
 #ifdef Q_OS_WIN
     const auto native = QDir::toNativeSeparators(stamp.path);
     HANDLE h = CreateFileW(reinterpret_cast<LPCWSTR>(native.utf16()),
-                           FILE_READ_ATTRIBUTES,
-                           FILE_SHARE_READ | FILE_SHARE_DELETE | FILE_SHARE_WRITE,
-                           nullptr,
-                           OPEN_EXISTING,
-                           FILE_ATTRIBUTE_NORMAL,
-                           nullptr);
+        FILE_READ_ATTRIBUTES,
+        FILE_SHARE_READ | FILE_SHARE_DELETE | FILE_SHARE_WRITE,
+        nullptr,
+        OPEN_EXISTING,
+        FILE_ATTRIBUTE_NORMAL,
+        nullptr);
     if(h != INVALID_HANDLE_VALUE) {
         BY_HANDLE_FILE_INFORMATION file{};
         if(GetFileInformationByHandle(h, &file)) {
@@ -57,9 +57,10 @@ FileStamp FileStamp::read(const QString& path) {
 }
 
 bool Files::sameFile(const FileStamp& source, const FileStamp& target) {
-    return source.path == target.path || (source.valid() && target.valid() &&
-                                          ((!source.canonical.isEmpty() && source.canonical == target.canonical) ||
-                                           (source.fileId && source.fileId == target.fileId && source.device == target.device)));
+    return source.path == target.path ||
+           (source.valid() && target.valid() &&
+               ((!source.canonical.isEmpty() && source.canonical == target.canonical) ||
+                   (source.fileId && source.fileId == target.fileId && source.device == target.device)));
 }
 
 QString Files::saveCopy(const FileStamp& source, const FileStamp& target, const std::function<bool()>& stillCurrent) {
@@ -114,15 +115,15 @@ bool Files::reveal(const QString& path) {
     if(QProcess::startDetached("/usr/bin/open", {"-R", path})) return true;
 #elif defined(Q_OS_LINUX)
     if(QProcess::execute("dbus-send",
-                         {"--session",
-                          "--type=method_call",
-                          "--print-reply",
-                          "--reply-timeout=1500",
-                          "--dest=org.freedesktop.FileManager1",
-                          "/org/freedesktop/FileManager1",
-                          "org.freedesktop.FileManager1.ShowItems",
-                          "array:string:" + QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded),
-                          "string:"}) == 0)
+           {"--session",
+               "--type=method_call",
+               "--print-reply",
+               "--reply-timeout=1500",
+               "--dest=org.freedesktop.FileManager1",
+               "/org/freedesktop/FileManager1",
+               "org.freedesktop.FileManager1.ShowItems",
+               "array:string:" + QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded),
+               "string:"}) == 0)
         return true;
 #endif
     return QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath()));

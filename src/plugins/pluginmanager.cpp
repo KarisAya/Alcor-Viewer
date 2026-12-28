@@ -63,10 +63,8 @@ struct CommandAction {
 };
 
 template <typename Resolve>
-QList<QAction*> populateMenu(QMenu& parent,
-                             const QString& pluginId,
-                             const QList<Alcor::MenuItem>& items,
-                             const Resolve& resolve) {
+QList<QAction*> populateMenu(
+    QMenu& parent, const QString& pluginId, const QList<Alcor::MenuItem>& items, const Resolve& resolve) {
     QList<QAction*> actions;
     for(const auto& item : items) {
         if(item.type == Alcor::MenuItem::Type::Submenu) {
@@ -154,8 +152,7 @@ struct PluginManager::Extension final : Alcor::Host {
         if(!owner->m_provider || !available()) return;
         owner->m_provider(
             [this, guard = QPointer<PluginManager>(owner), tag, generation = activation, serial = owner->m_media.serial](
-                const QImage& image,
-                const QString& error) {
+                const QImage& image, const QString& error) {
                 if(guard && generation == activation && serial == owner->m_media.serial && available())
                     instance->imageReady(tag, image, error);
             });
@@ -294,16 +291,15 @@ bool PluginManager::activate(Extension& extension) {
         if(command.modes.isEmpty()) command.modes = extension.modes;
         extension.commands.insert(command.id, {action, command.modes});
         connect(action,
-                &QAction::triggered,
-                this,
-                [this,
-                 &extension,
-                 modes = std::move(command.modes),
-                 trigger = std::move(command.trigger),
-                 generation = extension.activation](bool checked) {
-                    if(generation == extension.activation && extension.available() && modes.contains(*m_media.mode))
-                        trigger(checked);
-                });
+            &QAction::triggered,
+            this,
+            [this,
+                &extension,
+                modes = std::move(command.modes),
+                trigger = std::move(command.trigger),
+                generation = extension.activation](bool checked) {
+                if(generation == extension.activation && extension.available() && modes.contains(*m_media.mode)) trigger(checked);
+            });
     }
     extension.dialogService.setOwner(m_dialogParent);
     extension.active = true;
@@ -352,10 +348,8 @@ void PluginManager::configure(QAction* toggle, QWidget* parent) {
     }
 }
 
-quint64 PluginManager::openForm(Extension& extension,
-                                const Alcor::FormRequest& request,
-                                Alcor::FormValidator validate,
-                                Alcor::FormCompletion complete) {
+quint64 PluginManager::openForm(
+    Extension& extension, const Alcor::FormRequest& request, Alcor::FormValidator validate, Alcor::FormCompletion complete) {
     if(!extension.active || (request.mediaBound && !extension.available()) || extension.closingForms || !m_dialogParent) return 0;
 
     do { ++m_nextFormId; } while(!m_nextFormId || extension.forms.contains(m_nextFormId));
@@ -373,8 +367,7 @@ quint64 PluginManager::openForm(Extension& extension,
         m_dialogParent);
     if(!dialog) return 0;
 
-    extension.forms.insert(
-        id,
+    extension.forms.insert(id,
         {dialog, request.mediaBound ? std::optional{m_media.serial} : std::nullopt, std::move(validate), std::move(complete)});
     connect(dialog, &QObject::destroyed, &extension.loader, [this, &extension, id] { finishForm(extension, id, std::nullopt); });
     dialog->open();
@@ -437,9 +430,8 @@ QList<QAction*> PluginManager::contextCommands(QMenu& parent) const {
     QList<QAction*> actions;
     for(const auto& ext : m_extensions) {
         if(ext->available()) {
-            actions.append(populateMenu(parent, ext->id, ext->contextMenu, [&ext](const QString& id, QMenu&) {
-                return ext->visibleCommand(id);
-            }));
+            actions.append(populateMenu(
+                parent, ext->id, ext->contextMenu, [&ext](const QString& id, QMenu&) { return ext->visibleCommand(id); }));
         }
     }
     return actions;
@@ -530,12 +522,10 @@ QList<QAction*> PluginManager::overrideContextMenu(std::optional<QPointF> point,
             };
             sync();
             connect(source, &QAction::changed, action, sync);
-            connect(action,
-                    &QAction::triggered,
-                    source,
-                    [this, &ext, source, generation = ext.activation, serial = m_media.serial] {
-                        if(generation == ext.activation && serial == m_media.serial && ext.available()) source->trigger();
-                    });
+            connect(
+                action, &QAction::triggered, source, [this, &ext, source, generation = ext.activation, serial = m_media.serial] {
+                    if(generation == ext.activation && serial == m_media.serial && ext.available()) source->trigger();
+                });
             return action;
         });
         if(!actions.isEmpty()) return actions;

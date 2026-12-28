@@ -81,9 +81,8 @@ void ImagePrintWidget::open(Alcor::DialogHost& host, QObject* context, QImage im
             if(!receiver) return;
             // Native drivers can process events while prompting for a file. Transfer the job
             // before leaving accepted(), and keep the auto-deleting dialog out of the callback.
-            QTimer::singleShot(0, receiver.data(), [job = std::move(widget->m_job), onPrint = std::move(onPrint)] {
-                onPrint(*job);
-            });
+            QTimer::singleShot(
+                0, receiver.data(), [job = std::move(widget->m_job), onPrint = std::move(onPrint)] { onPrint(*job); });
         };
         connect(dialog.window, &QDialog::accepted, widget, std::move(accepted), Qt::SingleShotConnection);
         return widget;

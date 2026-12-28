@@ -45,14 +45,14 @@ void orderBlock(QList<Fragment> block, qreal height, const QList<TextLine>& line
             return;
         }
     }
-    std::stable_sort(block.begin(), block.end(),
-                     [](const auto& a, const auto& b) { return a.box.center().y() < b.box.center().y(); });
+    std::stable_sort(
+        block.begin(), block.end(), [](const auto& a, const auto& b) { return a.box.center().y() < b.box.center().y(); });
     for(qsizetype i = 0; i < block.size();) {
         const auto row = block.at(i).box;
         qsizetype j = i + 1;
         while(j < block.size() && block.at(j).box.center().y() <= row.center().y() + row.height() * 0.48) ++j;
-        std::stable_sort(block.begin() + i, block.begin() + j,
-                         [](const auto& a, const auto& b) { return a.box.left() < b.box.left(); });
+        std::stable_sort(
+            block.begin() + i, block.begin() + j, [](const auto& a, const auto& b) { return a.box.left() < b.box.left(); });
         for(auto k = i; k < j; ++k) {
             out.append(lines.at(block.at(k).index));
             if(k == i)

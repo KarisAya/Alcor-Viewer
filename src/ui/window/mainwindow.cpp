@@ -249,11 +249,10 @@ void MainWindow::setupPlugins() {
 }
 
 void MainWindow::chooseFile() {
-    const auto path =
-        QFileDialog::getOpenFileName(this,
-                                     tr("Open an Image, Animation, or Video"),
-                                     media().filePath.isEmpty() ? QString() : QFileInfo(media().filePath).absolutePath(),
-                                     MediaFiles::dialogFilter());
+    const auto path = QFileDialog::getOpenFileName(this,
+        tr("Open an Image, Animation, or Video"),
+        media().filePath.isEmpty() ? QString() : QFileInfo(media().filePath).absolutePath(),
+        MediaFiles::dialogFilter());
     if(!path.isEmpty()) open(path);
 }
 
@@ -332,8 +331,8 @@ void MainWindow::refresh() {
         m_animationPlay->setToolTip(Controls::toolTip(m_animationPlay->text(), m_play->shortcut()));
     }
     for(auto action : {m_fit, m_original, m_zoomIn, m_zoomOut}) action->setEnabled(media().ready());
-    m_footer->setPreview(m_session.preview() ? (m_session.limited() ? tr("Preview (decoding limit reached)") : tr("Preview"))
-                                             : QString());
+    m_footer->setPreview(
+        m_session.preview() ? (m_session.limited() ? tr("Preview (decoding limit reached)") : tr("Preview")) : QString());
     if(media().ready()) m_footer->updateZoom();
     updateCaption();
     updateChrome();
@@ -523,18 +522,18 @@ void MainWindow::saveAs() {
     const auto serial = media().serial;
     const auto source = m_session.file();
     const auto path = QFileDialog::getSaveFileName(this,
-                                                   tr("Save a Copy of the Original"),
-                                                   source.path,
-                                                   MediaFiles::allFilesFilter(),
-                                                   nullptr,
-                                                   QFileDialog::DontConfirmOverwrite);
+        tr("Save a Copy of the Original"),
+        source.path,
+        MediaFiles::allFilesFilter(),
+        nullptr,
+        QFileDialog::DontConfirmOverwrite);
     if(path.isEmpty() || !checkFile(serial)) return;
     const auto target = FileStamp::read(path);
     if(Files::sameFile(source, target)) return notify(tr("Choose a different location from the original file."));
     if(target.valid()) {
         const auto prompt = tr("Replace the existing file “%1”?").arg(QDir::toNativeSeparators(path));
         if(QMessageBox::question(this, tr("Confirm Replacement"), prompt, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) !=
-           QMessageBox::Yes)
+            QMessageBox::Yes)
             return;
         if(!checkFile(serial)) return;
     }
@@ -564,7 +563,7 @@ void MainWindow::trash() {
     const auto path = media().filePath;
     const auto prompt = tr("Move “%1” to the trash?").arg(QFileInfo(path).fileName());
     if(QMessageBox::question(this, tr("Move to Trash"), prompt, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) !=
-       QMessageBox::Yes)
+        QMessageBox::Yes)
         return;
     if(!checkFile(serial)) return;
     const auto error = m_session.trash(targetSize());

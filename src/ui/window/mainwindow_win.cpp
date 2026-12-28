@@ -48,14 +48,16 @@ bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr
         static const struct {
             Qt::Edges edges;
             LPCTSTR cursor;
-        } grips[] = {{Qt::LeftEdge, IDC_SIZEWE},
-                     {Qt::RightEdge, IDC_SIZEWE},
-                     {Qt::TopEdge, IDC_SIZENS},
-                     {Qt::TopEdge | Qt::LeftEdge, IDC_SIZENWSE},
-                     {Qt::TopEdge | Qt::RightEdge, IDC_SIZENESW},
-                     {Qt::BottomEdge, IDC_SIZENS},
-                     {Qt::BottomEdge | Qt::LeftEdge, IDC_SIZENESW},
-                     {Qt::BottomEdge | Qt::RightEdge, IDC_SIZENWSE}};
+        } grips[] = {
+            {Qt::LeftEdge, IDC_SIZEWE},
+            {Qt::RightEdge, IDC_SIZEWE},
+            {Qt::TopEdge, IDC_SIZENS},
+            {Qt::TopEdge | Qt::LeftEdge, IDC_SIZENWSE},
+            {Qt::TopEdge | Qt::RightEdge, IDC_SIZENESW},
+            {Qt::BottomEdge, IDC_SIZENS},
+            {Qt::BottomEdge | Qt::LeftEdge, IDC_SIZENESW},
+            {Qt::BottomEdge | Qt::RightEdge, IDC_SIZENWSE},
+        };
         const auto hit = msg->message == WM_SETCURSOR ? LOWORD(msg->lParam) : msg->wParam;
         if(hit >= HTLEFT && hit <= HTBOTTOMRIGHT) {
             const auto& grip = grips[hit - HTLEFT];
