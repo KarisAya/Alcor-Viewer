@@ -3,6 +3,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QDesktopServices>
+#include <QDialog>
 #include <QDir>
 #include <QDropEvent>
 #include <QFileDialog>
@@ -210,7 +211,7 @@ void MainWindow::setupActions() {
 
 void MainWindow::setupPlugins() {
     const auto userDir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/extensions";
-    m_plugins.setFormParent(this);
+    m_plugins.setDialogParent(this);
     m_plugins.setImageProvider([this](PluginManager::ImageReply reply) { m_session.requestImage(std::move(reply)); });
     connect(&m_plugins, &PluginManager::message, this, &MainWindow::notify);
     m_plugins.discover({QCoreApplication::applicationDirPath() + "/extensions", userDir});
@@ -265,6 +266,7 @@ void MainWindow::load(const QString& path) {
 }
 
 void MainWindow::showSource() {
+    m_dialogs.closeMediaDialogs();
     m_canvas->clear();
     m_plugins.update(Alcor::Event::Changed, media());
     m_noticeTimer.stop();
@@ -533,14 +535,19 @@ void MainWindow::printFile() {
         if(!checkFile(serial)) return;
         if(image.isNull()) return notify(tr("Could not print the image. %1").arg(error));
 
-        ImagePrintDialog dialog(image, media().filePath, this);
-        connect(&m_session, &MediaSession::changed, &dialog, &QDialog::reject);
-        if(dialog.exec() != QDialog::Accepted || !checkFile(serial)) return;
-        const auto output = dialog.outputFileName();
-        if(!output.isEmpty() && Files::sameFile(m_session.file(), FileStamp::read(output)))
-            return notify(tr("Choose a different location from the original file."));
-        const auto failure = dialog.print();
-        if(!failure.isEmpty()) notify(failure);
+        const auto path = media().filePath;
+        m_dialogs.openDialog(ImagePrintWidget::dialogOptions(path), [&](const Alcor::Dialog& dialog) {
+            auto print = new ImagePrintWidget(image, path, dialog);
+            connect(dialog.window, &QDialog::accepted, print, [this, print, serial] {
+                if(!checkFile(serial)) return;
+                const auto output = print->outputFileName();
+                if(!output.isEmpty() && Files::sameFile(m_session.file(), FileStamp::read(output)))
+                    return notify(tr("Choose a different location from the original file."));
+                const auto failure = print->print();
+                if(!failure.isEmpty()) notify(failure);
+            });
+            return print;
+        });
     });
 }
 

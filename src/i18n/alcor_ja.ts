@@ -117,7 +117,18 @@
     </message>
 </context>
 <context>
-    <name>ImagePrintDialog</name>
+    <name>Dialog</name>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+</context>
+<context>
+    <name>ImagePrintWidget</name>
     <message>
         <source>%1 × %2 mm</source>
         <translation>%1 × %2 mm</translation>
@@ -241,10 +252,6 @@
     <message>
         <source>The photo exceeds the printable area (%1). Choose a smaller photo or larger paper.</source>
         <translation>写真が印刷可能領域（%1）を超えています。写真を小さくするか、大きな用紙を選択してください。</translation>
-    </message>
-    <message>
-        <source>Could not generate a print preview.</source>
-        <translation>印刷プレビューを作成できませんでした。</translation>
     </message>
     <message>
         <source>Printed size</source>
@@ -621,10 +628,6 @@ Use the arrow keys to browse or choose another file.</source>
         <translation>%1 の設定</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>閉じる</translation>
-    </message>
-    <message>
         <source>Unavailable: %1</source>
         <translation>利用不可：%1</translation>
     </message>
@@ -639,10 +642,6 @@ Use the arrow keys to browse or choose another file.</source>
     <message>
         <source>Restore Defaults</source>
         <translation>既定値に戻す</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>キャンセル</translation>
     </message>
     <message>
         <source>Save</source>

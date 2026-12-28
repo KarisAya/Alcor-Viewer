@@ -16,6 +16,7 @@ qt_add_library(viewer STATIC
     ui/videocontrols.cpp ui/videocontrols.h
     ui/viewbar.cpp ui/viewbar.h
     ui/controls.cpp ui/controls.h
+    ui/dialog.cpp ui/dialog.h
     ui/pluginform.cpp ui/pluginform.h
     ui/pluginsettings.cpp ui/pluginsettings.h
     ui/imageprintdialog.cpp ui/imageprintdialog.h

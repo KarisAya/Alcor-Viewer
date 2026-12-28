@@ -2,6 +2,7 @@
 #include "manifest.h"
 #include "registration.h"
 #include "ui/controls.h"
+#include "ui/dialog.h"
 #include "ui/pluginform.h"
 #include "ui/pluginsettings.h"
 
@@ -107,6 +108,7 @@ struct PluginManager::Extension final : Alcor::Host {
     bool configurable = false;
     bool closingForms = false;
     QPointer<QDialog> settingsDialog;
+    DialogService dialogService;
     QHash<QString, CommandAction> commands;
     QList<Alcor::PluginRegistry::Tool> toolbar;
     QList<Alcor::MenuItem> contextMenu;
@@ -162,6 +164,7 @@ struct PluginManager::Extension final : Alcor::Host {
         return owner->openForm(*this, request, std::move(validate), std::move(complete));
     }
     void closeForm(quint64 id) override { owner->cancelForm(*this, id); }
+    Alcor::DialogHost &dialogs() override { return dialogService; }
 };
 
 PluginManager::PluginManager(QString uiLanguage, QObject *parent)
@@ -171,9 +174,15 @@ PluginManager::~PluginManager()
     shutdown();
 }
 
-void PluginManager::setFormParent(QWidget *parent)
+void PluginManager::setDialogParent(QWidget *parent)
 {
-    m_formParent = parent;
+    if (m_dialogParent == parent)
+        return;
+    m_dialogParent = parent;
+    for (const auto &ext : m_extensions) {
+        if (ext->active)
+            ext->dialogService.setOwner(parent);
+    }
 }
 
 void PluginManager::discover(const QStringList &directories, bool remember)
@@ -307,6 +316,7 @@ bool PluginManager::activate(Extension &extension)
                 trigger(checked);
         });
     }
+    extension.dialogService.setOwner(m_dialogParent);
     extension.active = true;
     return true;
 }
@@ -314,6 +324,7 @@ bool PluginManager::activate(Extension &extension)
 void PluginManager::deactivate(Extension &extension)
 {
     extension.active = false;
+    extension.dialogService.setOwner(nullptr);
     cancelForms(extension, false);
     if (m_capture == &extension)
         release(true);
@@ -361,7 +372,7 @@ quint64 PluginManager::openForm(Extension &extension, const Alcor::FormRequest &
                                 Alcor::FormValidator validate, Alcor::FormCompletion complete)
 {
     if (!extension.active || (request.mediaBound && !extension.available()) ||
-        extension.closingForms || !m_formParent)
+        extension.closingForms || !m_dialogParent)
         return 0;
 
     do {
@@ -379,7 +390,7 @@ quint64 PluginManager::openForm(Extension &extension, const Alcor::FormRequest &
         [this, &extension, id](std::optional<Alcor::SettingsValues> values) {
             finishForm(extension, id, std::move(values));
         },
-        m_formParent);
+        m_dialogParent);
     if (!dialog)
         return 0;
 
@@ -479,8 +490,10 @@ void PluginManager::update(Alcor::Event event, const Alcor::Media &media)
         release(true);
     m_media = media;
     if (mediaChanged) {
-        for (const auto &ext : m_extensions)
+        for (const auto &ext : m_extensions) {
+            ext->dialogService.closeMediaDialogs();
             cancelForms(*ext, true);
+        }
     }
     if (modeChanged)
         refresh();

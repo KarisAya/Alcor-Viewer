@@ -1,6 +1,8 @@
 #include "pluginform.h"
 
 #include "controls.h"
+#include "dialog.h"
+#include <alcor/dialogwidgets.h>
 
 #include <QCheckBox>
 #include <QColor>
@@ -10,7 +12,6 @@
 #include <QDialog>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
-#include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -21,136 +22,17 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSet>
-#include <QShowEvent>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QSpacerItem>
 #include <QSpinBox>
-#include <QStyle>
-#include <QStyleOptionComboBox>
-#include <QStyledItemDelegate>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
-#include <memory>
+#include <utility>
 
 namespace {
-class SettingsChoice final : public QComboBox {
-public:
-    explicit SettingsChoice(QWidget *parent) : QComboBox(parent)
-    {
-        setObjectName("settingsChoice");
-        setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-        setItemDelegate(new QStyledItemDelegate(this));
-        connect(this, &QComboBox::currentTextChanged, this, &QWidget::setToolTip);
-    }
-
-protected:
-    void paintEvent(QPaintEvent *event) override
-    {
-        QComboBox::paintEvent(event);
-        QStyleOptionComboBox option;
-        initStyleOption(&option);
-        const auto area = style()->subControlRect(QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxArrow, this);
-        QPainter painter(this);
-        const auto arrow = QStyle::alignedRect(layoutDirection(), Qt::AlignCenter, QSize(16, 16), area);
-        m_arrow.paint(&painter, arrow, Qt::AlignCenter, isEnabled() ? QIcon::Normal : QIcon::Disabled);
-    }
-
-private:
-    const QIcon m_arrow = Controls::icon(Controls::Symbol::Down);
-};
-
-class SettingsDialog final : public QDialog {
-public:
-    explicit SettingsDialog(QWidget *parent) : QDialog(parent, Qt::Dialog | Qt::FramelessWindowHint)
-    {
-        setModal(true);
-        setWindowModality(Qt::WindowModal);
-        setAttribute(Qt::WA_TranslucentBackground);
-        setAttribute(Qt::WA_NoSystemBackground);
-        setObjectName("pluginSettingsOverlay");
-        setStyleSheet(QStringLiteral(R"(
-            #pluginSettingsOverlay { background: transparent; color: #f2f2f2; }
-            #settingsPanel, #settingsScroll { background: #2c2c2c; }
-            #settingsPanel { border: 1px solid #4b4b4b; border-radius: 12px; }
-            #settingsTitle { color: #f5f5f5; font-size: 17px; font-weight: 600; }
-            #settingsGroup { color: #bde2ff; font-size: 13px; font-weight: 600; }
-            #settingsLabel { color: #ededed; font-size: 13px; }
-            #settingsDescription { color: #b8b8b8; font-size: 12px; }
-            #settingsError { color: #ffad91; font-size: 12px; }
-            #settingsClose { border: none; border-radius: 5px; background: transparent; }
-            #settingsClose:hover, #settingsClose:focus { background: #484848; }
-            QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {
-                color: #f3f3f3; background: #202020; border: 1px solid #505050;
-                border-radius: 5px; min-height: 30px; padding: 0 8px;
-                selection-color: #fff; selection-background-color: #47769a;
-            }
-            QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
-                border-color: #77bdf2;
-            }
-            #settingsChoice { padding-right: 30px; }
-            #settingsChoice::drop-down { subcontrol-origin: padding; border: none; width: 30px; }
-            #settingsChoice::down-arrow { image: none; width: 0; height: 0; }
-            #settingsChoice QAbstractItemView {
-                color: #f3f3f3; background: #2c2c2c; border: 1px solid #505050;
-                selection-color: #f5f5f5; selection-background-color: #364e62;
-                outline: none;
-            }
-            #settingsChoice QAbstractItemView::item { padding: 6px 8px; }
-            #settingsChoice QAbstractItemView::item:hover { background: #414141; }
-            #settingsChoice QAbstractItemView::item:selected { background: #364e62; }
-            QCheckBox { color: #ededed; spacing: 8px; }
-            QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #777;
-                                   border-radius: 4px; background: #202020; }
-            QCheckBox::indicator:checked { border-color: #77bdf2; background: #77bdf2; }
-            #settingsScroll { border: none; }
-            #settingsViewport, #settingsContents { background: transparent; }
-            QScrollBar:vertical { background: #2c2c2c; border: none; width: 14px; margin: 0; }
-            QScrollBar::handle:vertical {
-                background: #626262; border-radius: 4px; min-height: 24px; margin: 0 3px;
-            }
-            QScrollBar::handle:vertical:hover { background: #858585; }
-            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
-                height: 0; border: none; background: transparent;
-            }
-            QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
-                background: transparent;
-            }
-            QToolButton#settingsBrowse, QToolButton#settingsColor {
-                color: #f2f2f2; background: #393939; border: 1px solid #555;
-                border-radius: 5px; min-height: 30px; padding: 0 9px;
-            }
-            QToolButton#settingsBrowse:hover, QToolButton#settingsColor:hover { background: #484848; }
-            QPushButton {
-                color: #f2f2f2; background: #393939; border: 1px solid #555;
-                border-radius: 6px; min-height: 34px; padding: 0 14px;
-            }
-            QPushButton:hover { background: #484848; }
-            QPushButton:focus { border-color: #77bdf2; }
-            QPushButton#settingsAccept { color: #101820; background: #83caff; border-color: #83caff; }
-            QPushButton#settingsAccept:hover { background: #9fd6ff; }
-        )"));
-    }
-
-protected:
-    void paintEvent(QPaintEvent *) override
-    {
-        QPainter painter(this);
-        painter.fillRect(rect(), QColor(0, 0, 0, 158));
-    }
-
-    void showEvent(QShowEvent *event) override
-    {
-        QDialog::showEvent(event);
-        if (auto owner = parentWidget()) {
-            const auto origin = owner->mapToGlobal(QPoint(0, 0));
-            setGeometry(QRect(origin, owner->size()));
-        }
-    }
-};
-
 struct SettingEditor {
     const Alcor::Setting *definition = nullptr;
     QLineEdit *line = nullptr;
@@ -160,15 +42,6 @@ struct SettingEditor {
     QDoubleSpinBox *number = nullptr;
     Controls::Slider *slider = nullptr;
     QToolButton *color = nullptr;
-};
-
-struct FormUiState {
-    Alcor::SettingsSchema schema;
-    QMap<QString, SettingEditor> editors;
-    Alcor::FormValidator validate;
-    Alcor::FormCompletion complete;
-    std::optional<Alcor::SettingsValues> accepted;
-    bool finished = false;
 };
 
 QVariant readEditor(const SettingEditor &editor)
@@ -260,54 +133,93 @@ QIcon colorSwatch(const QColor &color)
     painter.drawRoundedRect(QRectF(1, 1, 16, 16), 4, 4);
     return QIcon(pixmap);
 }
-} // namespace
 
-QDialog *createPluginFormDialog(const Alcor::FormRequest &request, bool showDefaults,
-                                Alcor::FormValidator validate, Alcor::FormCompletion complete, QWidget *parent)
+class FormWidget final : public QWidget {
+public:
+    FormWidget(const Alcor::Dialog &ui, const Alcor::FormRequest &request, bool showDefaults,
+               Alcor::FormValidator validate, Alcor::FormCompletion complete);
+
+    QSize sizeHint() const override { return {558, std::min(550, m_contents->sizeHint().height() + 4)}; }
+
+private:
+    void populate(QDialog *dialog, const Alcor::SettingsValues &initialValues);
+    void restoreDefaults();
+    void submit(QDialog *dialog, const Alcor::FormValidator &validate);
+
+    const Alcor::SettingsSchema m_schema;
+    QMap<QString, SettingEditor> m_editors;
+    std::optional<Alcor::SettingsValues> m_accepted;
+    bool m_finished = false;
+    QWidget *m_contents = new QWidget(this);
+    QLabel *m_error = new QLabel(this);
+};
+
+FormWidget::FormWidget(const Alcor::Dialog &ui, const Alcor::FormRequest &request, bool showDefaults,
+                       Alcor::FormValidator validate, Alcor::FormCompletion complete)
+    : QWidget(ui.parent), m_schema(request.fields)
 {
-    if (request.fields.isEmpty() || !validSchema(request.fields))
-        return nullptr;
-
-    auto state = std::make_shared<FormUiState>();
-    state->schema = request.fields;
-    state->validate = std::move(validate);
-    state->complete = std::move(complete);
-    auto dialog = new SettingsDialog(parent);
-    dialog->setAttribute(Qt::WA_DeleteOnClose);
-    dialog->setWindowTitle(request.title);
-    auto root = new QVBoxLayout(dialog);
-    root->setContentsMargins(18, 18, 18, 18);
-
-    auto panel = new QFrame(dialog);
-    panel->setObjectName("settingsPanel");
-    panel->setMinimumWidth(360);
-    panel->setMaximumWidth(600);
-    auto panelLayout = new QVBoxLayout(panel);
-    panelLayout->setContentsMargins(20, 16, 20, 18);
-    panelLayout->setSpacing(14);
-
-    auto heading = new QHBoxLayout;
-    auto titleLabel = new QLabel(request.title, panel);
-    titleLabel->setObjectName("settingsTitle");
-    titleLabel->setTextFormat(Qt::PlainText);
-    heading->addWidget(titleLabel, 1);
-    auto close = new QToolButton(panel);
-    close->setObjectName("settingsClose");
-    close->setIcon(Controls::icon(Controls::Symbol::Close));
-    close->setIconSize({16, 16});
-    close->setFixedSize(30, 30);
-    close->setToolTip(QCoreApplication::translate("PluginSettings", "Close"));
-    close->setAccessibleName(close->toolTip());
-    heading->addWidget(close);
-    panelLayout->addLayout(heading);
-
-    auto scroll = new QScrollArea(panel);
-    scroll->setObjectName("settingsScroll");
-    scroll->viewport()->setObjectName("settingsViewport");
+    auto layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    auto scroll = new QScrollArea(this);
     scroll->setWidgetResizable(true);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    auto contents = new QWidget(scroll);
-    contents->setObjectName("settingsContents");
+    populate(ui.window, request.initialValues);
+    scroll->setWidget(m_contents);
+    // setWidget() enables background filling on the content widget. Let the panel show through.
+    m_contents->setAutoFillBackground(false);
+    scroll->viewport()->setAutoFillBackground(false);
+    layout->addWidget(scroll, 1);
+
+    m_error->setObjectName("dialogError");
+    m_error->setTextFormat(Qt::PlainText);
+    m_error->setWordWrap(true);
+    m_error->hide();
+    layout->addWidget(m_error);
+    if (showDefaults) {
+        auto restore = new QPushButton(QCoreApplication::translate("PluginSettings", "Restore Defaults"), ui.parent);
+        connect(restore, &QPushButton::clicked, this, &FormWidget::restoreDefaults);
+        ui.footer->insertWidget(0, restore);
+    }
+    connect(ui.acceptButton, &QPushButton::clicked, this, [this, dialog = ui.window, validate = std::move(validate)] {
+        submit(dialog, validate);
+    });
+    connect(ui.window, &QDialog::finished, this, [this, complete = std::move(complete)](int result) mutable {
+        m_finished = true;
+        if (auto callback = std::exchange(complete, {}))
+            callback(result == QDialog::Accepted ? std::move(m_accepted) : std::nullopt);
+    });
+}
+
+void FormWidget::restoreDefaults()
+{
+    for (auto it = m_editors.begin(); it != m_editors.end(); ++it)
+        writeEditor(it.value(), it->definition->defaultValue);
+    m_error->clear();
+    m_error->hide();
+}
+
+void FormWidget::submit(QDialog *dialog, const Alcor::FormValidator &validate)
+{
+    Alcor::SettingsValues values;
+    for (auto it = m_editors.cbegin(); it != m_editors.cend(); ++it)
+        values.insert(it.key(), readEditor(it.value()));
+    // Plugin validation can close the form or switch media.
+    const QPointer<FormWidget> guard(this);
+    const auto problem = validate ? validate(values) : QString{};
+    if (!guard || m_finished)
+        return;
+    if (!problem.isEmpty()) {
+        m_error->setText(problem);
+        m_error->show();
+        return;
+    }
+    m_accepted = std::move(values);
+    dialog->accept();
+}
+
+void FormWidget::populate(QDialog *dialog, const Alcor::SettingsValues &initialValues)
+{
+    auto contents = m_contents;
     auto form = new QGridLayout(contents);
     form->setContentsMargins(0, 2, 0, 4);
     form->setHorizontalSpacing(12);
@@ -315,17 +227,17 @@ QDialog *createPluginFormDialog(const Alcor::FormRequest &request, bool showDefa
     form->setColumnStretch(1, 1);
     int row = 0;
     bool groupStarted = false;
-    for (const auto &definition : std::as_const(state->schema)) {
+    for (const auto &definition : m_schema) {
         if (definition.type == Alcor::Setting::Type::Group) {
             if (groupStarted)
                 form->addItem(new QSpacerItem(1, 7), row++, 0, 1, -1);
             auto label = new QLabel(definition.label, contents);
-            label->setObjectName("settingsGroup");
+            label->setObjectName("dialogGroup");
             label->setTextFormat(Qt::PlainText);
             form->addWidget(label, row++, 0, 1, -1);
             if (!definition.description.isEmpty()) {
                 auto description = new QLabel(definition.description, contents);
-                description->setObjectName("settingsDescription");
+                description->setObjectName("dialogDescription");
                 description->setTextFormat(Qt::PlainText);
                 description->setWordWrap(true);
                 form->addWidget(description, row++, 0, 1, -1);
@@ -333,7 +245,7 @@ QDialog *createPluginFormDialog(const Alcor::FormRequest &request, bool showDefa
             groupStarted = true;
             continue;
         }
-        auto current = request.initialValues.value(definition.key, definition.defaultValue);
+        auto current = initialValues.value(definition.key, definition.defaultValue);
         if (definition.type == Alcor::Setting::Type::Color) {
             QColor color(current.toString());
             if (!color.isValid())
@@ -344,7 +256,6 @@ QDialog *createPluginFormDialog(const Alcor::FormRequest &request, bool showDefa
         editor.definition = &definition;
 
         auto label = new QLabel(definition.label, contents);
-        label->setObjectName("settingsLabel");
         label->setTextFormat(Qt::PlainText);
         label->setWordWrap(true);
         form->addWidget(label, row, 0, Qt::AlignVCenter);
@@ -409,7 +320,7 @@ QDialog *createPluginFormDialog(const Alcor::FormRequest &request, bool showDefa
             break;
         }
         case Alcor::Setting::Type::Choice:
-            editor.choice = new SettingsChoice(contents);
+            editor.choice = new Alcor::DialogChoice(contents);
             for (const auto &option : definition.options)
                 editor.choice->addItem(option.label, option.value);
             field = editor.choice;
@@ -426,7 +337,7 @@ QDialog *createPluginFormDialog(const Alcor::FormRequest &request, bool showDefa
             layout->setSpacing(8);
             editor.line = new QLineEdit(holder);
             auto browse = new QToolButton(holder);
-            browse->setObjectName("settingsBrowse");
+            browse->setObjectName("dialogBrowse");
             browse->setText(QCoreApplication::translate("PluginSettings", "Browse…"));
             browse->setCursor(Qt::PointingHandCursor);
             layout->addWidget(editor.line, 1);
@@ -448,7 +359,7 @@ QDialog *createPluginFormDialog(const Alcor::FormRequest &request, bool showDefa
         }
         case Alcor::Setting::Type::Color:
             editor.color = new QToolButton(contents);
-            editor.color->setObjectName("settingsColor");
+            editor.color->setObjectName("dialogColor");
             editor.color->setCursor(Qt::PointingHandCursor);
             QObject::connect(editor.color, &QToolButton::clicked, dialog,
                              [dialog, button = editor.color] {
@@ -483,82 +394,28 @@ QDialog *createPluginFormDialog(const Alcor::FormRequest &request, bool showDefa
         ++row;
         if (!definition.description.isEmpty()) {
             auto description = new QLabel(definition.description, contents);
-            description->setObjectName("settingsDescription");
+            description->setObjectName("dialogDescription");
             description->setTextFormat(Qt::PlainText);
             description->setWordWrap(true);
             form->addWidget(description, row++, 1, 1, -1);
         }
         writeEditor(editor, current);
-        state->editors.insert(definition.key, editor);
+        m_editors.insert(definition.key, editor);
     }
     form->setRowStretch(row, 1);
-    scroll->setWidget(contents);
-    // setWidget() enables background filling on the content widget. Let the panel show through.
-    contents->setAutoFillBackground(false);
-    scroll->viewport()->setAutoFillBackground(false);
-    panelLayout->addWidget(scroll, 1);
-
-    auto error = new QLabel(panel);
-    error->setObjectName("settingsError");
-    error->setTextFormat(Qt::PlainText);
-    error->setWordWrap(true);
-    error->hide();
-    panelLayout->addWidget(error);
-    auto footer = new QHBoxLayout;
-    if (showDefaults) {
-        auto restore = new QPushButton(QCoreApplication::translate("PluginSettings", "Restore Defaults"), panel);
-        QObject::connect(restore, &QPushButton::clicked, dialog, [state, error] {
-            for (auto it = state->editors.begin(); it != state->editors.end(); ++it)
-                writeEditor(it.value(), it->definition->defaultValue);
-            error->clear();
-            error->hide();
-        });
-        footer->addWidget(restore);
-    }
-    auto cancel = new QPushButton(QCoreApplication::translate("PluginSettings", "Cancel"), panel);
-    auto accept = new QPushButton(request.acceptText.isEmpty()
-                                      ? QCoreApplication::translate("QPlatformTheme", "OK") : request.acceptText,
-                                  panel);
-    accept->setObjectName("settingsAccept");
-    accept->setDefault(true);
-    footer->addStretch(1);
-    footer->addWidget(cancel);
-    footer->addWidget(accept);
-    panelLayout->addLayout(footer);
-
-    root->addWidget(panel, 0, Qt::AlignCenter);
-
-    QObject::connect(close, &QToolButton::clicked, dialog, &QDialog::reject);
-    QObject::connect(cancel, &QPushButton::clicked, dialog, &QDialog::reject);
-    QObject::connect(dialog, &QDialog::finished, dialog, [state](int result) {
-        state->finished = true;
-        if (auto complete = std::exchange(state->complete, {}))
-            complete(result == QDialog::Accepted ? std::move(state->accepted) : std::nullopt);
-    });
-    QObject::connect(accept, &QPushButton::clicked, dialog, [state, dialog = QPointer(dialog), error] {
-        Alcor::SettingsValues values;
-        for (auto it = state->editors.cbegin(); it != state->editors.cend(); ++it)
-            values.insert(it.key(), readEditor(it.value()));
-        const auto problem = state->validate ? state->validate(values) : QString{};
-        if (!dialog || state->finished)
-            return;
-        if (!problem.isEmpty()) {
-            error->setText(problem);
-            error->show();
-            return;
-        }
-        state->accepted = std::move(values);
-        dialog->accept();
-    });
-
-    const int width = std::clamp((parent ? parent->width() : 640) - 40, 360, 600);
-    const int height = std::clamp((parent ? parent->height() : 480) - 40, 260, 680);
-    panel->setFixedWidth(width);
-    dialog->ensurePolished();
-    const int chromeHeight = panelLayout->sizeHint().height() - scroll->sizeHint().height();
-    const int desiredHeight = chromeHeight + contents->sizeHint().height() + 4;
-    panel->setFixedHeight(std::clamp(desiredHeight, 180, height));
-    dialog->resize(parent ? parent->size() : QSize(width + 40, height + 40));
-    return dialog;
 }
+} // namespace
 
+QDialog *createPluginFormDialog(const Alcor::FormRequest &request, bool showDefaults,
+                                Alcor::FormValidator validate, Alcor::FormCompletion complete, QWidget *parent)
+{
+    if (request.fields.isEmpty() || !validSchema(request.fields))
+        return nullptr;
+    Alcor::DialogOptions options;
+    options.title = request.title;
+    options.acceptText = request.acceptText.isEmpty() ? QCoreApplication::translate("QPlatformTheme", "OK")
+                                                      : request.acceptText;
+    return createDialog(parent, options, [&](const Alcor::Dialog &ui) {
+        return new FormWidget(ui, request, showDefaults, std::move(validate), std::move(complete));
+    });
+}

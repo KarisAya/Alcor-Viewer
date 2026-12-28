@@ -117,7 +117,18 @@
     </message>
 </context>
 <context>
-    <name>ImagePrintDialog</name>
+    <name>Dialog</name>
+    <message>
+        <source>Close</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+</context>
+<context>
+    <name>ImagePrintWidget</name>
     <message>
         <source>%1 × %2 mm</source>
         <translation>%1 × %2 公釐</translation>
@@ -241,10 +252,6 @@
     <message>
         <source>The photo exceeds the printable area (%1). Choose a smaller photo or larger paper.</source>
         <translation>相片超出可列印範圍（%1）。請選擇較小的相片尺寸或較大的紙張。</translation>
-    </message>
-    <message>
-        <source>Could not generate a print preview.</source>
-        <translation>無法產生列印預覽。</translation>
     </message>
     <message>
         <source>Printed size</source>
@@ -621,10 +628,6 @@ Use the arrow keys to browse or choose another file.</source>
         <translation>%1 設定</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>關閉</translation>
-    </message>
-    <message>
         <source>Unavailable: %1</source>
         <translation>無法使用：%1</translation>
     </message>
@@ -639,10 +642,6 @@ Use the arrow keys to browse or choose another file.</source>
     <message>
         <source>Restore Defaults</source>
         <translation>還原預設值</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
     </message>
     <message>
         <source>Save</source>

@@ -18,7 +18,7 @@ public:
     using ImageProvider = std::function<void(ImageReply)>;
     explicit PluginManager(QString uiLanguage = QStringLiteral("en"), QObject *parent = nullptr);
     ~PluginManager() override;
-    void setFormParent(QWidget *parent);
+    void setDialogParent(QWidget *parent);
     void discover(const QStringList &directories, bool remember = true);
     void setImageProvider(ImageProvider provider) { m_provider = std::move(provider); }
     QList<QAction *> switches() const;
@@ -65,7 +65,7 @@ private:
     Extension *m_capture = nullptr;
     QStringList m_errors;
     ImageProvider m_provider;
-    QPointer<QWidget> m_formParent;
+    QPointer<QWidget> m_dialogParent;
     quint64 m_nextFormId = 0;
     bool m_remember = false;
 };

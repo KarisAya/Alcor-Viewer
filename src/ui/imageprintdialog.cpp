@@ -1,9 +1,9 @@
 #include "imageprintdialog.h"
 
-#include "controls.h"
+#include <alcor/dialogwidgets.h>
 
 #include <QComboBox>
-#include <QDialogButtonBox>
+#include <QDialog>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -18,7 +18,6 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollArea>
-#include <QScreen>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QVBoxLayout>
@@ -31,83 +30,86 @@ QString dimensions(const QSizeF &mm)
     const auto number = [](qreal value) {
         return QLocale().toString(value, 'f', qRound(value * 10) % 10 ? 1 : 0);
     };
-    return ImagePrintDialog::tr("%1 × %2 mm").arg(number(mm.width()), number(mm.height()));
-}
-
-QComboBox *choice(QWidget *parent)
-{
-    auto box = new QComboBox(parent);
-    box->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-    QObject::connect(box, &QComboBox::currentTextChanged, box, &QWidget::setToolTip);
-    return box;
+    return ImagePrintWidget::tr("%1 × %2 mm").arg(number(mm.width()), number(mm.height()));
 }
 } // namespace
 
-ImagePrintDialog::ImagePrintDialog(const QImage &image, const QString &path, QWidget *parent)
-    : QDialog(parent), m_image(image), m_path(path)
-{
-    setWindowTitle(tr("Print Image") + QStringLiteral("  —  ") + QFileInfo(path).fileName());
-    setWindowIcon(Controls::icon(Controls::Symbol::Print));
-    setWindowModality(Qt::WindowModal);
-    resize(QSize(900, 560).boundedTo(screen()->availableGeometry().size() * 0.9));
-    setupControls();
+class ImagePrintWidget::Preview final : public QWidget {
+public:
+    explicit Preview(ImagePrintWidget *print) : QWidget(print), m_print(print), m_image(print->m_image)
+    {
+        setObjectName("printPreview");
+        setAttribute(Qt::WA_OpaquePaintEvent);
+        setMinimumSize(96, 64);
+        // Keep the original pixels for printing. Only the screen copy is downsampled.
+        if (std::max(m_image.width(), m_image.height()) > 1800) {
+            auto reduced = m_image.scaled(1800, 1800, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            if (!reduced.isNull())
+                m_image = std::move(reduced);
+        }
+    }
 
-    // Only the preview uses a reduced copy. Printing always draws the original pixels.
-    QImage preview;
-    if (std::max(image.width(), image.height()) > 1800)
-        preview = image.scaled(1800, 1800, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-    connect(&m_preview, &QPrintPreviewWidget::paintRequested, this, [this, preview](QPrinter *printer) {
-        QPainter painter(printer);
-        if (painter.isActive())
-            drawPhoto(painter, preview.isNull() ? m_image : preview);
-    });
-    connect(m_destinations, &QComboBox::currentIndexChanged, this, &ImagePrintDialog::selectPrinter);
-    connect(m_paper, &QComboBox::currentIndexChanged, this, &ImagePrintDialog::updatePaper);
-    connect(m_orientation, &QComboBox::currentIndexChanged, this, &ImagePrintDialog::updatePaper);
-    connect(m_photo, &QComboBox::currentIndexChanged, this, &ImagePrintDialog::updatePreview);
-    connect(m_fill, &QRadioButton::toggled, this, &ImagePrintDialog::updatePreview);
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter painter(this);
+        painter.fillRect(rect(), QColor(128, 128, 128));
+        const auto paper = m_print->m_paperRect;
+        const auto bounds = QRectF(rect()).adjusted(14, 14, -14, -14);
+        if (paper.isEmpty() || bounds.isEmpty())
+            return;
+
+        // Work in paper millimetres, including any asymmetric hardware margins.
+        const auto scale = std::min(bounds.width() / paper.width(), bounds.height() / paper.height());
+        painter.translate(bounds.center());
+        painter.scale(scale, scale);
+        painter.translate(-paper.center());
+        painter.fillRect(paper, Qt::white);
+        if (!m_print->m_printSize.isEmpty())
+            m_print->drawPhoto(painter, m_print->m_printableRect, m_image);
+    }
+
+private:
+    const ImagePrintWidget *m_print;
+    QImage m_image;
+};
+
+Alcor::DialogOptions ImagePrintWidget::dialogOptions(const QString &path)
+{
+    return {tr("Print Image") + QStringLiteral("  —  ") + QFileInfo(path).fileName(), tr("Print"), {920, 600}, true};
+}
+
+ImagePrintWidget::ImagePrintWidget(const QImage &image, const QString &path, const Alcor::Dialog &dialog)
+    : QWidget(dialog.parent), m_image(image), m_path(path), m_window(dialog.window), m_submit(dialog.acceptButton)
+{
+    setupControls();
+    connect(m_submit, &QPushButton::clicked, this, &ImagePrintWidget::submit);
+    connect(m_destinations, &QComboBox::currentIndexChanged, this, &ImagePrintWidget::selectPrinter);
+    connect(m_paper, &QComboBox::currentIndexChanged, this, &ImagePrintWidget::updatePaper);
+    connect(m_orientation, &QComboBox::currentIndexChanged, this, &ImagePrintWidget::updatePaper);
+    connect(m_photo, &QComboBox::currentIndexChanged, this, &ImagePrintWidget::updatePreview);
+    connect(m_fill, &QRadioButton::toggled, this, &ImagePrintWidget::updatePreview);
     for (auto spin : {m_width, m_height})
-        connect(spin, &QDoubleSpinBox::valueChanged, this, &ImagePrintDialog::updatePreview);
+        connect(spin, &QDoubleSpinBox::valueChanged, this, &ImagePrintWidget::updatePreview);
     selectPrinter();
     m_destinations->setFocus();
 }
 
-void ImagePrintDialog::setupControls()
+void ImagePrintWidget::setupControls()
 {
-    setObjectName("imagePrintDialog");
-    setStyleSheet(QStringLiteral(R"(
-        #imagePrintDialog, #printOptions, #printScroll { background: #2c2c2c; }
-        #printScroll { border: none; }
-        #printOptions QLabel, #printOptions QRadioButton { color: #ededed; }
-        #previewTitle { color: #bde2ff; font-weight: 600; }
-        #printDimensions { color: #c8c8c8; }
-        #printMessage { color: #ffad91; padding: 16px; background: #202020; }
-        #printOptions QComboBox, #printOptions QSpinBox, #printOptions QDoubleSpinBox {
-            min-height: 30px; padding: 0 5px;
-        }
-        #printButtons QPushButton { min-height: 32px; padding: 0 16px; color: #f2f2f2;
-                                    background: #393939; border: 1px solid #555; border-radius: 6px; }
-        #printButtons QPushButton:hover { background: #484848; }
-        #printButtons QPushButton:focus { border-color: #bde2ff; }
-        #printButtons #printSubmit { color: #101820; background: #83caff; }
-        #printButtons #printSubmit:hover { background: #9fd6ff; }
-        #printButtons #printSubmit:disabled { color: #aaa; background: #454545; }
-    )"));
-
+    setObjectName("imagePrintWidget");
     auto root = new QHBoxLayout(this);
-    root->setContentsMargins(20, 18, 20, 18);
-    root->setSpacing(24);
-    auto left = new QVBoxLayout;
-    auto right = new QVBoxLayout;
-    root->addLayout(left, 1);
-    root->addLayout(right, 1);
-
+    root->setContentsMargins(0, 0, 0, 0);
+    root->setSpacing(20);
     auto scroll = new QScrollArea(this);
     scroll->setObjectName("printScroll");
     scroll->setWidgetResizable(true);
-    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    scroll->setMinimumSize(290, 200);
-    left->addWidget(scroll, 1);
+    scroll->setMinimumWidth(200);
+    root->addWidget(scroll, 1);
+    auto right = new QVBoxLayout;
+    right->setSpacing(8);
+    root->addLayout(right, 1);
+
     auto options = new QWidget;
     options->setObjectName("printOptions");
     auto grid = new QGridLayout(options);
@@ -122,7 +124,7 @@ void ImagePrintDialog::setupControls()
         grid->addWidget(label, row, column, 1, span);
         grid->addWidget(editor, row + 1, column, 1, span);
     };
-    m_destinations = choice(options);
+    m_destinations = new Alcor::DialogChoice(options);
     m_destinations->setObjectName("printPrinter");
     const auto names = QPrinterInfo::availablePrinterNames();
     for (const auto &name : names)
@@ -131,10 +133,10 @@ void ImagePrintDialog::setupControls()
     m_destinations->setCurrentIndex(std::max(0, m_destinations->findData(QPrinterInfo::defaultPrinterName())));
     field(tr("Printer"), m_destinations, 0);
 
-    m_paper = choice(options);
+    m_paper = new Alcor::DialogChoice(options);
     m_paper->setObjectName("printPaper");
     field(tr("Paper size"), m_paper, 2);
-    m_orientation = choice(options);
+    m_orientation = new Alcor::DialogChoice(options);
     m_orientation->setObjectName("printOrientation");
     m_orientation->addItem(tr("Portrait"), QPageLayout::Portrait);
     m_orientation->addItem(tr("Landscape"), QPageLayout::Landscape);
@@ -145,7 +147,7 @@ void ImagePrintDialog::setupControls()
     m_copies->setRange(1, 99);
     field(tr("Copies"), m_copies, 4, 1, 1);
 
-    m_photo = choice(options);
+    m_photo = new Alcor::DialogChoice(options);
     m_photo->setObjectName("printPhotoSize");
     m_photo->addItem(tr("Full printable area"));
     auto preset = [this, landscape](const QString &name, QSizeF size) {
@@ -194,37 +196,28 @@ void ImagePrintDialog::setupControls()
     grid->addWidget(m_fill, 11, 0, 1, 2);
     grid->setRowStretch(12, 1);
     scroll->setWidget(options);
-
-    auto buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
-    buttons->setObjectName("printButtons");
-    m_submit = buttons->addButton(tr("Print"), QDialogButtonBox::AcceptRole);
-    m_submit->setObjectName("printSubmit");
-    m_submit->setDefault(true);
-    connect(buttons, &QDialogButtonBox::accepted, this, &ImagePrintDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    left->addWidget(buttons);
+    options->setAutoFillBackground(false);
+    scroll->viewport()->setAutoFillBackground(false);
 
     auto title = new QLabel(tr("Print preview"), this);
-    title->setObjectName("previewTitle");
+    title->setObjectName("dialogGroup");
     right->addWidget(title);
-    m_preview.setObjectName("printPreview");
-    m_preview.setAccessibleName(title->text());
-    m_preview.setMinimumSize(200, 180);
-    m_preview.setZoomMode(QPrintPreviewWidget::FitInView);
-    right->addWidget(&m_preview, 1);
+    m_preview = new Preview(this);
+    m_preview->setAccessibleName(title->text());
+    right->addWidget(m_preview, 1);
     m_message = new QLabel(this);
-    m_message->setObjectName("printMessage");
+    m_message->setObjectName("dialogError");
     m_message->setAlignment(Qt::AlignCenter);
     m_message->setWordWrap(true);
-    right->addWidget(m_message, 1);
+    right->addWidget(m_message);
     m_dimensions = new QLabel(this);
-    m_dimensions->setObjectName("printDimensions");
+    m_dimensions->setObjectName("dialogDescription");
     m_dimensions->setAlignment(Qt::AlignCenter);
     m_dimensions->setWordWrap(true);
     right->addWidget(m_dimensions);
 }
 
-void ImagePrintDialog::selectPrinter()
+void ImagePrintWidget::selectPrinter()
 {
     const QSignalBlocker blocker(m_paper);
     const auto previous = m_paper->currentData().value<QPageSize>();
@@ -278,9 +271,10 @@ void ImagePrintDialog::selectPrinter()
     updatePaper();
 }
 
-void ImagePrintDialog::updatePaper()
+void ImagePrintWidget::updatePaper()
 {
-    m_printableSize = {};
+    m_paperRect = {};
+    m_printableRect = {};
     const auto size = m_paper->currentData().value<QPageSize>();
     const auto orientation = QPageLayout::Orientation(m_orientation->currentData().toInt());
     if (size.isValid() && m_printer.isValid()) {
@@ -292,58 +286,59 @@ void ImagePrintDialog::updatePaper()
         if (layout.pageSize().isEquivalentTo(size) && layout.orientation() == orientation) {
             if (!m_printer.fullPage() && layout.margins() != layout.minimumMargins())
                 m_printer.setPageMargins(layout.minimumMargins(), layout.units());
-            m_printableSize = m_printer.pageLayout().paintRect(QPageLayout::Millimeter).size();
+            const auto page = m_printer.pageLayout();
+            m_paperRect = page.fullRect(QPageLayout::Millimeter);
+            m_printableRect = page.paintRect(QPageLayout::Millimeter);
         }
     }
     updatePreview();
 }
 
-void ImagePrintDialog::updatePreview()
+void ImagePrintWidget::updatePreview()
 {
     const bool custom = m_photo->currentIndex() == m_photo->count() - 1;
     m_customSize->setVisible(custom);
     if (!m_paper->count())
         return showError(tr("This printer is unavailable. Choose another printer."));
-    if (m_printableSize.isEmpty())
+    const auto printableSize = m_printableRect.size();
+    if (m_paperRect.isEmpty() || printableSize.isEmpty())
         return showError(tr("This paper size or orientation is unavailable."));
 
-    QSizeF photo = m_printableSize;
+    QSizeF photo = printableSize;
     if (custom)
         photo = QSizeF(m_width->value(), m_height->value());
     else if (m_photo->currentIndex() > 0)
         photo = m_photo->currentData().toSizeF();
     // Allow for rounding when converting driver units to tenths of a millimeter.
-    if (photo.width() > m_printableSize.width() + 0.05 || photo.height() > m_printableSize.height() + 0.05)
+    if (photo.width() > printableSize.width() + 0.05 || photo.height() > printableSize.height() + 0.05)
         return showError(tr("The photo exceeds the printable area (%1). Choose a smaller photo or larger paper.")
-                             .arg(dimensions(m_printableSize)));
+                             .arg(dimensions(printableSize)));
 
-    photo = photo.boundedTo(m_printableSize);
+    photo = photo.boundedTo(printableSize);
     m_printSize = m_fill->isChecked() ? photo : QSizeF(m_image.size()).scaled(photo, Qt::KeepAspectRatio);
-    m_preview.updatePreview();
-    if (!m_preview.pageCount())
-        return showError(tr("Could not generate a print preview."));
+    m_preview->update();
     m_dimensions->setText(tr("Printed size") + QStringLiteral("  ") + dimensions(m_printSize));
     m_message->hide();
-    m_preview.show();
+    m_dimensions->show();
     m_submit->setEnabled(true);
 }
 
-void ImagePrintDialog::showError(const QString &message)
+void ImagePrintWidget::showError(const QString &message)
 {
     m_submit->setEnabled(false);
-    m_preview.hide();
-    m_dimensions->clear();
+    m_printSize = {};
+    m_preview->update();
+    m_dimensions->hide();
     m_message->setText(message);
     m_message->show();
 }
 
-void ImagePrintDialog::drawPhoto(QPainter &painter, const QImage &image) const
+void ImagePrintWidget::drawPhoto(QPainter &painter, const QRectF &area, const QImage &image) const
 {
-    // The printer's origin already includes the hardware margins. Work in printable coordinates.
-    const QRectF page = painter.viewport();
-    QRectF target(0, 0, page.width() * m_printSize.width() / m_printableSize.width(),
-                  page.height() * m_printSize.height() / m_printableSize.height());
-    target.moveCenter(page.center());
+    // The screen uses paper coordinates. The printer viewport already excludes hardware margins.
+    QRectF target(0, 0, area.width() * m_printSize.width() / m_printableRect.width(),
+                  area.height() * m_printSize.height() / m_printableRect.height());
+    target.moveCenter(area.center());
     const QSizeF original = m_image.size();
     const auto crop = m_fill->isChecked() ? m_printSize.scaled(original, Qt::KeepAspectRatio) : original;
     QRectF source(0, 0, image.width() * crop.width() / original.width(), image.height() * crop.height() / original.height());
@@ -352,35 +347,36 @@ void ImagePrintDialog::drawPhoto(QPainter &painter, const QImage &image) const
     painter.drawImage(target, image, source);
 }
 
-void ImagePrintDialog::accept()
+void ImagePrintWidget::submit()
 {
     if (!m_submit->isEnabled())
         return;
-    if (m_printer.outputFormat() == QPrinter::PdfFormat) {
-        const QFileInfo original(m_path);
-        QFileDialog save(this, tr("Save as PDF"), original.absolutePath(), tr("PDF files (*.pdf)"));
-        save.setAcceptMode(QFileDialog::AcceptSave);
-        save.setDefaultSuffix("pdf");
-        save.selectFile(original.completeBaseName() + ".pdf");
-        if (save.exec() != QDialog::Accepted || !isVisible())
-            return;
-        const auto path = save.selectedFiles().value(0);
-        if (path.isEmpty())
+    if (m_printer.outputFormat() != QPrinter::PdfFormat) {
+        m_window->accept();
+        return;
+    }
+
+    const QFileInfo original(m_path);
+    auto save = new QFileDialog(this, tr("Save as PDF"), original.absolutePath(), tr("PDF files (*.pdf)"));
+    save->setAttribute(Qt::WA_DeleteOnClose);
+    save->setAcceptMode(QFileDialog::AcceptSave);
+    save->setDefaultSuffix("pdf");
+    save->selectFile(original.completeBaseName() + ".pdf");
+    connect(m_window, &QDialog::rejected, save, &QDialog::reject);
+    connect(save, &QDialog::accepted, this, [this, save] {
+        const auto path = save->selectedFiles().value(0);
+        if (!isVisible() || path.isEmpty())
             return;
         m_printer.setOutputFileName(path);
-    }
-    QDialog::accept();
+        m_window->accept();
+    });
+    save->open();
 }
 
-QString ImagePrintDialog::outputFileName() const
-{
-    return m_printer.outputFileName();
-}
-
-QString ImagePrintDialog::print()
+QString ImagePrintWidget::print()
 {
     const auto name = m_destinations->currentData().toString();
-    if (result() != QDialog::Accepted || !m_printer.isValid() || !m_submit->isEnabled())
+    if (m_window->result() != QDialog::Accepted || !m_printer.isValid() || !m_submit->isEnabled())
         return tr("Could not start printing.");
     if (name.isEmpty() && (m_printer.outputFormat() != QPrinter::PdfFormat || outputFileName().isEmpty()))
         return tr("Could not start printing.");
@@ -400,7 +396,7 @@ QString ImagePrintDialog::print()
             m_printer.abort();
             return tr("Could not finish printing.");
         }
-        drawPhoto(painter, m_image);
+        drawPhoto(painter, painter.viewport(), m_image);
     }
     if (!painter.end() || m_printer.printerState() == QPrinter::Error)
         return tr("Could not finish printing.");

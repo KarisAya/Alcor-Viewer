@@ -1,5 +1,6 @@
 #pragma once
 
+#include "dialog.h"
 #include "registry.h"
 #include <QDir>
 #include <QImage>
@@ -88,6 +89,8 @@ public:
     // on cancellation. Media-bound forms close on media change. Deactivation discards callbacks.
     virtual quint64 openForm(const FormRequest &request, FormValidator validate, FormCompletion complete) = 0;
     virtual void closeForm(quint64 id) = 0;
+    // Custom content is optional. Only plugins creating widgets need to link Qt6::Widgets.
+    virtual DialogHost &dialogs() = 0;
 };
 
 class Plugin {
@@ -96,7 +99,7 @@ public:
     // The registry is only valid during activate(). The host owns the resulting commands.
     virtual void activate(Host &host, PluginRegistry &registry) = 0;
     virtual void deactivate() = 0;
-    // Settings are declared without exposing Qt Widgets to plugins. The viewer
+    // Declarative settings need no Qt Widgets dependency. The viewer
     // owns editing and persistence, then calls settingsChanged after a commit.
     virtual SettingsSchema settings(const PluginContext &) { return {}; }
     virtual QString validateSettings(const PluginContext &, const SettingsValues &) const { return {}; }
@@ -120,5 +123,5 @@ public:
 
 } // namespace Alcor
 
-#define ALCOR_PLUGIN_IID "org.alcorviewer.ViewerPlugin/0.4"
+#define ALCOR_PLUGIN_IID "org.alcorviewer.ViewerPlugin/0.5"
 Q_DECLARE_INTERFACE(Alcor::Plugin, ALCOR_PLUGIN_IID)

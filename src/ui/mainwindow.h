@@ -4,6 +4,7 @@
 #include <QTimer>
 
 #include "core/directoryindex.h"
+#include "dialog.h"
 #include "media/mediasession.h"
 #include "plugins/pluginmanager.h"
 
@@ -69,6 +70,7 @@ class MainWindow final : public QMainWindow {
     DirectoryIndex m_directory;
     MediaSession m_session;
     PluginManager m_plugins;
+    DialogService m_dialogs{this};
     Canvas* m_canvas = nullptr;
     VideoControls* m_controls = nullptr;
     QLabel* m_caption = nullptr;
