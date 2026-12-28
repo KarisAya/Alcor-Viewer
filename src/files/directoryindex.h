@@ -3,32 +3,40 @@
 #include <QObject>
 #include <QStringList>
 #include <QThreadPool>
-#include <memory>
 #include <atomic>
+#include <memory>
 
 // The list is always a single directory. Navigating its contents does not trigger
 // a new scan. A separate scan generation protects explicit opens, including reloads.
 class DirectoryIndex final : public QObject {
     Q_OBJECT
 public:
-    explicit DirectoryIndex(QObject *parent = nullptr);
+    explicit DirectoryIndex(QObject* parent = nullptr);
     ~DirectoryIndex() override;
-    void scan(const QString &path);
+    void scan(const QString& path);
     QString step(int delta);
-    void removed(const QString &path);
+    void removed(const QString& path);
     QStringList neighbours() const;
     bool canStep(int delta) const;
-    int position() const { return m_position; }
-    int count() const { return m_paths.size(); }
-    bool busy() const { return m_pending; }
-    QString error() const { return m_error; }
+    int position() const {
+        return m_position;
+    }
+    int count() const {
+        return m_paths.size();
+    }
+    bool busy() const {
+        return m_pending;
+    }
+    QString error() const {
+        return m_error;
+    }
 
 signals:
     void changed();
-    void afterRemoval(const QString &path);
+    void afterRemoval(const QString& path);
 
 private:
-    void selectNeighbour(const QString &path);
+    void selectNeighbour(const QString& path);
     QStringList m_paths;
     QString m_error;
     QString m_removed;

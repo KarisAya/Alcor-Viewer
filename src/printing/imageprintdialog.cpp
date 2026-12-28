@@ -31,7 +31,7 @@ QString dimensions(const QSizeF& mm) {
 }  // namespace
 
 class ImagePrintWidget::Preview final : public QWidget {
-   public:
+public:
     Preview(const QImage& image, QWidget* parent) : QWidget(parent), m_image(image) {
         setObjectName("printPreview");
         setAttribute(Qt::WA_OpaquePaintEvent);
@@ -48,7 +48,7 @@ class ImagePrintWidget::Preview final : public QWidget {
         update();
     }
 
-   protected:
+protected:
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         painter.fillRect(rect(), QColor(128, 128, 128));
@@ -65,13 +65,12 @@ class ImagePrintWidget::Preview final : public QWidget {
         m_page.drawPhoto(painter, m_page.printable, m_image);
     }
 
-   private:
+private:
     QImage m_image;
     ImagePrintLayout m_page;
 };
 
-void ImagePrintWidget::open(Alcor::DialogHost& host, QObject* context, QImage image, const QString& path,
-                            PrintHandler onPrint) {
+void ImagePrintWidget::open(Alcor::DialogHost& host, QObject* context, QImage image, const QString& path, PrintHandler onPrint) {
     if(!context || !onPrint || image.isNull()) return;
     const QPointer<QObject> receiver(context);
     const QFileInfo source(path);

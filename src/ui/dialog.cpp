@@ -1,7 +1,5 @@
 #include "dialog.h"
 
-#include "controls.h"
-
 #include <QCoreApplication>
 #include <QDialog>
 #include <QEvent>
@@ -15,14 +13,15 @@
 #include <QVBoxLayout>
 #include <utility>
 
+#include "controls.h"
+
 namespace {
 class DialogTitle final : public QLabel {
 public:
     using QLabel::QLabel;
 
 protected:
-    void resizeEvent(QResizeEvent *event) override
-    {
+    void resizeEvent(QResizeEvent* event) override {
         QLabel::resizeEvent(event);
         setText(fontMetrics().elidedText(window()->windowTitle(), Qt::ElideRight, contentsRect().width()));
     }
@@ -30,9 +29,8 @@ protected:
 
 class Overlay final : public QDialog {
 public:
-    Overlay(QWidget *owner, const Alcor::DialogOptions &options)
-        : QDialog(owner, Qt::Dialog | Qt::FramelessWindowHint), m_size(options.size)
-    {
+    Overlay(QWidget* owner, const Alcor::DialogOptions& options)
+        : QDialog(owner, Qt::Dialog | Qt::FramelessWindowHint), m_size(options.size) {
         setWindowModality(Qt::WindowModal);
         setAttribute(Qt::WA_DeleteOnClose);
         setAttribute(Qt::WA_TranslucentBackground);
@@ -134,7 +132,7 @@ public:
         heading->addWidget(close);
         m_layout->addLayout(heading);
 
-        if (!options.acceptText.isEmpty()) {
+        if(!options.acceptText.isEmpty()) {
             m_footer = new QHBoxLayout;
             m_footer->addStretch(1);
             auto cancel = new QPushButton(QCoreApplication::translate("Dialog", "Cancel"), m_panel);
@@ -148,35 +146,31 @@ public:
         }
     }
 
-    Alcor::Dialog parts() { return {this, m_panel, m_accept, m_footer}; }
+    Alcor::Dialog parts() {
+        return {this, m_panel, m_accept, m_footer};
+    }
 
-    void setContent(QWidget *content)
-    {
+    void setContent(QWidget* content) {
         m_layout->insertWidget(1, content, 1);
         ensurePolished();
-        if (m_size.isEmpty())
-            m_size = m_panel->sizeHint().expandedTo({360, 180});
+        if(m_size.isEmpty()) m_size = m_panel->sizeHint().expandedTo({360, 180});
         parentWidget()->installEventFilter(this);
         fitOwner();
     }
 
 protected:
-    void paintEvent(QPaintEvent *) override
-    {
+    void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         painter.fillRect(rect(), QColor(0, 0, 0, 158));
     }
 
-    bool eventFilter(QObject *object, QEvent *event) override
-    {
-        if (object == parentWidget() && (event->type() == QEvent::Resize || event->type() == QEvent::Move))
-            fitOwner();
+    bool eventFilter(QObject* object, QEvent* event) override {
+        if(object == parentWidget() && (event->type() == QEvent::Resize || event->type() == QEvent::Move)) fitOwner();
         return QDialog::eventFilter(object, event);
     }
 
 private:
-    void fitOwner()
-    {
+    void fitOwner() {
         auto owner = parentWidget();
         const auto available = owner->size() - QSize(36, 36);
         m_panel->setFixedSize(m_size.boundedTo(available.expandedTo({1, 1})));
@@ -184,20 +178,18 @@ private:
     }
 
     QSize m_size;
-    QFrame *m_panel = new QFrame(this);
-    QVBoxLayout *m_layout = new QVBoxLayout(m_panel);
-    QPushButton *m_accept = nullptr;
-    QHBoxLayout *m_footer = nullptr;
+    QFrame* m_panel = new QFrame(this);
+    QVBoxLayout* m_layout = new QVBoxLayout(m_panel);
+    QPushButton* m_accept = nullptr;
+    QHBoxLayout* m_footer = nullptr;
 };
-} // namespace
+}  // namespace
 
-QDialog *createDialog(QWidget *owner, const Alcor::DialogOptions &options, const Alcor::DialogFactory &create)
-{
-    if (!owner || !create)
-        return nullptr;
+QDialog* createDialog(QWidget* owner, const Alcor::DialogOptions& options, const Alcor::DialogFactory& create) {
+    if(!owner || !create) return nullptr;
     QPointer<Overlay> window = new Overlay(owner, options);
     auto content = create(window->parts());
-    if (!window || !content) {
+    if(!window || !content) {
         delete window.data();
         return nullptr;
     }
@@ -205,50 +197,43 @@ QDialog *createDialog(QWidget *owner, const Alcor::DialogOptions &options, const
     return window.data();
 }
 
-DialogService::DialogService(QWidget *owner) : m_owner(owner) {}
+DialogService::DialogService(QWidget* owner) : m_owner(owner) {}
 
-DialogService::~DialogService()
-{
+DialogService::~DialogService() {
     setOwner(nullptr);
 }
 
-QDialog *DialogService::openDialog(const Alcor::DialogOptions &options, const Alcor::DialogFactory &create)
-{
-    if (m_closing || !m_owner)
-        return nullptr;
+QDialog* DialogService::openDialog(const Alcor::DialogOptions& options, const Alcor::DialogFactory& create) {
+    if(m_closing || !m_owner) return nullptr;
     // A content factory can process events, e.g. while querying a device.
     const auto activation = m_activation;
     const auto mediaRevision = m_mediaRevision;
     QPointer<QDialog> window = createDialog(m_owner, options, create);
-    if (!window || activation != m_activation || (options.mediaBound && mediaRevision != m_mediaRevision)) {
+    if(!window || activation != m_activation || (options.mediaBound && mediaRevision != m_mediaRevision)) {
         delete window.data();
         return nullptr;
     }
-    m_windows.removeIf([](const Entry &entry) { return !entry.window; });
+    m_windows.removeIf([](const Entry& entry) { return !entry.window; });
     m_windows.append({window, options.mediaBound});
     window->open();
     return window.data();
 }
 
-void DialogService::setOwner(QWidget *owner)
-{
+void DialogService::setOwner(QWidget* owner) {
     ++m_activation;
     const QScopedValueRollback closing(m_closing, true);
     // A closed widget may still be waiting for DeferredDelete. Destroy all plugin widgets
     // while the plugin's code and activation state are still available.
     const auto windows = std::exchange(m_windows, {});
-    for (const auto &entry : windows)
-        delete entry.window.data();
+    for(const auto& entry : windows) delete entry.window.data();
     m_owner = owner;
 }
 
-void DialogService::closeMediaDialogs()
-{
+void DialogService::closeMediaDialogs() {
     ++m_mediaRevision;
     const QScopedValueRollback closing(m_closing, true);
     const auto windows = m_windows;
-    for (const auto &entry : windows) {
-        if (entry.mediaBound && entry.window && entry.window->isVisible())
-            entry.window->reject();
+    for(const auto& entry : windows) {
+        if(entry.mediaBound && entry.window && entry.window->isVisible()) entry.window->reject();
     }
 }

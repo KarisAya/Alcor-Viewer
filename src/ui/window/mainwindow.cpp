@@ -177,13 +177,16 @@ void MainWindow::setupActions() {
     add("view.escape", tr("Exit Full Screen"), Qt::Key_Escape, [this] {
         if(!m_plugins.standardAction(Alcor::StandardAction::Escape) && isFullScreen()) toggleFullscreen();
     });
-    add("view.selectAll", tr("Select All"), QKeySequence::SelectAll,
-        [this] { m_plugins.standardAction(Alcor::StandardAction::SelectAll); });
+    add("view.selectAll", tr("Select All"), QKeySequence::SelectAll, [this] {
+        m_plugins.standardAction(Alcor::StandardAction::SelectAll);
+    });
     m_play = add("media.toggle", tr("Play or Pause"), Qt::Key_Space, [this] { m_session.togglePlayback(); });
     m_animationPlay = add("animation.toggle", tr("Pause Animation"), {}, [this] { m_session.togglePlayback(); }, Symbol::Pause);
     auto command = [this, add](const QString& id, const QString& title, Symbol symbol, auto run, QKeySequence key = {}) {
         auto action = add(
-            id, title, key,
+            id,
+            title,
+            key,
             [this, run] {
                 if(checkFile(m_menuSerial ? m_menuSerial : media().serial)) run();
             },
@@ -198,7 +201,9 @@ void MainWindow::setupActions() {
     command("file.printFile", tr("Print"), Symbol::Print, [this] { printFile(); }, QKeySequence::Print);
 
     command(
-        "file.copyPath", tr("Copy as Path"), Symbol::Path,
+        "file.copyPath",
+        tr("Copy as Path"),
+        Symbol::Path,
         [this] {
             QApplication::clipboard()->setText(QDir::toNativeSeparators(media().filePath));
             notify(tr("File path copied"));
@@ -244,9 +249,11 @@ void MainWindow::setupPlugins() {
 }
 
 void MainWindow::chooseFile() {
-    const auto path = QFileDialog::getOpenFileName(
-        this, tr("Open an Image, Animation, or Video"),
-        media().filePath.isEmpty() ? QString() : QFileInfo(media().filePath).absolutePath(), MediaFiles::dialogFilter());
+    const auto path =
+        QFileDialog::getOpenFileName(this,
+                                     tr("Open an Image, Animation, or Video"),
+                                     media().filePath.isEmpty() ? QString() : QFileInfo(media().filePath).absolutePath(),
+                                     MediaFiles::dialogFilter());
     if(!path.isEmpty()) open(path);
 }
 
@@ -515,8 +522,12 @@ void MainWindow::copyFile() {
 void MainWindow::saveAs() {
     const auto serial = media().serial;
     const auto source = m_session.file();
-    const auto path = QFileDialog::getSaveFileName(this, tr("Save a Copy of the Original"), source.path,
-                                                   MediaFiles::allFilesFilter(), nullptr, QFileDialog::DontConfirmOverwrite);
+    const auto path = QFileDialog::getSaveFileName(this,
+                                                   tr("Save a Copy of the Original"),
+                                                   source.path,
+                                                   MediaFiles::allFilesFilter(),
+                                                   nullptr,
+                                                   QFileDialog::DontConfirmOverwrite);
     if(path.isEmpty() || !checkFile(serial)) return;
     const auto target = FileStamp::read(path);
     if(Files::sameFile(source, target)) return notify(tr("Choose a different location from the original file."));

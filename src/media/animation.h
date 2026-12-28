@@ -1,31 +1,38 @@
 #pragma once
 
-#include "imagereader.h"
 #include <QElapsedTimer>
 #include <QThreadPool>
 #include <QTimer>
 #include <optional>
 
+#include "imagereader.h"
+
 class Animation final : public QObject {
     Q_OBJECT
 public:
-    explicit Animation(QObject *parent = nullptr);
-    void start(const FileStamp &file, LoadedImage loaded);
+    explicit Animation(QObject* parent = nullptr);
+    void start(const FileStamp& file, LoadedImage loaded);
     void stop();
     void toggle();
-    bool playing() const { return m_playing; }
-    const QImage &currentImage() const { return m_current; }
+    bool playing() const {
+        return m_playing;
+    }
+    const QImage& currentImage() const {
+        return m_current;
+    }
 
 signals:
-    void frameReady(const QImage &image);
+    void frameReady(const QImage& image);
     void playingChanged(bool playing);
-    void failed(const QString &error);
+    void failed(const QString& error);
 
 private:
     void prepare(int delayMs);
     void advance();
     void setPlaying(bool playing);
-    bool lastFrame() const { return m_index + 1 == m_count && !m_repeats; }
+    bool lastFrame() const {
+        return m_index + 1 == m_count && !m_repeats;
+    }
 
     QThreadPool m_pool;
     QTimer m_timer;

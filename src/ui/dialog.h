@@ -1,21 +1,22 @@
 #pragma once
 
 #include <alcor/dialog.h>
+
 #include <QList>
 #include <QPointer>
 
 // Ordinary forms use the same shell, registering their callbacks before open().
-QDialog *createDialog(QWidget *owner, const Alcor::DialogOptions &options, const Alcor::DialogFactory &create);
+QDialog* createDialog(QWidget* owner, const Alcor::DialogOptions& options, const Alcor::DialogFactory& create);
 
 // One scope per plugin activation and one for the viewer's built-in commands.
 class DialogService final : public Alcor::DialogHost {
 public:
-    explicit DialogService(QWidget *owner = nullptr);
+    explicit DialogService(QWidget* owner = nullptr);
     ~DialogService() override;
     Q_DISABLE_COPY_MOVE(DialogService)
 
-    QDialog *openDialog(const Alcor::DialogOptions &options, const Alcor::DialogFactory &create) override;
-    void setOwner(QWidget *owner);
+    QDialog* openDialog(const Alcor::DialogOptions& options, const Alcor::DialogFactory& create) override;
+    void setOwner(QWidget* owner);
     void closeMediaDialogs();
 
 private:

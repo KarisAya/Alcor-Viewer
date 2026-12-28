@@ -6,7 +6,9 @@
 void ImagePrintLayout::drawPhoto(QPainter& painter, const QRectF& area, const QImage& image) const {
     if(photoSize.isEmpty() || printable.isEmpty() || image.isNull()) return;
     // The screen uses paper coordinates. The printer viewport already excludes hardware margins.
-    QRectF target(0, 0, area.width() * photoSize.width() / printable.width(),
+    QRectF target(0,
+                  0,
+                  area.width() * photoSize.width() / printable.width(),
                   area.height() * photoSize.height() / printable.height());
     target.moveCenter(area.center());
     QRectF source(0, 0, image.width() * sourceFraction.width(), image.height() * sourceFraction.height());
@@ -22,9 +24,16 @@ ImagePrintJob::PaperSizes ImagePrintJob::selectPrinter(const QString& name) {
     m_layout = {};
     if(isPdfExport()) {
         m_printer.setOutputFormat(QPrinter::PdfFormat);
-        return {{QPageSize::A4, QPageSize::A3, QPageSize::A5, QPageSize::A6, QPageSize::Letter, QPageSize::Legal,
-                 QPageSize(QSizeF(3.5, 5), QPageSize::Inch), QPageSize(QSizeF(100, 150), QPageSize::Millimeter),
-                 QPageSize(QSizeF(4, 6), QPageSize::Inch), QPageSize(QSizeF(5, 7), QPageSize::Inch),
+        return {{QPageSize::A4,
+                 QPageSize::A3,
+                 QPageSize::A5,
+                 QPageSize::A6,
+                 QPageSize::Letter,
+                 QPageSize::Legal,
+                 QPageSize(QSizeF(3.5, 5), QPageSize::Inch),
+                 QPageSize(QSizeF(100, 150), QPageSize::Millimeter),
+                 QPageSize(QSizeF(4, 6), QPageSize::Inch),
+                 QPageSize(QSizeF(5, 7), QPageSize::Inch),
                  QPageSize::Imperial8x10},
                 QPageSize::A4};
     }

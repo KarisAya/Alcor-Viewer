@@ -9,13 +9,15 @@ struct StartupOptions {
     QString error;
 };
 
-StartupOptions parseStartupOptions(const QStringList &arguments, const QStringList &uiLanguages);
+StartupOptions parseStartupOptions(const QStringList& arguments, const QStringList& uiLanguages);
 
 // Construct before any windows or plugins and keep alive for the whole event loop.
 class UiTranslations final {
 public:
-    explicit UiTranslations(const QString &language);
-    QString language() const { return m_language; }
+    explicit UiTranslations(const QString& language);
+    QString language() const {
+        return m_language;
+    }
 
 private:
     QString m_language = QStringLiteral("en");

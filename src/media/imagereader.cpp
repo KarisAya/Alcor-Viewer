@@ -7,53 +7,42 @@
 #include <cmath>
 #include <utility>
 
-QSize fittedSize(QSize source, QSize target)
-{
-    if (target.isEmpty() || (source.width() <= target.width() && source.height() <= target.height()))
-        return source;
+QSize fittedSize(QSize source, QSize target) {
+    if(target.isEmpty() || (source.width() <= target.width() && source.height() <= target.height())) return source;
     return source.scaled(target, Qt::KeepAspectRatio).expandedTo({1, 1});
 }
 
-static LoadedImage failure(const QString &message)
-{
+static LoadedImage failure(const QString& message) {
     LoadedImage loaded;
     loaded.image.error = message;
     return loaded;
 }
 
-LoadedImage readImage(const FileStamp &file, QSize target, qint64 budget)
-{
+LoadedImage readImage(const FileStamp& file, QSize target, qint64 budget) {
     const auto changed = [] {
         return failure(QCoreApplication::translate("ImageReader", "The file changed while being read. Reopen the file."));
     };
-    if (!file.valid())
-        return failure(QCoreApplication::translate("ImageReader", "The file has moved or changed."));
+    if(!file.valid()) return failure(QCoreApplication::translate("ImageReader", "The file has moved or changed."));
     QFile input(file.path);
-    if (!input.open(QIODevice::ReadOnly))
-        return failure(QCoreApplication::translate("ImageReader", "Could not open the image. %1")
-                           .arg(input.errorString()));
-    if (auto reader = FrameReader::open(input, budget)) {
+    if(!input.open(QIODevice::ReadOnly))
+        return failure(QCoreApplication::translate("ImageReader", "Could not open the image. %1").arg(input.errorString()));
+    if(auto reader = FrameReader::open(input, budget)) {
         const auto first = reader->next();
-        if (!first.error.isEmpty())
-            return failure(first.error);
-        if (first.pixels.isNull())
-            return failure(QCoreApplication::translate("ImageReader", "Could not decode the image."));
-        if (!file.current())
-            return changed();
-        if (!first.animated())
-            reader.reset();
+        if(!first.error.isEmpty()) return failure(first.error);
+        if(first.pixels.isNull()) return failure(QCoreApplication::translate("ImageReader", "Could not decode the image."));
+        if(!file.current()) return changed();
+        if(!first.animated()) reader.reset();
         return {first, std::move(reader)};
     }
     QImageReader reader(&input);
     reader.setAutoTransform(true);
-    if (!reader.canRead()) {
-        const auto message = QCoreApplication::translate(
-            "ImageReader", "The file is damaged or the required image decoder is missing. %1");
+    if(!reader.canRead()) {
+        const auto message =
+            QCoreApplication::translate("ImageReader", "The file is damaged or the required image decoder is missing. %1");
         return failure(message.arg(reader.errorString()));
     }
     const QSize raw = reader.size();
-    if (raw.isEmpty())
-        return failure(QCoreApplication::translate("ImageReader", "Could not determine the image dimensions."));
+    if(raw.isEmpty()) return failure(QCoreApplication::translate("ImageReader", "Could not determine the image dimensions."));
     const bool rotate = reader.transformation().testFlag(QImageIOHandler::TransformationRotate90);
     const QSize original = rotate ? raw.transposed() : raw;
     const auto format = reader.imageFormat();
@@ -63,31 +52,26 @@ LoadedImage readImage(const FileStamp &file, QSize target, qint64 budget)
     const bool scalable = reader.supportsOption(QImageIOHandler::ScaledSize);
     const bool limited = area > maxPixels;
     const auto tooLarge = [] {
-        return failure(QCoreApplication::translate(
-            "ImageReader", "The full image exceeds the decoding limit. Use Save As to copy the original file."));
+        return failure(
+            QCoreApplication::translate("ImageReader",
+                                        "The full image exceeds the decoding limit. Use Save As to copy the original file."));
     };
-    if (limited && (target.isEmpty() || !scalable || maxPixels < 1))
-        return tooLarge();
+    if(limited && (target.isEmpty() || !scalable || maxPixels < 1)) return tooLarge();
     QSize wanted = original;
-    if (scalable && !target.isEmpty() && (limited || area > 4 * 1024 * 1024)) {
+    if(scalable && !target.isEmpty() && (limited || area > 4 * 1024 * 1024)) {
         wanted = fittedSize(original, target);
-        if (qint64(wanted.width()) * wanted.height() > maxPixels) {
+        if(qint64(wanted.width()) * wanted.height() > maxPixels) {
             const double factor = std::sqrt(double(maxPixels) / area);
             wanted = QSize(std::max(1, int(original.width() * factor)), std::max(1, int(original.height() * factor)));
         }
-        if (qint64(wanted.width()) * wanted.height() > maxPixels)
-            return tooLarge();
-        if (wanted != original)
-            reader.setScaledSize(rotate ? wanted.transposed() : wanted);
+        if(qint64(wanted.width()) * wanted.height() > maxPixels) return tooLarge();
+        if(wanted != original) reader.setScaledSize(rotate ? wanted.transposed() : wanted);
     }
     QImage pixels = reader.read();
-    if (pixels.isNull())
-        return failure(QCoreApplication::translate("ImageReader", "Could not decode the image. %1")
-                           .arg(reader.errorString()));
-    if (pixels.sizeInBytes() > budget || (target.isEmpty() && pixels.size() != original))
-        return tooLarge();
-    if (!file.current())
-        return changed();
+    if(pixels.isNull())
+        return failure(QCoreApplication::translate("ImageReader", "Could not decode the image. %1").arg(reader.errorString()));
+    if(pixels.sizeInBytes() > budget || (target.isEmpty() && pixels.size() != original)) return tooLarge();
+    if(!file.current()) return changed();
     pixels.setDevicePixelRatio(1);
     LoadedImage loaded;
     loaded.image.pixels = std::move(pixels);

@@ -2,8 +2,7 @@
 
 #include <alcor/registry.h>
 
-namespace Plugins
-{
+namespace Plugins {
 // Validate the entire activation before publishing any actions.
-QString validateRegistration(const Alcor::PluginRegistry &registry);
-} // namespace Plugins
+QString validateRegistration(const Alcor::PluginRegistry& registry);
+}  // namespace Plugins

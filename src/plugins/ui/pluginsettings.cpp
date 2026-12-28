@@ -1,9 +1,5 @@
 #include "pluginsettings.h"
 
-#include "pluginform.h"
-#include "plugins/pluginmanager.h"
-#include "ui/controls.h"
-
 #include <QCheckBox>
 #include <QColor>
 #include <QCoreApplication>
@@ -12,17 +8,22 @@
 #include <QToolButton>
 #include <QWidgetAction>
 
+#include "pluginform.h"
+#include "plugins/pluginmanager.h"
+#include "ui/controls.h"
+
 namespace {
 class PluginSwitch final : public QCheckBox {
 public:
     using QCheckBox::QCheckBox;
-    bool hitButton(const QPoint &pos) const override { return rect().contains(pos); }
+    bool hitButton(const QPoint& pos) const override {
+        return rect().contains(pos);
+    }
 };
 
-} // namespace
+}  // namespace
 
-void addPluginSwitch(QMenu *menu, PluginManager &plugins, QAction *toggle, QWidget *parent)
-{
+void addPluginSwitch(QMenu* menu, PluginManager& plugins, QAction* toggle, QWidget* parent) {
     auto row = new QWidget;
     auto layout = new QHBoxLayout(row);
     layout->setContentsMargins(6, 1, 4, 1);
@@ -45,7 +46,7 @@ void addPluginSwitch(QMenu *menu, PluginManager &plugins, QAction *toggle, QWidg
     layout->addWidget(check, 1);
     QObject::connect(check, &QCheckBox::clicked, toggle, &QAction::setChecked);
     QObject::connect(toggle, &QAction::changed, check, sync);
-    if (plugins.configurable(toggle)) {
+    if(plugins.configurable(toggle)) {
         auto gear = new QToolButton(row);
         gear->setIcon(Controls::icon(Controls::Symbol::Settings));
         gear->setIconSize({17, 17});
@@ -58,41 +59,34 @@ void addPluginSwitch(QMenu *menu, PluginManager &plugins, QAction *toggle, QWidg
             plugins.configure(toggle, parent);
         });
     }
-    static_cast<QWidgetAction *>(toggle)->setDefaultWidget(row);
+    static_cast<QWidgetAction*>(toggle)->setDefaultWidget(row);
     menu->addAction(toggle);
 }
 
-QDialog *createPluginSettingsDialog(Alcor::Plugin &plugin, Alcor::PluginContext &context,
-                                    const QString &name, QWidget *parent)
-{
+QDialog* createPluginSettingsDialog(Alcor::Plugin& plugin, Alcor::PluginContext& context, const QString& name, QWidget* parent) {
     Alcor::FormRequest request;
     request.fields = plugin.settings(context);
     request.title = QCoreApplication::translate("PluginSettings", "%1 Settings").arg(name);
     request.acceptText = QCoreApplication::translate("PluginSettings", "Save");
-    for (const auto &definition : std::as_const(request.fields)) {
-        if (definition.type == Alcor::Setting::Type::Group)
-            continue;
+    for(const auto& definition : std::as_const(request.fields)) {
+        if(definition.type == Alcor::Setting::Type::Group) continue;
         auto value = context.setting(definition.key, definition.defaultValue);
-        if (definition.type == Alcor::Setting::Type::Color) {
+        if(definition.type == Alcor::Setting::Type::Color) {
             QColor color(value.toString());
-            if (!color.isValid())
-                color = QColor("#ffffff");
+            if(!color.isValid()) color = QColor("#ffffff");
             value = color.name(QColor::HexArgb);
         }
         request.initialValues.insert(definition.key, value);
     }
 
     return createPluginFormDialog(
-        request, true,
-        [&plugin, &context](const Alcor::SettingsValues &values) {
-            return plugin.validateSettings(context, values);
-        },
+        request,
+        true,
+        [&plugin, &context](const Alcor::SettingsValues& values) { return plugin.validateSettings(context, values); },
         [&plugin, &context, initial = request.initialValues](std::optional<Alcor::SettingsValues> values) {
-            if (!values)
-                return;
-            for (auto it = values->cbegin(); it != values->cend(); ++it) {
-                if (initial.value(it.key()) != it.value())
-                    context.setSetting(it.key(), it.value());
+            if(!values) return;
+            for(auto it = values->cbegin(); it != values->cend(); ++it) {
+                if(initial.value(it.key()) != it.value()) context.setSetting(it.key(), it.value());
             }
             plugin.settingsChanged(context, *values);
         },

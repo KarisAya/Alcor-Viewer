@@ -47,16 +47,16 @@ void styleMenu(QMenu* menu);
 
 // Clicking anywhere on the track starts a drag at that position.
 class Slider final : public QSlider {
-   public:
+public:
     explicit Slider(QWidget* parent);
 
-   protected:
+protected:
     void paintEvent(QPaintEvent*) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
 
-   private:
+private:
     void moveTo(qreal x);
 };
 }  // namespace Controls

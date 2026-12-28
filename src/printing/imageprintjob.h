@@ -20,7 +20,7 @@ struct ImagePrintLayout {
 
 class ImagePrintJob final {
     Q_DECLARE_TR_FUNCTIONS(ImagePrintJob)
-   public:
+public:
     struct PaperSizes {
         QList<QPageSize> sizes;
         QPageSize preferred;
@@ -46,7 +46,7 @@ class ImagePrintJob final {
     }
     QString print();
 
-   private:
+private:
     const QImage m_image;
     const QString m_documentName;
     QPrinter m_printer{QPrinter::HighResolution};

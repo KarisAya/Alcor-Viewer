@@ -1,16 +1,16 @@
-#include "mainwindow.h"
-#include "ui/controls.h"
-#include "ui_mainwindow.h"
+#include <qt_windows.h>
 
 #include <QHBoxLayout>
 #include <QToolButton>
 #include <QWindow>
-#include <qt_windows.h>
+
+#include "mainwindow.h"
+#include "ui/controls.h"
+#include "ui_mainwindow.h"
 
 using Controls::Symbol;
 
-void MainWindow::setupWindowButtons()
-{
+void MainWindow::setupWindowButtons() {
     ui->headerLayout->setContentsMargins(8, 0, 0, 0);
     auto buttons = new QWidget(ui->header);
     buttons->setObjectName("windowButtons");
@@ -18,7 +18,7 @@ void MainWindow::setupWindowButtons()
     row->setContentsMargins(0, 0, 0, 0);
     row->setSpacing(0);
     ui->headerLayout->addWidget(buttons);
-    auto addButton = [this, row, buttons](const char *id, const QString &title, Symbol symbol, auto action) {
+    auto addButton = [this, row, buttons](const char* id, const QString& title, Symbol symbol, auto action) {
         auto button = new QToolButton(buttons);
         button->setObjectName(id);
         button->setFixedSize(46, ui->header->height());
@@ -32,18 +32,17 @@ void MainWindow::setupWindowButtons()
         return button;
     };
     addButton("windowMinimize", tr("Minimize"), Symbol::Minimize, &QWidget::showMinimized);
-    m_maximize = addButton("windowMaximize", tr("Maximize"), Symbol::Maximize,
-                           [this] { isMaximized() ? showNormal() : showMaximized(); });
+    m_maximize =
+        addButton("windowMaximize", tr("Maximize"), Symbol::Maximize, [this] { isMaximized() ? showNormal() : showMaximized(); });
     addButton("windowClose", tr("Close"), Symbol::Close, &QWidget::close);
 }
 
-bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr *result)
-{
-    if (eventType != "windows_generic_MSG" || !isVisible() || isFullScreen())
+bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr* result) {
+    if(eventType != "windows_generic_MSG" || !isVisible() || isFullScreen())
         return QMainWindow::nativeEvent(eventType, message, result);
 
-    const auto msg = static_cast<const MSG *>(message);
-    if (!isMaximized() && (msg->message == WM_NCLBUTTONDOWN || msg->message == WM_SETCURSOR)) {
+    const auto msg = static_cast<const MSG*>(message);
+    if(!isMaximized() && (msg->message == WM_NCLBUTTONDOWN || msg->message == WM_SETCURSOR)) {
         // Without WS_THICKFRAME, Windows leaves both cursor and sizing to us.
         // The eight Win32 resize hit codes are consecutive from HTLEFT.
         static const struct {
@@ -58,9 +57,9 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr
                      {Qt::BottomEdge | Qt::LeftEdge, IDC_SIZENESW},
                      {Qt::BottomEdge | Qt::RightEdge, IDC_SIZENWSE}};
         const auto hit = msg->message == WM_SETCURSOR ? LOWORD(msg->lParam) : msg->wParam;
-        if (hit >= HTLEFT && hit <= HTBOTTOMRIGHT) {
-            const auto &grip = grips[hit - HTLEFT];
-            if (msg->message == WM_SETCURSOR) {
+        if(hit >= HTLEFT && hit <= HTBOTTOMRIGHT) {
+            const auto& grip = grips[hit - HTLEFT];
+            if(msg->message == WM_SETCURSOR) {
                 SetCursor(LoadCursor(nullptr, grip.cursor));
                 *result = TRUE;
                 return true;
@@ -69,23 +68,23 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr
             return windowHandle()->startSystemResize(grip.edges);
         }
     }
-    if (msg->message == WM_NCHITTEST) {
+    if(msg->message == WM_NCHITTEST) {
         // Hit-test in client pixels so negative monitor origins and fractional DPI
         // don't shift the resize strip or turn the caption buttons into drag areas.
         const auto screen = MAKEPOINTS(msg->lParam);
         POINT point{screen.x, screen.y};
         ScreenToClient(msg->hwnd, &point);
         const auto dpr = devicePixelRatioF();
-        if (!isMaximized()) {
+        if(!isMaximized()) {
             RECT area{};
             GetClientRect(msg->hwnd, &area);
             const int grip = qRound(5 * dpr);
             const bool left = point.x < grip, right = point.x >= area.right - grip;
             const bool top = point.y < grip, bottom = point.y >= area.bottom - grip;
-            if (left || right || top || bottom) {
-                if (left)
+            if(left || right || top || bottom) {
+                if(left)
                     *result = top ? HTTOPLEFT : bottom ? HTBOTTOMLEFT : HTLEFT;
-                else if (right)
+                else if(right)
                     *result = top ? HTTOPRIGHT : bottom ? HTBOTTOMRIGHT : HTRIGHT;
                 else
                     *result = top ? HTTOP : HTBOTTOM;
@@ -93,7 +92,7 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr
             }
         }
         const auto target = childAt(int(point.x / dpr), int(point.y / dpr));
-        if (target == ui->header || target == ui->tools) {
+        if(target == ui->header || target == ui->tools) {
             *result = HTCAPTION;
             return true;
         }

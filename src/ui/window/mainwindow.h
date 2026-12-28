@@ -19,7 +19,7 @@ class ViewBar;
 
 class MainWindow final : public QMainWindow {
     Q_OBJECT
-   public:
+public:
     explicit MainWindow(const QString& uiLanguage = QStringLiteral("en"), QWidget* parent = nullptr);
     ~MainWindow() override;
     void open(const QString& path);
@@ -27,7 +27,7 @@ class MainWindow final : public QMainWindow {
         return m_session.media();
     }
 
-   protected:
+protected:
 #ifdef Q_OS_WIN
     bool nativeEvent(const QByteArray& eventType, void* message, qintptr* result) override;
 #endif
@@ -36,7 +36,7 @@ class MainWindow final : public QMainWindow {
     void dropEvent(QDropEvent* event) override;
     void changeEvent(QEvent* event) override;
 
-   private:
+private:
 #ifdef Q_OS_WIN
     void setupWindowButtons();
 #endif
