@@ -204,8 +204,8 @@ void Slider::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     const qreal y = height() / 2.;
-    const auto start = QPointF(knob / 2, y);
-    const auto end = QPointF(width() - knob / 2, y);
+    const auto start = QPointF(knob / 2., y);
+    const auto end = QPointF(width() - knob / 2., y);
     const auto here =
         start +
         QPointF(QStyle::sliderPositionFromValue(minimum(), maximum(), sliderPosition(), width() - knob, isRightToLeft()), 0);
