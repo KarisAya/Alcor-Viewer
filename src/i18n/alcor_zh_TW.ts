@@ -226,16 +226,20 @@
         <translation>刪除</translation>
     </message>
     <message>
+        <source>Save As…</source>
+        <translation>另存新檔…</translation>
+    </message>
+    <message>
+        <source>Print</source>
+        <translation>列印</translation>
+    </message>
+    <message>
         <source>Copy as Path</source>
         <translation>複製檔案路徑</translation>
     </message>
     <message>
         <source>File path copied</source>
         <translation>已複製檔案路徑</translation>
-    </message>
-    <message>
-        <source>Save As…</source>
-        <translation>另存新檔…</translation>
     </message>
     <message>
         <source>Show in Folder</source>

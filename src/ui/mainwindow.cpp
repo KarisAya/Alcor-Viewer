@@ -187,6 +187,9 @@ void MainWindow::setupActions() {
     m_copy = command("file.copy", tr("Copy"), Symbol::Copy, [this] { copyFile(); }, QKeySequence::Copy);
     m_copy->installEventFilter(this);
     m_trash = command("file.trash", tr("Delete"), Symbol::Trash, [this] { trash(); }, QKeySequence::Delete);
+    m_saveAs = command("file.saveAs", tr("Save As…"), Symbol::Save, [this] { saveAs(); }, QKeySequence::SaveAs);
+    command("file.printFile", tr("Print"), Symbol::Print, [this] { printFile(); }, QKeySequence::Print);
+
     command(
         "file.copyPath", tr("Copy as Path"), Symbol::Path,
         [this] {
@@ -194,7 +197,6 @@ void MainWindow::setupActions() {
             notify(tr("File path copied"));
         },
         QKeySequence("Ctrl+Shift+C"));
-    m_saveAs = command("file.saveAs", tr("Save As…"), Symbol::Save, [this] { saveAs(); }, QKeySequence::SaveAs);
     command("file.reveal", tr("Show in Folder"), Symbol::Folder, [this] {
         if(!Files::reveal(media().filePath)) notify(tr("Could not open the folder containing this file."));
     });
@@ -520,6 +522,8 @@ void MainWindow::saveAs() {
     m_session.saveCopy(target);
     notify(tr("Saving a copy. Switching files will cancel the save."));
 }
+
+void MainWindow::printFile() {}
 
 void MainWindow::trash() {
     const auto serial = media().serial;

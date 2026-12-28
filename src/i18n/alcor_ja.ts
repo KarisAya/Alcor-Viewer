@@ -226,16 +226,20 @@
         <translation>削除</translation>
     </message>
     <message>
+        <source>Save As…</source>
+        <translation>名前を付けて保存…</translation>
+    </message>
+    <message>
+        <source>Print</source>
+        <translation>印刷</translation>
+    </message>
+    <message>
         <source>Copy as Path</source>
         <translation>パスをコピー</translation>
     </message>
     <message>
         <source>File path copied</source>
         <translation>ファイルのパスをコピーしました</translation>
-    </message>
-    <message>
-        <source>Save As…</source>
-        <translation>名前を付けて保存…</translation>
     </message>
     <message>
         <source>Show in Folder</source>
