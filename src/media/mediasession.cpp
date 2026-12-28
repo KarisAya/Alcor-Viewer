@@ -1,5 +1,5 @@
 #include "mediasession.h"
-#include "core/directoryindex.h"
+#include "files/mediafiles.h"
 #include <QDir>
 #include <QtConcurrentRun>
 #include <utility>

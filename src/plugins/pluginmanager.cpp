@@ -1,10 +1,10 @@
 #include "pluginmanager.h"
 #include "manifest.h"
 #include "registration.h"
+#include "plugins/ui/pluginform.h"
+#include "plugins/ui/pluginsettings.h"
 #include "ui/controls.h"
 #include "ui/dialog.h"
-#include "ui/pluginform.h"
-#include "ui/pluginsettings.h"
 
 #include <QCryptographicHash>
 #include <QDialog>

@@ -1,5 +1,5 @@
 #include "startup.h"
-#include "ui/mainwindow.h"
+#include "ui/window/mainwindow.h"
 #include <QApplication>
 #include <QDebug>
 #include <QFileOpenEvent>

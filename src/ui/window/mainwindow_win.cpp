@@ -1,4 +1,4 @@
-#include "ui/mainwindow.h"
+#include "mainwindow.h"
 #include "ui/controls.h"
 #include "ui_mainwindow.h"
 

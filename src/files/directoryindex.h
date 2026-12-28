@@ -6,14 +6,6 @@
 #include <memory>
 #include <atomic>
 
-namespace MediaFiles {
-enum class Candidate { Unsupported, Picture, Video };
-Candidate candidate(const QString &path);
-QString dialogFilter();
-QString allFilesFilter();
-bool less(const QString &a, const QString &b);
-}
-
 // The list is always a single directory. Navigating its contents does not trigger
 // a new scan. A separate scan generation protects explicit opens, including reloads.
 class DirectoryIndex final : public QObject {

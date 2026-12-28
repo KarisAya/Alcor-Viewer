@@ -1,30 +1,37 @@
 qt_add_library(viewer STATIC
     app/startup.cpp app/startup.h
-    core/directoryindex.cpp core/directoryindex.h
+
+    canvas/viewport.cpp canvas/viewport.h
+    canvas/canvas.cpp canvas/canvas.h
+
+    files/directoryindex.cpp files/directoryindex.h
+    files/files.cpp files/files.h
+    files/mediafiles.cpp files/mediafiles.h
+
     media/imagereader.cpp media/imagereader.h
     media/imagequeue.cpp media/imagequeue.h
     media/framereader.cpp media/framereader.h
     media/animation.cpp media/animation.h
     media/videoplayer.cpp media/videoplayer.h
     media/mediasession.cpp media/mediasession.h
-    canvas/viewport.cpp canvas/viewport.h
-    canvas/canvas.cpp canvas/canvas.h
-    platform/files.cpp platform/files.h
+
     plugins/manifest.cpp plugins/manifest.h
     plugins/registration.cpp plugins/registration.h
     plugins/pluginmanager.cpp plugins/pluginmanager.h
-    ui/videocontrols.cpp ui/videocontrols.h
-    ui/viewbar.cpp ui/viewbar.h
+    plugins/ui/pluginform.cpp plugins/ui/pluginform.h
+    plugins/ui/pluginsettings.cpp plugins/ui/pluginsettings.h
+
+    printing/imageprintjob.cpp printing/imageprintjob.h
+    printing/imageprintdialog.cpp printing/imageprintdialog.h
+
     ui/controls.cpp ui/controls.h
     ui/dialog.cpp ui/dialog.h
-    ui/pluginform.cpp ui/pluginform.h
-    ui/pluginsettings.cpp ui/pluginsettings.h
-    ui/imageprintjob.cpp ui/imageprintjob.h
-    ui/imageprintdialog.cpp ui/imageprintdialog.h
-    ui/mainwindow.cpp ui/mainwindow.h ui/mainwindow.ui
+    ui/window/mainwindow.cpp ui/window/mainwindow.h ui/window/mainwindow.ui
+    ui/window/videocontrols.cpp ui/window/videocontrols.h
+    ui/window/viewbar.cpp ui/window/viewbar.h
 )
 target_include_directories(viewer PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-set_property(TARGET viewer PROPERTY AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/ui")
+set_property(TARGET viewer PROPERTY AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/ui/window")
 target_compile_features(viewer PUBLIC cxx_std_20)
 target_link_libraries(viewer
     PUBLIC Alcor::SDK Qt6::Widgets Qt6::Concurrent Qt6::Multimedia Qt6::PrintSupport
@@ -34,11 +41,11 @@ target_compile_options(viewer PRIVATE
     "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Wextra;-Wpedantic>"
 )
 if(WIN32)
-    target_sources(viewer PRIVATE platform/window_win.cpp)
+    target_sources(viewer PRIVATE ui/window/mainwindow_win.cpp)
     target_link_libraries(viewer PRIVATE shell32)
 else()
     # Keep the Windows caption buttons in the catalog on every development platform.
-    set(extra_translation_sources platform/window_win.cpp)
+    set(extra_translation_sources ui/window/mainwindow_win.cpp)
 endif()
 
 qt_add_executable(Alcor-Viewer WIN32 MACOSX_BUNDLE app/main.cpp)

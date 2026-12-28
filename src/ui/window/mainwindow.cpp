@@ -21,10 +21,11 @@
 #include <utility>
 
 #include "canvas/canvas.h"
-#include "controls.h"
-#include "imageprintdialog.h"
-#include "platform/files.h"
-#include "pluginsettings.h"
+#include "files/files.h"
+#include "files/mediafiles.h"
+#include "plugins/ui/pluginsettings.h"
+#include "printing/imageprintdialog.h"
+#include "ui/controls.h"
 #include "ui_mainwindow.h"
 #include "videocontrols.h"
 #include "viewbar.h"

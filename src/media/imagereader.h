@@ -1,7 +1,7 @@
 #pragma once
 
 #include "framereader.h"
-#include "platform/files.h"
+#include "files/files.h"
 
 struct LoadedImage {
     ImageFrame image;

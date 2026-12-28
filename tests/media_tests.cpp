@@ -1,7 +1,9 @@
 #include "canvas/canvas.h"
+#include "files/directoryindex.h"
+#include "files/files.h"
 #include "plugins/manifest.h"
 #include "plugins/registration.h"
-#include "ui/mainwindow.h"
+#include "ui/window/mainwindow.h"
 #include <QLabel>
 #include <QMenu>
 #include <QSemaphore>

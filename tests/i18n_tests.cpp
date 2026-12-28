@@ -1,8 +1,10 @@
 #include "app/startup.h"
 #include "canvas/canvas.h"
+#include "files/files.h"
+#include "files/mediafiles.h"
 #include "plugins/manifest.h"
-#include "ui/mainwindow.h"
-#include "ui/viewbar.h"
+#include "ui/window/mainwindow.h"
+#include "ui/window/viewbar.h"
 #include <QClipboard>
 #include <QMenu>
 #include <QLabel>

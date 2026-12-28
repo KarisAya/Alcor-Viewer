@@ -1,7 +1,7 @@
 #include "pluginform.h"
 
-#include "controls.h"
-#include "dialog.h"
+#include "ui/controls.h"
+#include "ui/dialog.h"
 #include <alcor/dialogwidgets.h>
 
 #include <QCheckBox>

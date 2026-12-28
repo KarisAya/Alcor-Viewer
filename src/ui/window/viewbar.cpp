@@ -1,6 +1,6 @@
 #include "viewbar.h"
 #include "canvas/canvas.h"
-#include "controls.h"
+#include "ui/controls.h"
 
 #include <QHBoxLayout>
 #include <QLabel>

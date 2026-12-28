@@ -1,8 +1,8 @@
 #include "pluginsettings.h"
 
-#include "controls.h"
 #include "pluginform.h"
 #include "plugins/pluginmanager.h"
+#include "ui/controls.h"
 
 #include <QCheckBox>
 #include <QColor>

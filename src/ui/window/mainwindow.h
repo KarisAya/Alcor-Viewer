@@ -3,10 +3,10 @@
 #include <QMainWindow>
 #include <QTimer>
 
-#include "core/directoryindex.h"
-#include "dialog.h"
+#include "files/directoryindex.h"
 #include "media/mediasession.h"
 #include "plugins/pluginmanager.h"
+#include "ui/dialog.h"
 
 namespace Ui {
 class MainWindow;
