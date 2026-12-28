@@ -11,6 +11,7 @@ qt_add_library(viewer STATIC
     canvas/canvas.cpp canvas/canvas.h
     platform/files.cpp platform/files.h
     plugins/manifest.cpp plugins/manifest.h
+    plugins/registration.cpp plugins/registration.h
     plugins/pluginmanager.cpp plugins/pluginmanager.h
     ui/videocontrols.cpp ui/videocontrols.h
     ui/viewbar.cpp ui/viewbar.h

@@ -4,6 +4,14 @@
     <context>
         <name>FFmpegToolkit</name>
         <message>
+            <source>FFmpeg Tools</source>
+            <translation>FFmpeg ツール</translation>
+        </message>
+        <message>
+            <source>Extract Audio</source>
+            <translation>音声を抽出</translation>
+        </message>
+        <message>
             <source>The bundled %1 tool is missing or cannot be executed.</source>
             <translation>同梱の %1 が見つからないか、実行できません。</translation>
         </message>

@@ -4,6 +4,14 @@
     <context>
         <name>FFmpegToolkit</name>
         <message>
+            <source>FFmpeg Tools</source>
+            <translation>FFmpeg 工具</translation>
+        </message>
+        <message>
+            <source>Extract Audio</source>
+            <translation>提取音频</translation>
+        </message>
+        <message>
             <source>Audio encoder</source>
             <translation>音频编码器</translation>
         </message>

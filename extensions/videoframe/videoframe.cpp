@@ -1,3 +1,4 @@
+#include <alcor/lineicon.h>
 #include <alcor/plugin.h>
 
 #include <QClipboard>
@@ -10,16 +11,21 @@ class Videoframe final : public QObject, public Alcor::Plugin {
     Q_INTERFACES(Alcor::Plugin)
 
    public:
-    void activate(Alcor::Host& host) override {
+    void activate(Alcor::Host& host, Alcor::PluginRegistry& registry) override {
         m_host = &host;
         const auto catalog = ":/org.alcorviewer.videoframe/i18n/videoframe_" + host.uiLanguage() + ".qm";
         (void)m_translator.load(catalog);
+        registry.modes = {Alcor::MediaMode::Video};
+        registry.contextMenu = {registry.command(
+            "copy", text(QT_TR_NOOP("Copy Current Frame")), [this] { m_host->requestImage(); },
+            Alcor::lineIcon([](QPainter& p) {
+                p.drawPolyline(QPolygonF{{2, 8}, {3.5, 6.5}, {7, 6.5}, {9, 3.5}, {15, 3.5}, {17, 6.5}, {20.5, 6.5},
+                                         {22, 8}, {22, 19}, {20.5, 20.5}, {3.5, 20.5}, {2, 19}, {2, 8}});
+                p.drawEllipse(QPointF(12, 13), 4.2, 4.2);
+            }))};
     }
     void deactivate() override {
         m_host = nullptr;
-    }
-    void execute(const QString&, bool) override {
-        m_host->requestImage();
     }
 
     void imageReady(quint64, const QImage& image, const QString& error) override {

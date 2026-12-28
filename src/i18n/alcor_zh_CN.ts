@@ -417,8 +417,8 @@ Use the arrow keys to browse or choose another file.</source>
         <translation>无效的插件或 API 版本不兼容</translation>
     </message>
     <message>
-        <source>Duplicate plugin or command ID</source>
-        <translation>插件或命令 ID 重复</translation>
+        <source>Duplicate plugin ID</source>
+        <translation>插件 ID 重复</translation>
     </message>
     <message>
         <source>The plugin file has changed or is missing. Restart the viewer and enable the plugin again.</source>
@@ -436,40 +436,27 @@ Use the arrow keys to browse or choose another file.</source>
         <translation>插件 id、name 或 version 无效。</translation>
     </message>
     <message>
-        <source>Invalid plugin modes, settings or commands.</source>
-        <translation>插件的 modes、settings 或 commands 无效。</translation>
+        <source>hasSettings must be a boolean.</source>
+        <translation>hasSettings 必须是布尔值。</translation>
+    </message>
+</context>
+<context>
+    <name>PluginRegistry</name>
+    <message>
+        <source>Invalid plugin media modes.</source>
+        <translation>插件的媒体模式无效。</translation>
     </message>
     <message>
-        <source>Command %1 has an invalid or duplicate id.</source>
-        <translation>第 %1 条命令的 id 无效或重复。</translation>
+        <source>Invalid or duplicate command: %1</source>
+        <translation>命令无效或重复：%1</translation>
     </message>
     <message>
-        <source>Command %1 is missing its title.</source>
-        <translation>命令 %1 缺少 title。</translation>
+        <source>Invalid or duplicate toolbar command: %1</source>
+        <translation>工具栏命令无效或重复：%1</translation>
     </message>
     <message>
-        <source>Invalid modes for command %1. Use still, animation, or video without duplicates.</source>
-        <translation>命令 %1 的 modes 无效，应列出不重复的 still、animation 或 video。</translation>
-    </message>
-    <message>
-        <source>Invalid locations for command %1.</source>
-        <translation>命令 %1 的 locations 无效。</translation>
-    </message>
-    <message>
-        <source>The context menu must be an array.</source>
-        <translation>contextMenu 必须是数组。</translation>
-    </message>
-    <message>
-        <source>Context menu entries must be objects.</source>
-        <translation>右键菜单项必须是对象。</translation>
-    </message>
-    <message>
-        <source>Invalid context menu command reference.</source>
-        <translation>右键菜单引用了无效命令。</translation>
-    </message>
-    <message>
-        <source>Invalid or empty context submenu.</source>
-        <translation>右键子菜单无效或为空。</translation>
+        <source>Invalid context menu or command reference.</source>
+        <translation>右键菜单或命令引用无效。</translation>
     </message>
 </context>
 <context>

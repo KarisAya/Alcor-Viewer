@@ -1,4 +1,6 @@
 #include "pluginmanager.h"
+#include "manifest.h"
+#include "registration.h"
 #include "ui/controls.h"
 #include "ui/pluginform.h"
 #include "ui/pluginsettings.h"
@@ -15,7 +17,6 @@
 #include <QScopedValueRollback>
 #include <QSet>
 #include <QSettings>
-#include <QSignalBlocker>
 #include <QWidgetAction>
 #include <algorithm>
 #include <utility>
@@ -60,12 +61,13 @@ QString fingerprint(const QString &path)
 }
 
 struct CommandAction {
-    Plugins::Command command;
-    QAction *action;
+    QAction *action = nullptr;
+    Alcor::PluginRegistry::Modes modes;
 };
 
 template <typename Resolve>
-QList<QAction *> populateMenu(QMenu &parent, const QList<Alcor::MenuItem> &items, const Resolve &resolve)
+QList<QAction *> populateMenu(QMenu &parent, const QString &pluginId, const QList<Alcor::MenuItem> &items,
+                              const Resolve &resolve)
 {
     QList<QAction *> actions;
     for (const auto &item : items) {
@@ -73,8 +75,8 @@ QList<QAction *> populateMenu(QMenu &parent, const QList<Alcor::MenuItem> &items
             if (item.title.trimmed().isEmpty())
                 continue;
             auto submenu = new QMenu(item.title, &parent);
-            submenu->setObjectName(item.id);
-            submenu->addActions(populateMenu(*submenu, item.children, resolve));
+            submenu->setObjectName(pluginId + '.' + item.id);
+            submenu->addActions(populateMenu(*submenu, pluginId, item.children, resolve));
             if (submenu->isEmpty()) {
                 delete submenu;
                 continue;
@@ -85,7 +87,7 @@ QList<QAction *> populateMenu(QMenu &parent, const QList<Alcor::MenuItem> &items
         }
         if (item.id.trimmed().isEmpty())
             continue;
-        if (auto action = resolve(item, parent))
+        if (auto action = resolve(item.id, parent))
             actions.append(action);
     }
     return actions;
@@ -101,10 +103,12 @@ struct PluginManager::Extension final : Alcor::Host {
     QAction *toggle = nullptr;
     Alcor::Plugin *instance = nullptr;
     bool active = false;
+    bool changing = false;
     bool configurable = false;
     bool closingForms = false;
     QPointer<QDialog> settingsDialog;
-    QList<CommandAction> commands;
+    QHash<QString, CommandAction> commands;
+    QList<Alcor::PluginRegistry::Tool> toolbar;
     QList<Alcor::MenuItem> contextMenu;
     QSet<Alcor::MediaMode> modes;
     quint64 activation = 0;
@@ -124,9 +128,7 @@ struct PluginManager::Extension final : Alcor::Host {
 
     QAction *visibleCommand(const QString &id) const
     {
-        const auto it = std::find_if(commands.cbegin(), commands.cend(), [&id](const auto &entry) {
-            return entry.command.id == id;
-        });
+        const auto it = commands.constFind(id);
         return it != commands.cend() && it->action->isVisible() ? it->action : nullptr;
     }
 
@@ -177,12 +179,10 @@ void PluginManager::setFormParent(QWidget *parent)
 void PluginManager::discover(const QStringList &directories, bool remember)
 {
     m_remember = remember;
-    QSet<QString> ids, commandIds, paths;
+    QSet<QString> ids, paths;
     for (const auto &extension : m_extensions) {
         ids.insert(extension->id);
         paths.insert(extension->loader.fileName());
-        for (const auto &command : std::as_const(extension->commands))
-            commandIds.insert(command.action->objectName());
     }
     for (const auto &directory : directories) {
         const QDir root(directory);
@@ -207,34 +207,19 @@ void PluginManager::discover(const QStringList &directories, bool remember)
                 reject(error);
                 continue;
             }
-            const auto &commands = manifest->commands;
-            if (ids.contains(manifest->id) || std::any_of(commands.cbegin(), commands.cend(), [&](const auto &command) {
-                    return commandIds.contains(command.id);
-                })) {
-                reject(tr("Duplicate plugin or command ID"));
+            if (ids.contains(manifest->id)) {
+                reject(tr("Duplicate plugin ID"));
                 continue;
             }
             ext.id = manifest->id;
-            ext.configurable = manifest->settings;
-            ext.modes = manifest->modes;
-            ext.contextMenu = manifest->contextMenu;
+            ext.configurable = manifest->hasSettings;
             ids.insert(ext.id);
-            for (const auto &cmd : commands) {
-                commandIds.insert(cmd.id);
-                auto action = new QAction(Controls::icon(cmd.icon), cmd.title, &ext.loader);
-                action->setIconVisibleInMenu(true);
-                action->setObjectName(cmd.id);
-                action->setCheckable(cmd.checkable);
-                const auto index = ext.commands.size();
-                ext.commands.append({cmd, action});
-                connect(action, &QAction::triggered, this, [this, &ext, index] { run(ext, index); });
-            }
             ext.digest = fingerprint(path);
             ext.toggle = new QWidgetAction(this);
             ext.toggle->setText(manifest->name);
             ext.toggle->setObjectName(ext.id);
             ext.toggle->setCheckable(true);
-            ext.toggle->setToolTip(QDir::toNativeSeparators(path));
+            ext.toggle->setToolTip(manifest->name + " " + manifest->version + '\n' + QDir::toNativeSeparators(path));
             ext.toggle->setStatusTip(ext.toggle->toolTip());
             connect(ext.toggle, &QAction::toggled, this, [this, &ext](bool on) { enable(ext, on, m_remember); });
             m_extensions.push_back(std::move(extension));
@@ -258,6 +243,11 @@ bool PluginManager::load(Extension &extension)
             return true;
         error = extension.loader.errorString();
     }
+    return activationFailed(extension, error);
+}
+
+bool PluginManager::activationFailed(Extension &extension, const QString &error)
+{
     const auto reason = tr("Could not load %1. %2").arg(extension.toggle->text(), error);
     m_errors.append(reason);
     extension.toggle->setEnabled(false);
@@ -268,36 +258,77 @@ bool PluginManager::load(Extension &extension)
 
 void PluginManager::enable(Extension &extension, bool enabled, bool persist)
 {
-    if (enabled && !load(extension)) {
-        // A load failure never changes the user's preference.
-        enabled = false;
-        persist = false;
-    }
-    if (extension.toggle->isChecked() != enabled) {
-        const QSignalBlocker blocker(extension.toggle);
-        extension.toggle->setChecked(enabled);
-    }
-    if (persist)
-        QSettings().setValue(extension.key("enabled"), enabled);
-
-    if (extension.active == enabled)
+    if (extension.changing || extension.active == enabled)
         return;
+    const QScopedValueRollback changing(extension.changing, true);
+    const bool toolbarWasPopulated = !extension.toolbar.isEmpty();
     ++extension.activation;
-    extension.active = enabled;
     if (enabled) {
-        extension.instance->activate(extension);
-        if (extension.available())
-            extension.instance->onEvent(Alcor::Event::Ready, m_media);
+        // Failures must not change the saved preference.
+        if (!load(extension) || !activate(extension))
+            persist = false;
     } else {
-        cancelForms(extension, false);
-        if (m_capture == &extension)
-            release(true);
-        extension.instance->deactivate();
-        for (const auto &command : std::as_const(extension.commands))
-            command.action->setChecked(false);
+        deactivate(extension);
     }
+    extension.toggle->setChecked(extension.active);
+    if (persist)
+        QSettings().setValue(extension.key("enabled"), extension.active);
     refresh();
+    if (toolbarWasPopulated || !extension.toolbar.isEmpty())
+        emit toolbarChanged();
+    if (extension.available())
+        extension.instance->onEvent(Alcor::Event::Ready, m_media);
     emit repaintRequested({});
+}
+
+bool PluginManager::activate(Extension &extension)
+{
+    Alcor::PluginRegistry registry;
+    extension.instance->activate(extension, registry);
+    if (const auto error = Plugins::validateRegistration(registry); !error.isEmpty()) {
+        extension.instance->deactivate();
+        return activationFailed(extension, error);
+    }
+    extension.modes = std::move(registry.modes);
+    extension.toolbar = std::move(registry.toolbar);
+    extension.contextMenu = std::move(registry.contextMenu);
+    for (auto &command : registry.commands) {
+        auto action = new QAction(command.icon, command.title, &extension.loader);
+        action->setIconVisibleInMenu(true);
+        action->setObjectName(extension.id + '.' + command.id);
+        action->setCheckable(command.checkable);
+        if (command.modes.isEmpty())
+            command.modes = extension.modes;
+        extension.commands.insert(command.id, {action, command.modes});
+        connect(action, &QAction::triggered, this,
+                [this, &extension, modes = std::move(command.modes), trigger = std::move(command.trigger),
+                 generation = extension.activation](bool checked) {
+            if (generation == extension.activation && extension.available() && modes.contains(*m_media.mode))
+                trigger(checked);
+        });
+    }
+    extension.active = true;
+    return true;
+}
+
+void PluginManager::deactivate(Extension &extension)
+{
+    extension.active = false;
+    cancelForms(extension, false);
+    if (m_capture == &extension)
+        release(true);
+    for (const auto &command : std::as_const(extension.commands)) {
+        // A command may be inside its own triggered() handler when the plugin stops.
+        command.action->disconnect(this);
+        command.action->setEnabled(false);
+        command.action->setVisible(false);
+        command.action->deleteLater();
+    }
+    extension.commands.clear();
+    extension.contextMenu.clear();
+    extension.toolbar.clear();
+    extension.modes.clear();
+    extension.instance->deactivate();
 }
 
 bool PluginManager::configurable(const QAction *toggle) const
@@ -390,20 +421,13 @@ void PluginManager::cancelForms(Extension &extension, bool mediaBoundOnly)
     }
 }
 
-void PluginManager::run(Extension &extension, qsizetype index)
-{
-    const auto &[command, action] = extension.commands.at(index);
-    if (extension.available() && command.matches(m_media))
-        extension.instance->execute(command.id, action->isChecked());
-}
-
 void PluginManager::refresh()
 {
     for (const auto &ext : m_extensions) {
-        for (const auto &[command, action] : std::as_const(ext->commands)) {
-            const bool available = ext->active && command.matches(m_media);
-            action->setVisible(available);
-            action->setEnabled(available);
+        for (const auto &command : std::as_const(ext->commands)) {
+            const bool available = ext->available() && command.modes.contains(*m_media.mode);
+            command.action->setVisible(available);
+            command.action->setEnabled(available);
         }
     }
 }
@@ -416,38 +440,33 @@ QList<QAction *> PluginManager::switches() const
     return result;
 }
 
-QList<QAction *> PluginManager::commands(Plugins::Location location) const
+QList<QAction *> PluginManager::toolbarCommands() const
 {
-    QList<const CommandAction *> matching;
+    struct Tool {
+        QAction *action;
+        int order;
+    };
+    QList<Tool> tools;
     for (const auto &ext : m_extensions) {
-        for (const auto &entry : std::as_const(ext->commands)) {
-            if (entry.command.locations.contains(location))
-                matching.append(&entry);
-        }
+        for (const auto &tool : std::as_const(ext->toolbar))
+            tools.append({ext->commands.value(tool.id).action, tool.order});
     }
-    std::stable_sort(matching.begin(), matching.end(),
-                     [](const auto &a, const auto &b) { return a->command.order < b->command.order; });
+    std::stable_sort(tools.begin(), tools.end(), [](const Tool &a, const Tool &b) { return a.order < b.order; });
     QList<QAction *> result;
-    for (const auto cmd : std::as_const(matching))
-        result.append(cmd->action);
+    for (const auto &tool : std::as_const(tools))
+        result.append(tool.action);
     return result;
 }
 
 QList<QAction *> PluginManager::contextCommands(QMenu &parent) const
 {
     QList<QAction *> actions;
-    QSet<QAction *> placed;
     for (const auto &ext : m_extensions) {
-        actions.append(populateMenu(parent, ext->contextMenu, [&ext, &placed](const Alcor::MenuItem &item, QMenu &) {
-            auto action = ext->visibleCommand(item.id);
-            if (action)
-                placed.insert(action);
-            return action;
-        }));
-    }
-    for (auto action : commands(Plugins::Location::ContextMenu)) {
-        if (action->isVisible() && !placed.contains(action))
-            actions.append(action);
+        if (ext->available()) {
+            actions.append(populateMenu(parent, ext->id, ext->contextMenu, [&ext](const QString &id, QMenu &) {
+                return ext->visibleCommand(id);
+            }));
+        }
     }
     return actions;
 }
@@ -528,22 +547,33 @@ bool PluginManager::standardAction(Alcor::StandardAction action)
     return false;
 }
 
-QList<QAction *> PluginManager::contextMenu(std::optional<QPointF> point, QMenu &parent)
+QList<QAction *> PluginManager::overrideContextMenu(std::optional<QPointF> point, QMenu &parent)
 {
     for (auto it = m_extensions.rbegin(); it != m_extensions.rend(); ++it) {
         auto &ext = **it;
         if (!ext.available())
             continue;
-        const auto items = ext.instance->contextMenu(point);
-        const auto actions = populateMenu(parent, items, [this, &ext](const Alcor::MenuItem &item, QMenu &menu) {
-            if (item.title.trimmed().isEmpty())
-                return ext.visibleCommand(item.id);
-            auto action = new QAction(item.title, &menu);
-            action->setObjectName(item.id);
-            connect(action, &QAction::triggered, this,
-                    [this, &ext, id = item.id, generation = ext.activation, serial = m_media.serial] {
-                if (ext.available() && generation == ext.activation && serial == m_media.serial)
-                    ext.instance->execute(id, false);
+        const auto items = ext.instance->overrideContextMenu(point);
+        const auto actions = populateMenu(parent, ext.id, items, [this, &ext](const QString &id, QMenu &menu) -> QAction * {
+            auto source = ext.visibleCommand(id);
+            if (!source)
+                return nullptr;
+            // A selection menu belongs to one media item and one activation only.
+            auto action = new QAction(source->icon(), source->text(), &menu);
+            action->setObjectName(source->objectName());
+            action->setIconVisibleInMenu(true);
+            action->setCheckable(source->isCheckable());
+            const auto sync = [source, action] {
+                action->setVisible(source->isVisible());
+                action->setEnabled(source->isEnabled());
+                action->setChecked(source->isChecked());
+            };
+            sync();
+            connect(source, &QAction::changed, action, sync);
+            connect(action, &QAction::triggered, source,
+                    [this, &ext, source, generation = ext.activation, serial = m_media.serial] {
+                if (generation == ext.activation && serial == m_media.serial && ext.available())
+                    source->trigger();
             });
             return action;
         });

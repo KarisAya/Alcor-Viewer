@@ -1,20 +1,11 @@
 {
   "id": "org.alcorviewer.ppocr",
-  "name": "OCR Text Recognition",
+  "name": {
+    "en": "OCR Text Recognition",
+    "zh_CN": "OCR 文字识别",
+    "zh_TW": "OCR 文字辨識",
+    "ja": "OCR 文字認識"
+  },
   "version": "0.1.0",
-  "modes": [
-    "still"
-  ],
-  "settings": true,
-  "translations": {
-    "zh_CN": {
-      "name": "OCR 文字识别"
-    },
-    "zh_TW": {
-      "name": "OCR 文字辨識"
-    },
-    "ja": {
-      "name": "OCR 文字認識"
-    }
-  }
+  "hasSettings": true
 }

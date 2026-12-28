@@ -4,6 +4,10 @@
 <context>
     <name>Videoframe</name>
     <message>
+        <source>Copy Current Frame</source>
+        <translation>現在のフレームをコピー</translation>
+    </message>
+    <message>
         <source>Could not copy the current video frame.</source>
         <translation>現在の動画フレームをコピーできませんでした。</translation>
     </message>

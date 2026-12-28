@@ -1,9 +1,10 @@
 #include "app/startup.h"
 #include "canvas/canvas.h"
+#include "plugins/manifest.h"
 #include "ui/mainwindow.h"
 #include "ui/viewbar.h"
 #include <QClipboard>
-#include <QJsonArray>
+#include <QMenu>
 #include <QLabel>
 #include <QLayout>
 #include <QPushButton>
@@ -171,37 +172,23 @@ private slots:
 
     void manifestFallback()
     {
-        QJsonObject command{{"id", "test.plugin.run"}, {"title", "Run"}, {"modes", QJsonArray{"video"}},
-                            {"locations", QJsonArray{"viewer.context"}}};
-        QJsonObject data{{"id", "test.plugin"}, {"name", "Sample"}, {"version", "1"},
-                         {"commands", QJsonArray{command}}};
+        QJsonObject data{{"id", "test.plugin"}, {"name", "Sample"}, {"version", "1"}};
         QString error;
-        const auto legacy = Plugins::Manifest::parse(data, "zh_CN", error);
-        QVERIFY2(legacy, qPrintable(error));
-        QCOMPARE(legacy->name, "Sample");
-        QCOMPARE(legacy->commands.first().title, "Run");
-        QJsonObject translation{{"name", "  "}, {"commands", QJsonObject{{"test.plugin.run", "运行"}}}};
-        data["translations"] = QJsonObject{{"zh_CN", translation}};
-        auto localized = Plugins::Manifest::parse(data, "zh_CN", error);
-        QVERIFY(localized);
-        QCOMPARE(localized->name, "Sample");
-        QCOMPARE(localized->commands.first().title, QStringLiteral("运行"));
-        const auto english = Plugins::Manifest::parse(data, "en", error);
-        QVERIFY(english);
-        QCOMPARE(english->commands.first().title, "Run");
-        auto invalid = command;
-        invalid.remove("title");
-        data["commands"] = QJsonArray{invalid};
-        QVERIFY(!Plugins::Manifest::parse(data, "zh_CN", error));
-        data["commands"] = QJsonArray{command};
-        translation["name"] = QStringLiteral("示例");
-        translation["commands"] = QJsonObject{{"test.plugin.run", 42}};
-        data["translations"] = QJsonObject{{"zh_CN", translation}};
-        localized = Plugins::Manifest::parse(data, "zh_CN", error);
-        QVERIFY(localized);
+        const auto plain = Plugins::Manifest::parse(data, "zh_CN", error);
+        QVERIFY2(plain, qPrintable(error));
+        QCOMPARE(plain->name, "Sample");
+        QVERIFY(!plain->hasSettings);
+        data["name"] = QJsonObject{{"en", "Sample"}, {"zh_CN", QStringLiteral("示例")}, {"ja", "  "}};
+        data["hasSettings"] = true;
+        const auto localized = Plugins::Manifest::parse(data, "zh_CN", error);
+        QVERIFY(localized && localized->hasSettings);
         QCOMPARE(localized->name, QStringLiteral("示例"));
-        QCOMPARE(localized->commands.first().title, "Run");
-        data.remove("name");
+        for (const auto language : {"en", "ja", "zh_TW"}) {
+            const auto fallback = Plugins::Manifest::parse(data, language, error);
+            QVERIFY(fallback);
+            QCOMPARE(fallback->name, "Sample");
+        }
+        data["name"] = QJsonObject{{"zh_CN", QStringLiteral("示例")}};
         QVERIFY(!Plugins::Manifest::parse(data, "zh_CN", error));
     }
 
@@ -245,18 +232,23 @@ private slots:
         QVERIFY(toggle && toggle->isChecked());
         toggle->setChecked(false);
         QCOMPARE(toggle->text(), name);
-        const auto commands = manager.commands(Plugins::Location::Toolbar);
-        QCOMPARE(commands.size(), 1);
-        auto copy = commands.first();
-        QCOMPARE(copy->objectName(), "org.alcorviewer.videoframe.copy");
-        QCOMPARE(copy->text(), title);
-        QVERIFY(!copy->isVisible());
-
         Alcor::Media video;
         video.mode = Alcor::MediaMode::Video;
         manager.update(Alcor::Event::Ready, video);
+        QMenu menu;
+        const auto findCopy = [&]() -> QAction * {
+            for (auto action : manager.contextCommands(menu)) {
+                if (action->objectName() == "org.alcorviewer.videoframe.copy")
+                    return action;
+            }
+            return nullptr;
+        };
+        QVERIFY(!findCopy());
         toggle->setChecked(true);
-        QVERIFY(copy->isVisible());
+        auto copy = findCopy();
+        QVERIFY(copy && copy->isVisible());
+        QCOMPARE(copy->text(), title);
+        QVERIFY(!copy->icon().isNull());
         QSignalSpy messages(&manager, &PluginManager::message);
         manager.setImageProvider([](PluginManager::ImageReply reply) { reply({}, "E42"); });
         copy->trigger();

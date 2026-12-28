@@ -1,6 +1,5 @@
 #pragma once
 
-#include "manifest.h"
 #include <alcor/plugin.h>
 #include <QAction>
 #include <QHash>
@@ -25,9 +24,9 @@ public:
     QList<QAction *> switches() const;
     bool configurable(const QAction *toggle) const;
     void configure(QAction *toggle, QWidget *parent);
-    QList<QAction *> commands(Plugins::Location location) const;
+    QList<QAction *> toolbarCommands() const;
     QList<QAction *> contextCommands(QMenu &parent) const;
-    QList<QAction *> contextMenu(std::optional<QPointF> point, QMenu &parent);
+    QList<QAction *> overrideContextMenu(std::optional<QPointF> point, QMenu &parent);
     bool standardAction(Alcor::StandardAction action);
     QStringList problems() const { return m_errors; }
     void update(Alcor::Event event, const Alcor::Media &media);
@@ -45,12 +44,15 @@ signals:
     void message(const QString &text);
     void repaintRequested(QRectF rect);
     void captureReleased();
+    void toolbarChanged();
 
 private:
     struct Extension;
     bool load(Extension &extension);
     void enable(Extension &extension, bool enabled, bool persist);
-    void run(Extension &extension, qsizetype index);
+    bool activate(Extension &extension);
+    bool activationFailed(Extension &extension, const QString &error);
+    void deactivate(Extension &extension);
     quint64 openForm(Extension &extension, const Alcor::FormRequest &request,
                      Alcor::FormValidator validate, Alcor::FormCompletion complete);
     void finishForm(Extension &extension, quint64 id, std::optional<Alcor::SettingsValues> values);

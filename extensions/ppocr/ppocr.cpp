@@ -77,9 +77,12 @@ class OcrPlugin final : public QObject, public Alcor::Plugin {
         connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, &m_worker, &Ocr::Recognizer::shutdown);
     }
 
-    void activate(Alcor::Host& host) override {
+    void activate(Alcor::Host& host, Alcor::PluginRegistry& registry) override {
         m_host = &host;
         loadLanguage(host);
+        registry.modes = {Alcor::MediaMode::StillImage};
+        m_copy = registry.command("copy", text(QT_TR_NOOP("Copy Selected Text")), [this] { copy(m_layout.selectedText()); });
+        m_copyAll = registry.command("copyAll", text(QT_TR_NOOP("Copy All Text")), [this] { copy(m_layout.allText()); });
         const ModelList models(host);
         m_options = models.read(host);
         m_configured = models.valid(m_options);
@@ -236,17 +239,9 @@ class OcrPlugin final : public QObject, public Alcor::Plugin {
         return true;
     }
 
-    QList<Alcor::MenuItem> contextMenu(std::optional<QPointF> point) const override {
+    QList<Alcor::MenuItem> overrideContextMenu(std::optional<QPointF> point) const override {
         if(!m_layout.hasSelection() || (point && !m_layout.selectedAt(*point))) return {};
-        return {Alcor::MenuItem::command("org.alcorviewer.ppocr.copy", text(QT_TR_NOOP("Copy Selected Text"))),
-                Alcor::MenuItem::command("org.alcorviewer.ppocr.copyAll", text(QT_TR_NOOP("Copy All Text")))};
-    }
-
-    void execute(const QString& id, bool) override {
-        if(id == "org.alcorviewer.ppocr.copy")
-            copy(m_layout.selectedText());
-        else if(id == "org.alcorviewer.ppocr.copyAll")
-            copy(m_layout.allText());
+        return {m_copy, m_copyAll};
     }
 
    private:
@@ -295,6 +290,7 @@ class OcrPlugin final : public QObject, public Alcor::Plugin {
     }
 
     Alcor::Host* m_host = nullptr;
+    Alcor::CommandId m_copy, m_copyAll;
     QTranslator m_translator;
     QTimer m_delay;
     Ocr::Options m_options;

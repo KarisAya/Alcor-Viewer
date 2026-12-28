@@ -58,7 +58,7 @@ foreach(port IN ITEMS libwebp libavif aom libyuv libjpeg-turbo)
     install(FILES "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/${port}/copyright"
         DESTINATION "${ALCOR_LICENSES_DIR}" RENAME "${port}.txt" COMPONENT Runtime)
 endforeach()
-install(DIRECTORY extensions/videoframe extensions/imagesize DESTINATION examples COMPONENT SDK
+install(DIRECTORY extensions/videoframe DESTINATION examples COMPONENT SDK
     FILES_MATCHING PATTERN "*.cpp" PATTERN "*.json" PATTERN "*.ts" PATTERN "*.txt")
 
 set(CPACK_INSTALL_CMAKE_PROJECTS "${PROJECT_BINARY_DIR};${PROJECT_NAME};Runtime;/")

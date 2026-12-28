@@ -1,6 +1,6 @@
 #pragma once
 
-#include "media.h"
+#include "registry.h"
 #include <QDir>
 #include <QImage>
 #include <QList>
@@ -34,25 +34,6 @@ public:
 };
 
 enum class StandardAction { Copy, SelectAll, Escape };
-
-struct MenuItem {
-    enum class Type { Command, Submenu };
-
-    Type type = Type::Command;
-    QString id;
-    QString title;
-    QList<MenuItem> children;
-
-    static MenuItem command(QString id, QString title = {})
-    {
-        return {Type::Command, std::move(id), std::move(title), {}};
-    }
-
-    static MenuItem submenu(QString id, QString title, QList<MenuItem> children)
-    {
-        return {Type::Submenu, std::move(id), std::move(title), std::move(children)};
-    }
-};
 
 struct SettingOption {
     QVariant value;
@@ -112,9 +93,9 @@ public:
 class Plugin {
 public:
     virtual ~Plugin() = default;
-    virtual void activate(Host &host) = 0;
+    // The registry is only valid during activate(). The host owns the resulting commands.
+    virtual void activate(Host &host, PluginRegistry &registry) = 0;
     virtual void deactivate() = 0;
-    virtual void execute(const QString &, bool) {}
     // Settings are declared without exposing Qt Widgets to plugins. The viewer
     // owns editing and persistence, then calls settingsChanged after a commit.
     virtual SettingsSchema settings(const PluginContext &) { return {}; }
@@ -132,12 +113,12 @@ public:
     virtual void release(bool /*cancelled*/) {}
     virtual bool doubleClick(QPointF) { return false; }
     virtual bool standardAction(StandardAction) { return false; }
-    // Visible items replace the entire menu. A keyboard request has no point.
-    // A command with no title references a declared command. Titled leaves invoke execute(id, false).
-    virtual QList<MenuItem> contextMenu(std::optional<QPointF>) const { return {}; }
+    // Return registered commands to replace the default menu for this invocation.
+    // An empty result passes the request on. Keyboard requests have no point.
+    virtual QList<MenuItem> overrideContextMenu(std::optional<QPointF>) const { return {}; }
 };
 
 } // namespace Alcor
 
-#define ALCOR_PLUGIN_IID "org.alcorviewer.ViewerPlugin/0.3"
+#define ALCOR_PLUGIN_IID "org.alcorviewer.ViewerPlugin/0.4"
 Q_DECLARE_INTERFACE(Alcor::Plugin, ALCOR_PLUGIN_IID)

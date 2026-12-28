@@ -14,6 +14,7 @@
 #include <QStandardPaths>
 #include <QToolButton>
 #include <QWindow>
+#include <utility>
 
 #include "canvas/canvas.h"
 #include "controls.h"
@@ -206,12 +207,17 @@ void MainWindow::setupPlugins() {
     m_plugins.setImageProvider([this](PluginManager::ImageReply reply) { m_session.requestImage(std::move(reply)); });
     connect(&m_plugins, &PluginManager::message, this, &MainWindow::notify);
     m_plugins.discover({QCoreApplication::applicationDirPath() + "/extensions", userDir});
-    const auto commands = m_plugins.commands(Plugins::Location::Toolbar);
-    ui->tools->addActions(commands);
-    for(auto command : commands) {
-        if(auto button = qobject_cast<QToolButton*>(ui->tools->widgetForAction(command)))
-            button->setToolButtonStyle(command->icon().isNull() ? Qt::ToolButtonTextOnly : Qt::ToolButtonIconOnly);
-    }
+    auto updateTools = [this, previous = QList<QAction*>{}]() mutable {
+        for(auto command : std::as_const(previous)) ui->tools->removeAction(command);
+        previous = m_plugins.toolbarCommands();
+        ui->tools->addActions(previous);
+        for(auto command : std::as_const(previous)) {
+            if(auto button = qobject_cast<QToolButton*>(ui->tools->widgetForAction(command)))
+                button->setToolButtonStyle(command->icon().isNull() ? Qt::ToolButtonTextOnly : Qt::ToolButtonIconOnly);
+        }
+    };
+    updateTools();
+    connect(&m_plugins, &PluginManager::toolbarChanged, this, std::move(updateTools));
     auto menu = new QMenu(tr("Plugins"), this);
     Controls::styleMenu(menu);
     menu->setToolTipsVisible(true);
@@ -452,7 +458,7 @@ void MainWindow::contextMenu(QPoint pos, std::optional<QPointF> mediaPoint) {
     if(!media().ready()) return;
     QMenu menu(this);
     Controls::styleMenu(&menu);
-    menu.addActions(m_plugins.contextMenu(mediaPoint, menu));
+    menu.addActions(m_plugins.overrideContextMenu(mediaPoint, menu));
     if(menu.isEmpty()) {
         if(media().isAnimation()) menu.addAction(m_animationPlay);
         menu.addActions(m_fileActions);

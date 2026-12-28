@@ -417,8 +417,8 @@ Use the arrow keys to browse or choose another file.</source>
         <translation>プラグインが無効か、API バージョンに互換性がありません</translation>
     </message>
     <message>
-        <source>Duplicate plugin or command ID</source>
-        <translation>プラグインまたはコマンドの ID が重複しています</translation>
+        <source>Duplicate plugin ID</source>
+        <translation>プラグイン ID が重複しています</translation>
     </message>
     <message>
         <source>The plugin file has changed or is missing. Restart the viewer and enable the plugin again.</source>
@@ -436,40 +436,27 @@ Use the arrow keys to browse or choose another file.</source>
         <translation>プラグインの id、name、または version が無効です。</translation>
     </message>
     <message>
-        <source>Invalid plugin modes, settings or commands.</source>
-        <translation>プラグインの modes、settings、または commands が無効です。</translation>
+        <source>hasSettings must be a boolean.</source>
+        <translation>hasSettings には真偽値を指定してください。</translation>
+    </message>
+</context>
+<context>
+    <name>PluginRegistry</name>
+    <message>
+        <source>Invalid plugin media modes.</source>
+        <translation>プラグインのメディアモードが無効です。</translation>
     </message>
     <message>
-        <source>Command %1 has an invalid or duplicate id.</source>
-        <translation>%1 番目のコマンドの id が無効か、重複しています。</translation>
+        <source>Invalid or duplicate command: %1</source>
+        <translation>コマンドが無効か重複しています：%1</translation>
     </message>
     <message>
-        <source>Command %1 is missing its title.</source>
-        <translation>コマンド %1 に title がありません。</translation>
+        <source>Invalid or duplicate toolbar command: %1</source>
+        <translation>ツールバーのコマンドが無効か重複しています：%1</translation>
     </message>
     <message>
-        <source>Invalid modes for command %1. Use still, animation, or video without duplicates.</source>
-        <translation>コマンド %1 の modes が無効です。still、animation、video を重複せずに指定してください。</translation>
-    </message>
-    <message>
-        <source>Invalid locations for command %1.</source>
-        <translation>コマンド %1 の locations が無効です。</translation>
-    </message>
-    <message>
-        <source>The context menu must be an array.</source>
-        <translation>contextMenu は配列で指定してください。</translation>
-    </message>
-    <message>
-        <source>Context menu entries must be objects.</source>
-        <translation>コンテキストメニューの項目はオブジェクトで指定してください。</translation>
-    </message>
-    <message>
-        <source>Invalid context menu command reference.</source>
-        <translation>コンテキストメニューのコマンド参照が無効です。</translation>
-    </message>
-    <message>
-        <source>Invalid or empty context submenu.</source>
-        <translation>コンテキストメニューのサブメニューが無効か、空です。</translation>
+        <source>Invalid context menu or command reference.</source>
+        <translation>コンテキストメニューまたはコマンドの参照が無効です。</translation>
     </message>
 </context>
 <context>

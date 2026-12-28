@@ -1,6 +1,7 @@
 #include "canvas/canvas.h"
+#include "plugins/manifest.h"
+#include "plugins/registration.h"
 #include "ui/mainwindow.h"
-#include <QJsonArray>
 #include <QLabel>
 #include <QMenu>
 #include <QSemaphore>
@@ -8,6 +9,7 @@
 #include <QTemporaryDir>
 #include <QToolBar>
 #include <QtTest>
+#include <utility>
 
 // Keep incomplete fixture sets visible as failures.
 #define REQUIRE_MEDIA_FIXTURES() \
@@ -257,9 +259,10 @@ private slots:
         auto play = window.findChild<QAction *>("animation.toggle");
         auto shortcut = window.findChild<QAction *>("media.toggle");
         auto toggle = pluginSwitch(window, "test.modes");
-        auto capture = toolbarAction(window, "test.modes.video");
-        QVERIFY(play && shortcut && toggle && capture);
+        QVERIFY(play && shortcut && toggle);
         toggle->setChecked(true);
+        auto capture = toolbarAction(window, "test.modes.video");
+        QVERIFY(capture);
         window.open(sample("animated.gif"));
         QTRY_VERIFY(window.media().isAnimation());
         window.open(sample("clip.mp4"));
@@ -399,34 +402,63 @@ private slots:
 
     void manifestValidation()
     {
-        QJsonObject command{{"id", "test.ocr.copy"},
-                            {"title", "Copy text"},
-                            {"modes", QJsonArray{"still"}},
-                            {"locations", QJsonArray{"viewer.context"}}};
-        QJsonObject data{{"id", "test.ocr"}, {"name", "OCR"}, {"version", "0.1"}, {"commands", QJsonArray{command}}};
+        QJsonObject data{{"id", "test.ocr"}, {"name", "OCR"}, {"version", "0.1"}, {"hasSettings", true}};
         QString error;
         const auto valid = Plugins::Manifest::parse(data, "en", error);
         QVERIFY2(valid, qPrintable(error));
-        Alcor::Media media;
-        QVERIFY(!valid->commands.first().matches(media));
-        media.mode = Alcor::MediaMode::StillImage;
-        QVERIFY(valid->commands.first().matches(media));
-        media.mode = Alcor::MediaMode::Animation;
-        QVERIFY(!valid->commands.first().matches(media));
-        data["commands"] = QJsonArray{command, command};
-        QVERIFY(!Plugins::Manifest::parse(data, "en", error));
-        QVERIFY(error.contains("id"));
-        for (const auto &modes : {QJsonArray{}, QJsonArray{"still", "typo"}, QJsonArray{"still", "still"}}) {
-            command["modes"] = modes;
-            data["commands"] = QJsonArray{command};
-            QVERIFY(!Plugins::Manifest::parse(data, "en", error));
-            QVERIFY(error.contains("modes"));
+        QCOMPARE(valid->version, "0.1");
+        QVERIFY(valid->hasSettings);
+        for (const auto key : {"id", "name", "version", "hasSettings"}) {
+            auto invalid = data;
+            invalid[key] = "";
+            QVERIFY(!Plugins::Manifest::parse(invalid, "en", error));
+            QVERIFY(!error.isEmpty());
         }
-        command["modes"] = QJsonArray{"animation", "video"};
-        command["locations"] = QJsonArray{"unknown"};
-        data["commands"] = QJsonArray{command};
-        QVERIFY(!Plugins::Manifest::parse(data, "en", error));
-        QVERIFY(error.contains("locations"));
+    }
+
+    void registrationValidation()
+    {
+        using Mode = Alcor::MediaMode;
+        Alcor::PluginRegistry registry;
+        QVERIFY(!Plugins::validateRegistration(registry).isEmpty());
+        registry.modes = {Mode::StillImage};
+        QVERIFY(Plugins::validateRegistration(registry).isEmpty());
+        const auto copy = registry.command("copy", "Copy text", [] {});
+        registry.contextMenu = {Alcor::MenuItem::submenu("tools", "Tools", {copy})};
+        registry.addToToolbar(copy);
+        QVERIFY(Plugins::validateRegistration(registry).isEmpty());
+        auto invalid = registry;
+        invalid.command("copy", "Duplicate", [] {});
+        QVERIFY(!Plugins::validateRegistration(invalid).isEmpty());
+        invalid = registry;
+        invalid.command("video", "Video", [] {}, {}, {Mode::Video});
+        QVERIFY(!Plugins::validateRegistration(invalid).isEmpty());
+        invalid = registry;
+        invalid.addToToolbar(copy);
+        QVERIFY(!Plugins::validateRegistration(invalid).isEmpty());
+        invalid = registry;
+        invalid.contextMenu = {Alcor::CommandId{"missing"}};
+        QVERIFY(!Plugins::validateRegistration(invalid).isEmpty());
+    }
+
+    void pluginToolbarRegistration()
+    {
+        MainWindow window;
+        auto toggle = pluginSwitch(window, "test.modes");
+        QVERIFY(toggle);
+        toggle->setChecked(true);
+        QVERIFY(toolbarAction(window, "test.modes.video"));
+        toggle->setChecked(false);
+        QVERIFY(!toolbarAction(window, "test.modes.video"));
+        toggle->setChecked(true);
+        auto tools = window.findChild<QToolBar *>("tools");
+        QVERIFY(tools);
+        int count = 0;
+        for (auto action : tools->actions()) {
+            if (action->objectName() == "test.modes.video")
+                ++count;
+        }
+        QCOMPARE(count, 1);
     }
 
     void pluginRequests()
@@ -434,19 +466,21 @@ private slots:
         PluginManager plugins;
         plugins.discover({QCoreApplication::applicationDirPath() + "/extensions"}, false);
         auto toggle = findAction(plugins.switches(), "test.modes");
-        auto action = findAction(plugins.commands(Plugins::Location::ContextMenu), "test.modes.moving");
-        QVERIFY(toggle && action);
-        toggle->setChecked(true);
+        QVERIFY(toggle && toggle->isChecked());
+        QMenu menu;
+        const auto moving = [&] { return findAction(plugins.contextCommands(menu), "test.modes.moving"); };
         PluginManager::ImageReply pending;
         plugins.setImageProvider([&](PluginManager::ImageReply reply) { pending = std::move(reply); });
         Alcor::Media media;
-        QVERIFY(!action->isVisible());
+        QVERIFY(!moving());
         media.mode = Alcor::MediaMode::StillImage;
         plugins.update(Alcor::Event::Ready, media);
-        QVERIFY(!action->isVisible());
+        QVERIFY(!moving());
+        QVERIFY(!menu.findChild<QMenu *>("test.modes.tools"));
         media.mode = Alcor::MediaMode::Animation;
         plugins.update(Alcor::Event::Ready, media);
-        QVERIFY(action->isVisible());
+        auto action = moving();
+        QVERIFY(action && action->isVisible());
         qApp->setProperty("probeFrame", {});
         action->trigger();
         QVERIFY(pending);
@@ -455,15 +489,28 @@ private slots:
         plugins.update(Alcor::Event::Changed, media);
         media.mode = Alcor::MediaMode::Video;
         plugins.update(Alcor::Event::Ready, media);
-        QVERIFY(action->isVisible());
+        QCOMPARE(moving(), action);
+        auto tools = menu.findChild<QMenu *>("test.modes.tools");
+        QVERIFY(tools);
+        auto video = findAction(plugins.toolbarCommands(), "test.modes.video");
+        QVERIFY(video && tools->actions().contains(video));
+        QVERIFY(plugins.overrideContextMenu(std::nullopt, menu).isEmpty());
+        const auto selection = plugins.overrideContextMenu(QPointF(5, 5), menu);
+        QCOMPARE(selection.size(), 1);
         QImage frame(4, 4, QImage::Format_RGB32);
         frame.fill(Qt::blue);
         pending(frame, {});
         QVERIFY(!qApp->property("probeFrame").isValid());
         action->trigger();
         toggle->setChecked(false);
+        QVERIFY(!moving());
         toggle->setChecked(true);
-        auto old = std::move(pending);
+        auto old = std::exchange(pending, {});
+        QVERIFY(!selection.first()->isVisible());
+        selection.first()->trigger();
+        QVERIFY(!pending);
+        action = moving();
+        QVERIFY(action);
         action->trigger();
         old(frame, {});
         QVERIFY(!qApp->property("probeFrame").isValid());

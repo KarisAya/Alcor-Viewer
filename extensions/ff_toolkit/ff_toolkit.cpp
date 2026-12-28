@@ -1,3 +1,4 @@
+#include <alcor/lineicon.h>
 #include <alcor/plugin.h>
 
 #include <QCoreApplication>
@@ -80,6 +81,27 @@ QString audioExtension(const QString& codec) {
     return extensions.value(codec, QStringLiteral("mka"));
 }
 
+void drawAudio(QPainter& p) {
+    p.drawPolyline(QPolygonF{{9, 17.5}, {9, 6}, {20, 3}, {20, 14.5}});
+    p.drawLine(QPointF(9, 10), QPointF(20, 7));
+    p.drawEllipse(QPointF(6, 17.5), 3, 2.5);
+    p.drawEllipse(QPointF(17, 14.5), 3, 2.5);
+}
+
+void drawScissors(QPainter& p) {
+    p.drawEllipse(QPointF(6, 6), 3, 3);
+    p.drawEllipse(QPointF(6, 18), 3, 3);
+    p.drawLine(QPointF(8.1, 8.1), QPointF(20, 20));
+    p.drawLine(QPointF(8.1, 15.9), QPointF(20, 4));
+}
+
+void drawSwap(QPainter& p) {
+    p.drawLine(3, 7, 21, 7);
+    p.drawPolyline(QPolygonF{{17, 3}, {21, 7}, {17, 11}});
+    p.drawLine(21, 17, 3, 17);
+    p.drawPolyline(QPolygonF{{7, 13}, {3, 17}, {7, 21}});
+}
+
 struct ToolResult {
     bool ok = false;
     QString data;
@@ -94,9 +116,17 @@ class FFmpegToolkit final : public QObject, public Alcor::Plugin {
     Q_INTERFACES(Alcor::Plugin)
 
    public:
-    void activate(Alcor::Host& host) override {
+    void activate(Alcor::Host& host, Alcor::PluginRegistry& registry) override {
         m_host = &host;
         (void)m_translator.load(":/org.alcorviewer.ff_toolkit/i18n/ff_toolkit_" + host.uiLanguage() + ".qm");
+        registry.modes = {Alcor::MediaMode::Video};
+        const auto audio = registry.command("extractAudio", text(QT_TR_NOOP("Extract Audio")),
+                                            [this] { extractAudio(m_host->media().filePath); }, Alcor::lineIcon(drawAudio));
+        const auto slice = registry.command("videoSlice", text(QT_TR_NOOP("Video Slice")),
+                                            [this] { prepareSliceForm(m_host->media()); }, Alcor::lineIcon(drawScissors));
+        const auto convert = registry.command("convert", text(QT_TR_NOOP("Format Conversion")),
+                                              [this] { showConversionForm(m_host->media().filePath); }, Alcor::lineIcon(drawSwap));
+        registry.contextMenu = {Alcor::MenuItem::submenu("menu", text(QT_TR_NOOP("FFmpeg Tools")), {audio, slice, convert})};
     }
 
     void deactivate() override {
@@ -111,18 +141,6 @@ class FFmpegToolkit final : public QObject, public Alcor::Plugin {
             delete process;
         }
         m_outputs.clear();
-    }
-
-    void execute(const QString& id, bool) override {
-        if(!m_host) return;
-        const auto media = m_host->media();
-        if(!media.isVideo()) return;
-        if(id == "org.alcorviewer.ff_toolkit.extractAudio")
-            extractAudio(media.filePath);
-        else if(id == "org.alcorviewer.ff_toolkit.videoSlice")
-            prepareSliceForm(media);
-        else if(id == "org.alcorviewer.ff_toolkit.convert")
-            showConversionForm(media.filePath);
     }
 
    private:

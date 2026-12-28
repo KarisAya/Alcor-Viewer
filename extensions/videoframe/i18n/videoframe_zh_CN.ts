@@ -4,6 +4,10 @@
 <context>
     <name>Videoframe</name>
     <message>
+        <source>Copy Current Frame</source>
+        <translation>复制当前帧</translation>
+    </message>
+    <message>
         <source>Could not copy the current video frame.</source>
         <translation>无法复制当前视频帧。</translation>
     </message>

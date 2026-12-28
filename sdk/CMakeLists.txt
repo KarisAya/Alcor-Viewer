@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(AlcorViewerSDK VERSION 0.1.0 LANGUAGES CXX)
+project(AlcorViewerSDK VERSION 0.4.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 find_package(Qt6 6.8 REQUIRED COMPONENTS Gui)

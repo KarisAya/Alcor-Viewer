@@ -8,9 +8,12 @@ class StillProbe final : public QObject, public Alcor::Plugin {
     Q_PLUGIN_METADATA(IID ALCOR_PLUGIN_IID FILE "stillprobe.json")
     Q_INTERFACES(Alcor::Plugin)
 public:
-    void activate(Alcor::Host &) override {}
+    void activate(Alcor::Host &, Alcor::PluginRegistry &registry) override
+    {
+        registry.modes = {Alcor::MediaMode::StillImage};
+        registry.addToToolbar(registry.command("start", "Static only", [this] { record("started"); }));
+    }
     void deactivate() override {}
-    void execute(const QString &, bool) override { record("started"); }
     void onEvent(Alcor::Event event, const Alcor::Media &media) override
     {
         if (event == Alcor::Event::Changed)

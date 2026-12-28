@@ -1,8 +1,7 @@
 #include "controls.h"
 
-#include <QIconEngine>
+#include <alcor/lineicon.h>
 #include <QMenu>
-#include <QMetaEnum>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -10,36 +9,18 @@
 
 namespace Controls {
 namespace {
-class LineIcon final : public QIconEngine {
-public:
-    explicit LineIcon(Symbol symbol) : m_symbol(symbol) {}
-    QIconEngine *clone() const override { return new LineIcon(m_symbol); }
-    QPixmap scaledPixmap(const QSize &size, QIcon::Mode mode, QIcon::State state, qreal dpr) override
-    {
-        return pixmap(size * dpr, mode, state);
-    }
-    QPixmap pixmap(const QSize &size, QIcon::Mode mode, QIcon::State state) override
-    {
-        QPixmap result(size);
-        result.fill(Qt::transparent);
-        QPainter p(&result);
-        paint(&p, result.rect(), mode, state);
-        return result;
-    }
-    void paint(QPainter *p, const QRect &rect, QIcon::Mode mode, QIcon::State) override
-    {
-        p->save();
-        p->setRenderHint(QPainter::Antialiasing);
-        p->translate(rect.topLeft());
-        p->scale(rect.width() / 24., rect.height() / 24.);
-        const QColor ink = mode == QIcon::Disabled ? QColor(132, 132, 132) : QColor(241, 241, 241);
-        p->setPen(QPen(ink, 1.65, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-        p->setBrush(Qt::NoBrush);
-        auto lines = [p](QPolygonF points) { p->drawPolyline(points); };
-        auto box = [p](qreal x, qreal y, qreal w, qreal h, qreal r = 2.) {
-            p->drawRoundedRect(QRectF(x, y, w, h), r, r);
+constexpr int knob = 18;
+}
+
+QIcon icon(Symbol symbol)
+{
+    return Alcor::lineIcon([symbol](QPainter &p) {
+        const QColor ink = p.pen().color();
+        auto lines = [&p](QPolygonF points) { p.drawPolyline(points); };
+        auto box = [&p](qreal x, qreal y, qreal w, qreal h, qreal r = 2.) {
+            p.drawRoundedRect(QRectF(x, y, w, h), r, r);
         };
-        switch (m_symbol) {
+        switch (symbol) {
         case Symbol::Copy:
             box(8, 3, 12, 14);
             lines({{5,7},{4,7},{4,19},{6,21},{15,21},{15,20}});
@@ -52,8 +33,8 @@ public:
             lines({{14,10},{13.6,17}});
             break;
         case Symbol::Path:
-            p->translate(12, 12);
-            p->rotate(-40);
+            p.translate(12, 12);
+            p.rotate(-40);
             box(-11, -4, 9, 8, 3);
             box(2, -4, 9, 8, 3);
             lines({{-5,0},{5,0}});
@@ -68,11 +49,11 @@ public:
             lines({{3,19},{6,11},{22,11},{19,19},{3,19}});
             break;
         case Symbol::Settings:
-            p->translate(12, 12);
-            p->drawEllipse(QPointF(), 3, 3);
+            p.translate(12, 12);
+            p.drawEllipse(QPointF(), 3, 3);
             for (int i = 0; i < 8; ++i) {
                 lines({{-3.1,-7.48},{-2,-7.9},{-1.6,-10},{1.6,-10},{2,-7.9},{3.1,-7.48}});
-                p->rotate(45);
+                p.rotate(45);
             }
             break;
         case Symbol::Extensions: {
@@ -90,7 +71,7 @@ public:
             path.lineTo(3, 16);
             path.cubicTo(9, 19, 9, 9, 3, 12);
             path.closeSubpath();
-            p->drawPath(path);
+            p.drawPath(path);
             break;
         }
         case Symbol::Previous: lines({{15,5},{8,12},{15,19}}); break;
@@ -117,15 +98,15 @@ public:
             box(1.6, 4, 20.8, 16);
             lines({{6,10},{8,8.5},{8,15.5}});
             lines({{14,10},{16,8.5},{16,15.5}});
-            p->drawPoint(QPointF(12, 11));
-            p->drawPoint(QPointF(12, 14));
+            p.drawPoint(QPointF(12, 11));
+            p.drawPoint(QPointF(12, 14));
             break;
         case Symbol::ZoomIn:
         case Symbol::ZoomOut:
-            p->drawEllipse(QPointF(10,10), 7, 7);
+            p.drawEllipse(QPointF(10,10), 7, 7);
             lines({{15,15},{21,21}});
             lines({{7,10},{13,10}});
-            if (m_symbol == Symbol::ZoomIn)
+            if (symbol == Symbol::ZoomIn)
                 lines({{10,7},{10,13}});
             break;
         case Symbol::Fullscreen:
@@ -141,22 +122,17 @@ public:
             break;
         case Symbol::Image:
             box(2, 4, 20, 16);
-            p->drawEllipse(QPointF(8, 9), 1.5, 1.5);
+            p.drawEllipse(QPointF(8, 9), 1.5, 1.5);
             lines({{3,18},{9,13},{12,16},{17,11},{22,16}});
             break;
         case Symbol::Animation:
             lines({{3,15},{3,3},{18,3}});
             box(6, 6, 16, 15);
-            p->drawPolygon(QPolygonF{{12,10},{17,13.5},{12,17}});
+            p.drawPolygon(QPolygonF{{12,10},{17,13.5},{12,17}});
             break;
         case Symbol::Video:
             box(2, 4, 20, 16);
-            p->drawPolygon(QPolygonF{{10,8},{16,12},{10,16}});
-            break;
-        case Symbol::Camera:
-            lines({{2,8},{3.5,6.5},{7,6.5},{9,3.5},{15,3.5},{17,6.5},{20.5,6.5},
-                   {22,8},{22,19},{20.5,20.5},{3.5,20.5},{2,19},{2,8}});
-            p->drawEllipse(QPointF(12,13), 4.2, 4.2);
+            p.drawPolygon(QPolygonF{{10,8},{16,12},{10,16}});
             break;
         case Symbol::Dimensions:
             box(3, 4, 18, 16);
@@ -164,59 +140,43 @@ public:
             lines({{14,16},{17,16},{17,13}});
             break;
         case Symbol::Play:
-            p->setBrush(ink);
-            p->drawPolygon(QPolygonF{{6,4},{20,12},{6,20}});
+            p.setBrush(ink);
+            p.drawPolygon(QPolygonF{{6,4},{20,12},{6,20}});
             break;
         case Symbol::Pause:
-            p->setBrush(ink);
-            p->setPen(Qt::NoPen);
+            p.setBrush(ink);
+            p.setPen(Qt::NoPen);
             box(5.5, 4, 4.5, 16, 1.6);
             box(14, 4, 4.5, 16, 1.6);
             break;
         case Symbol::Volume:
         case Symbol::Muted:
-            p->drawPolygon(QPolygonF{{2,9},{6,9},{11,5},{11,19},{6,15},{2,15}});
-            if (m_symbol == Symbol::Muted) {
+            p.drawPolygon(QPolygonF{{2,9},{6,9},{11,5},{11,19},{6,15},{2,15}});
+            if (symbol == Symbol::Muted) {
                 lines({{15,9},{21,15}});
                 lines({{15,15},{21,9}});
             } else {
-                p->drawArc(QRectF(4,5,13,14), -42*16, 84*16);
-                p->drawArc(QRectF(0,1,21,22), -44*16, 88*16);
+                p.drawArc(QRectF(4,5,13,14), -42*16, 84*16);
+                p.drawArc(QRectF(0,1,21,22), -44*16, 88*16);
             }
             break;
         case Symbol::Back10:
         case Symbol::Ahead30: {
-            const bool back = m_symbol == Symbol::Back10;
-            p->drawArc(QRectF(3,4,18,19), 25*16, 130*16);
+            const bool back = symbol == Symbol::Back10;
+            p.drawArc(QRectF(3,4,18,19), 25*16, 130*16);
             if (back)
                 lines({{4,4},{4,10},{10,10}});
             else
                 lines({{20,4},{20,10},{14,10}});
-            auto font = p->font();
+            auto font = p.font();
             font.setPixelSize(12);
             font.setWeight(QFont::DemiBold);
-            p->setFont(font);
-            p->drawText(QRectF(0,10,24,14), Qt::AlignCenter, back ? "10" : "30");
+            p.setFont(font);
+            p.drawText(QRectF(0,10,24,14), Qt::AlignCenter, back ? "10" : "30");
             break;
         }
         }
-        p->restore();
-    }
-private:
-    Symbol m_symbol;
-};
-constexpr int knob = 18;
-}
-
-QIcon icon(Symbol symbol)
-{
-    return QIcon(new LineIcon(symbol));
-}
-
-QIcon icon(const QString &name)
-{
-    const int value = QMetaEnum::fromType<Symbol>().keyToValue(name.toLatin1().constData());
-    return value < 0 ? QIcon{} : icon(static_cast<Symbol>(value));
+    });
 }
 
 Slider::Slider(QWidget *parent) : QSlider(Qt::Horizontal, parent)

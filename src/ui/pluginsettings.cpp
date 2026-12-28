@@ -29,8 +29,12 @@ void addPluginSwitch(QMenu *menu, PluginManager &plugins, QAction *toggle, QWidg
     layout->setSpacing(2);
     auto check = new PluginSwitch(toggle->text(), row);
     check->setMinimumHeight(32);
-    check->setChecked(toggle->isChecked());
-    check->setToolTip(toggle->toolTip());
+    const auto sync = [toggle, check] {
+        check->setChecked(toggle->isChecked());
+        check->setEnabled(toggle->isEnabled());
+        check->setToolTip(toggle->toolTip());
+    };
+    sync();
     check->setStyleSheet(QStringLiteral(R"(
         QCheckBox { color: #f5f5f5; padding: 0 10px; spacing: 10px; border-radius: 5px; font-size: 13px; }
         QCheckBox:hover, QCheckBox:focus { background: #414141; }
@@ -40,7 +44,7 @@ void addPluginSwitch(QMenu *menu, PluginManager &plugins, QAction *toggle, QWidg
     )"));
     layout->addWidget(check, 1);
     QObject::connect(check, &QCheckBox::clicked, toggle, &QAction::setChecked);
-    QObject::connect(toggle, &QAction::toggled, check, &QCheckBox::setChecked);
+    QObject::connect(toggle, &QAction::changed, check, sync);
     if (plugins.configurable(toggle)) {
         auto gear = new QToolButton(row);
         gear->setIcon(Controls::icon(Controls::Symbol::Settings));
