@@ -14,7 +14,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: windows-2022, system: Windows, arch: win64_mingw, tools: 'tools_mingw,qt.tools.win64_mingw1510' }
+          - runner: windows-2022
+            system: Windows
+            arch: win64_mingw
+            tools: 'tools_mingw1510,qt.tools.win64_mingw1510'
+            # aqt 3.3.0 does not handle the per-compiler repositories in Qt 6.11+ for Windows.
+            aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
           - { runner: ubuntu-24.04, system: Linux, arch: linux_gcc_64 }
           - { runner: ubuntu-24.04-arm, system: Linux, arch: linux_gcc_arm64 }
           - { runner: macos-15, system: Darwin, arch: clang_64 }
@@ -39,10 +44,14 @@ jobs:
           modules: qtmultimedia qtimageformats
           tools: ${{ matrix.tools }}
           add-tools-to-path: true
+          aqtsource: ${{ matrix.aqtsource }}
           aqtversion: '>=3.3.0'
           cache: true
-      - if: matrix.runner == 'ubuntu-24.04'
-        run: sudo apt-get install -y nasm
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libva2 libva-drm2 ${{ runner.arch == 'X64' && 'nasm' || '' }}
       - name: Build, test and package
         shell: bash
         env:
