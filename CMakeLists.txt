@@ -7,6 +7,7 @@ if(CMAKE_HOST_WIN32)
 endif()
 project(Alcor-Viewer VERSION 0.1.0 LANGUAGES CXX)
 
+set(ALCOR_APP_ID org.alcorviewer.viewer)
 set(CMAKE_CXX_EXTENSIONS OFF)
 option(ALCOR_BUILD_EXTENSIONS "Build the bundled viewer extensions" ON)
 option(BUILD_TESTING "Build the viewer tests and probe extensions" OFF)

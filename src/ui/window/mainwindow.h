@@ -41,6 +41,7 @@ private:
     void setupWindowButtons();
 #endif
     void setupActions();
+    void updateWelcomeIcon();
     void updateCaption();
     void positionOverlays();
     void showNavigation();

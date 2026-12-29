@@ -50,11 +50,25 @@ endif()
 
 qt_add_executable(Alcor-Viewer WIN32 MACOSX_BUNDLE app/main.cpp)
 target_link_libraries(Alcor-Viewer PRIVATE viewer)
-set_target_properties(Alcor-Viewer PROPERTIES
-    MACOSX_BUNDLE_GUI_IDENTIFIER org.alcorviewer.viewer
-    MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
-    MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
-)
+qt_add_resources(Alcor-Viewer app_icons PREFIX "/icons" BASE "app"
+    FILES app/app.svg app/app-48.png app/app-256.png)
+if(WIN32)
+    set(icon_rc "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
+    file(CONFIGURE OUTPUT "${icon_rc}" CONTENT "1 ICON \"${CMAKE_CURRENT_SOURCE_DIR}/app/app.ico\"\n")
+    set_source_files_properties("${icon_rc}" PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/app/app.ico")
+    target_sources(Alcor-Viewer PRIVATE "${icon_rc}")
+elseif(APPLE)
+    set_source_files_properties(app/app.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    target_sources(Alcor-Viewer PRIVATE app/app.icns)
+    set_target_properties(Alcor-Viewer PROPERTIES
+        MACOSX_BUNDLE_ICON_FILE app.icns
+        MACOSX_BUNDLE_GUI_IDENTIFIER "${ALCOR_APP_ID}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+    )
+elseif(LINUX)
+    target_compile_definitions(Alcor-Viewer PRIVATE ALCOR_APP_ID="${ALCOR_APP_ID}")
+endif()
 
 qt_add_translations(
     TARGETS viewer

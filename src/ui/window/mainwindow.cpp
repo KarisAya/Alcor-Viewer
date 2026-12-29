@@ -8,10 +8,10 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHoverEvent>
+#include <QIcon>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
-#include <QPainter>
 #include <QPointer>
 #include <QSignalBlocker>
 #include <QStandardPaths>
@@ -33,27 +33,6 @@
 using Controls::Symbol;
 
 namespace {
-QPixmap viewerMark(qreal dpr) {
-    QPixmap mark(qRound(84 * dpr), qRound(84 * dpr));
-    mark.setDevicePixelRatio(dpr);
-    mark.fill(Qt::transparent);
-    QPainter painter(&mark);
-    painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(Qt::NoPen);
-    QLinearGradient sky(10, 5, 74, 78);
-    sky.setColorAt(0, QColor(26, 47, 88));
-    sky.setColorAt(1, QColor(20, 117, 131));
-    painter.setBrush(sky);
-    painter.drawRoundedRect(QRectF(2, 2, 80, 80), 19, 19);
-    painter.setBrush(QColor(134, 230, 216));
-    painter.drawPolygon(QPolygonF{{12, 64}, {36, 24}, {46, 41}, {52, 32}, {72, 64}});
-    painter.setBrush(QColor(253, 236, 164));
-    painter.drawEllipse(QPointF(57, 21), 5, 5);
-    painter.setBrush(QColor(30, 87, 118));
-    painter.drawPolygon(QPolygonF{{28, 64}, {37, 48}, {46, 64}});
-    return mark;
-}
-
 QString droppedFile(const QMimeData* data) {
     const auto urls = data->urls();
     if(urls.size() == 1 && urls.first().isLocalFile() && !QFileInfo(urls.first().toLocalFile()).isDir())
@@ -72,9 +51,7 @@ MainWindow::MainWindow(const QString& uiLanguage, QWidget* parent)
     ui->setupUi(this);
     m_welcomeHint = ui->hint->text();
     setAcceptDrops(true);
-    const auto mark = viewerMark(devicePixelRatioF());
-    ui->mark->setPixmap(mark);
-    setWindowIcon(QIcon(mark));
+    updateWelcomeIcon();
     auto font = ui->heading->font();
     font.setPointSizeF(std::max(16.0, font.pointSizeF() * 1.75));
     font.setWeight(QFont::DemiBold);
@@ -391,6 +368,10 @@ void MainWindow::changeEvent(QEvent* event) {
     }
 }
 
+void MainWindow::updateWelcomeIcon() {
+    ui->mark->setPixmap(windowIcon().pixmap({84, 84}, devicePixelRatioF()));
+}
+
 void MainWindow::updateCaption() {
     const auto name = media().filePath.isEmpty() ? QStringLiteral("Alcor-Viewer") : QFileInfo(media().filePath).fileName();
     const int left = ui->tools->geometry().right() + 8;
@@ -444,6 +425,8 @@ bool MainWindow::eventFilter(QObject* obj, QEvent* event) {
             if(isFullScreen() && QApplication::mouseButtons() == Qt::NoButton) updateChrome();
         } else if(event->type() == QEvent::Resize) {
             positionOverlays();
+        } else if(event->type() == QEvent::DevicePixelRatioChange) {
+            updateWelcomeIcon();
         }
     } else if(obj == ui->pages && (event->type() == QEvent::Resize || event->type() == QEvent::Move)) {
         positionOverlays();

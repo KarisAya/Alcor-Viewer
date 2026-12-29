@@ -1,6 +1,7 @@
 #include <QApplication>
 #include <QDebug>
 #include <QFileOpenEvent>
+#include <QIcon>
 #include <QLocale>
 #include <QPointer>
 #include <QStyleHints>
@@ -34,6 +35,14 @@ int main(int argc, char* argv[]) {
     QApplication::setOrganizationName("AlcorViewer");
     QApplication::setApplicationName("Alcor-Viewer");
     QApplication::setApplicationVersion("0.1.0");
+#ifdef Q_OS_LINUX
+    QApplication::setDesktopFileName(QStringLiteral(ALCOR_APP_ID));
+#endif
+    // Add the SVG first so Qt can scale it, with PNGs for deployments without Qt SVG.
+    QIcon icon(QStringLiteral(":/icons/app.svg"));
+    icon.addFile(QStringLiteral(":/icons/app-48.png"));
+    icon.addFile(QStringLiteral(":/icons/app-256.png"));
+    QApplication::setWindowIcon(icon);
     const auto options = parseStartupOptions(app.arguments(), QLocale::system().uiLanguages());
     if(!options.error.isEmpty()) {
         qWarning().noquote() << options.error;

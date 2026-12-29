@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=@PROJECT_NAME@
+Exec=@PROJECT_NAME@ %f
+Icon=@ALCOR_APP_ID@
+StartupWMClass=@PROJECT_NAME@
+Terminal=false
+Categories=Graphics;Viewer;

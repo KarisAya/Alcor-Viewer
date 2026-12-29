@@ -33,6 +33,19 @@ endif()
 install(TARGETS Alcor-Viewer BUNDLE DESTINATION . COMPONENT Runtime
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT Runtime)
 
+if(LINUX)
+    configure_file(src/app/app.desktop.in "${ALCOR_APP_ID}.desktop" @ONLY)
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/${ALCOR_APP_ID}.desktop"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/applications" COMPONENT Runtime)
+    set(icon_theme "${CMAKE_INSTALL_DATADIR}/icons/hicolor")
+    install(FILES src/app/app.svg DESTINATION "${icon_theme}/scalable/apps"
+        RENAME "${ALCOR_APP_ID}.svg" COMPONENT Runtime)
+    foreach(size IN ITEMS 48 256)
+        install(FILES "src/app/app-${size}.png" DESTINATION "${icon_theme}/${size}x${size}/apps"
+            RENAME "${ALCOR_APP_ID}.png" COMPONENT Runtime)
+    endforeach()
+endif()
+
 if(ALCOR_BUILD_EXTENSIONS)
     add_subdirectory(extensions/videoframe)
     if(WIN32)
