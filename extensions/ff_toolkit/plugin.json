@@ -1,5 +1,10 @@
 {
   "id": "org.alcorviewer.ff_toolkit",
-  "name": "FFmpeg Toolkit",
+  "name": {
+    "en": "FFmpeg Toolkit",
+    "zh_CN": "FFmpeg 工具箱",
+    "zh_TW": "FFmpeg 工具箱",
+    "ja": "FFmpeg ツールキット"
+  },
   "version": "0.1.0"
 }
