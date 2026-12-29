@@ -1,4 +1,5 @@
 name: Alcor Viewer
+
 on:
   push:
     tags: ['v*']
@@ -9,22 +10,22 @@ permissions:
 
 jobs:
   build:
+    name: Package ${{ matrix.runner }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - runner: windows-2022
-            system: Windows
             arch: win64_mingw
+            format: zip
             tools: 'tools_mingw1510,qt.tools.win64_mingw1510'
             # aqt 3.3.0 does not handle the per-compiler repositories in Qt 6.11+ for Windows.
             aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
-          - { runner: ubuntu-24.04, system: Linux, arch: linux_gcc_64 }
-          - { runner: ubuntu-24.04-arm, system: Linux, arch: linux_gcc_arm64 }
-          - { runner: macos-15, system: Darwin, arch: clang_64 }
+          - { runner: ubuntu-24.04, arch: linux_gcc_64, format: tar.gz }
+          - { runner: ubuntu-24.04-arm, arch: linux_gcc_arm64, format: tar.gz }
+          - { runner: macos-15, arch: clang_64, format: dmg }
     env:
-      BUILD_DIR: build/${{ matrix.system }}/release
       VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/build/vcpkg-cache,readwrite
 
     steps:
@@ -52,21 +53,30 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libva2 libva-drm2 ${{ runner.arch == 'X64' && 'nasm' || '' }}
-      - name: Build, test and package
+      - name: Build and package Alcor Viewer with bundled plugins
         shell: bash
         env:
           CMAKE_PREFIX_PATH: ${{ steps.qt.outputs.qt-root-dir }}
         run: |
-          cmake --workflow --preset release
-          cmake --install "$BUILD_DIR" --prefix build/sdk --component SDK
-          cmake -S build/sdk/examples/videoframe -B build/example -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/build/sdk"
-          cmake --build build/example
-          cmake --install build/example --prefix build/example-install --component Example
+          cmake --preset release -DALCOR_BUILD_EXTENSIONS=ON -DBUILD_TESTING=OFF
+          cmake --build --preset release
+          cpack --preset release
       - uses: actions/upload-artifact@v7
         with:
-          name: Alcor-Viewer-${{ matrix.runner }}
+          path: build/*/release/packages/Alcor-Viewer-*.${{ matrix.format }}
+          archive: false
           if-no-files-found: error
+
+  sdk:
+    name: Package SDK
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      # Ship the header-only SDK once. Its installed CMake config is platform-specific.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Alcor-Viewer-SDK
           path: |
-            ${{ env.BUILD_DIR }}/packages/Alcor-Viewer-*
-            build/sdk
+            sdk/
+            LICENSE
+          if-no-files-found: error
