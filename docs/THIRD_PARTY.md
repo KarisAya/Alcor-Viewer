@@ -2,7 +2,10 @@
 
 Alcor-Viewer 自有代码、插件 SDK 和示例采用 Apache License 2.0。第三方组件各自适用下列许可。Windows 和 Linux 的声明目录为 `share/Alcor-Viewer/`，macOS 为 `Alcor-Viewer.app/Contents/Resources/`。下文路径均相对于声明目录。
 
-**获取源码**　请在本版本的发布页免费下载 `ThirdParty-Sources.zip`。各平台共用一份源码，重建步骤见包内的 `README.md`，各平台的构建参数见 `platforms/`。随应用提供的 `SOURCES.txt` 列出实际 Qt 版本、编译器、vcpkg 目标和插件开关。以下版本对应采用官方 Qt 6.12.1 套件的发布配置，可选组件随平台和插件开关变化。
+**获取源码**　请在本版本的发布页下载 `ThirdParty-Sources.zip`。
+重建步骤见包内的 `README.md`，各平台的构建参数见 `platforms/`。
+随应用提供的 `SOURCES.txt` 列出实际 Qt 版本、编译器、vcpkg 目标和插件开关。
+以下版本对应采用官方 Qt 6.12.1 套件的发布配置，可选组件随平台和插件开关变化。
 
 ## Qt 与媒体播放
 
@@ -19,25 +22,25 @@ Portions of this software are copyright © 2026 The FreeType Project (www.freety
 
 ## 主程序静态链接的图像库
 
-| 组件 | 用途 | 随包声明 |
-| --- | --- | --- |
-| libwebp 1.6.0 | WebP 解码、动图拆帧与合成 | `licenses/libwebp.txt` |
-| libavif 1.4.2 | AVIF 解析与色彩转换 | `licenses/libavif.txt` |
-| libaom 3.15.3 | AV1 解码 | `licenses/aom.txt` |
-| libyuv 1989 | 像素格式与色彩转换 | `licenses/libyuv.txt` |
-| libjpeg-turbo 3.2.1 | libyuv 的 JPEG 支持 | `licenses/libjpeg-turbo.txt` |
+| 组件                | 用途                      | 随包声明                     |
+| ------------------- | ------------------------- | ---------------------------- |
+| libwebp 1.6.0       | WebP 解码、动图拆帧与合成 | `licenses/libwebp.txt`       |
+| libavif 1.4.2       | AVIF 解析与色彩转换       | `licenses/libavif.txt`       |
+| libaom 3.15.3       | AV1 解码                  | `licenses/aom.txt`           |
+| libyuv 1989         | 像素格式与色彩转换        | `licenses/libyuv.txt`        |
+| libjpeg-turbo 3.2.1 | libyuv 的 JPEG 支持       | `licenses/libjpeg-turbo.txt` |
 
 ## 随内置插件分发的组件
 
 **FFmpeg Toolkit** 通过命令行和独立进程调用 `extensions/ff_toolkit/tools/` 中的 `ffmpeg`、`ffprobe`。两个工具由 vcpkg 的 FFmpeg 9.1 端口启用 GPL、x264 和 x265 构建，采用 GPL-2.0-or-later。可运行 `ffmpeg -L` 和 `ffprobe -L` 查看授权信息，用 `-buildconf` 查看配置。两者的源码、所含编解码库、补丁和构建脚本在源码包 `toolkit/` 中。播放器使用上节所述的另一套 FFmpeg。
 
-| 工具及所含库 | `licenses/ff_toolkit/` 下的声明 |
-| --- | --- |
-| FFmpeg 9.1（含 GPLv2 正文） | `ffmpeg.txt` |
-| LAME 3.100 | `mp3lame.txt` |
-| OpenH264 2.7.0 | `openh264.txt` |
-| x264 0.165.3222、x265 4.3 | `x264.txt`、`x265.txt` |
-| Opus 1.6.1、libaom 3.15.3 | `opus.txt`、`aom.txt` |
+| 工具及所含库                | `licenses/ff_toolkit/` 下的声明 |
+| --------------------------- | ------------------------------- |
+| FFmpeg 9.1（含 GPLv2 正文） | `ffmpeg.txt`                    |
+| LAME 3.100                  | `mp3lame.txt`                   |
+| OpenH264 2.7.0              | `openh264.txt`                  |
+| x264 0.165.3222、x265 4.3   | `x264.txt`、`x265.txt`          |
+| Opus 1.6.1、libaom 3.15.3   | `opus.txt`、`aom.txt`           |
 
 **OCR** 通过 C 接口使用 [PaddleOCR-ncnn-CPP v0.2.0](https://github.com/KarisAya/PaddleOCR-ncnn-CPP/releases/tag/v0.2.0)。封装采用 MIT。ncnn、OpenCV、Clipper2、zlib 以及 macOS 版随附的 libomp 声明位于 `licenses/ppocr/`。PaddlePaddle 的 PP-OCRv6 Medium 模型及字典采用 Apache-2.0，详见 `licenses/ppocr/ppocr-models-apache-2.0.txt` 和插件 `models/README.md`。
 
