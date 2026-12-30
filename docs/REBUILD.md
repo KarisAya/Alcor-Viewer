@@ -73,14 +73,13 @@ matching compiler, CMake, Ninja, Git and the platform build prerequisites
 including NASM on x86. On Linux these include Make, pkg-config, zip, unzip,
 curl and the Autotools build tools. Bootstrap and build tools may require
 network access.
-Set `TRIPLET` to the value in `build.json`. A Git-less snapshot already
-contains the pinned ports, so omit the Git lookup in a working manifest.
+Set `TRIPLET` to the value in `build.json`. The bundled `rebuild/vcpkg.json`
+uses the same dependencies as `vcpkg.json` and omits the Git baseline lookup
+because the unpacked snapshot already contains the pinned ports.
 
 ```sh
 ./vcpkg/bootstrap-vcpkg.sh -disableMetrics
 export VCPKG_DOWNLOADS="$PWD/downloads"
-mkdir -p rebuild
-python3 -c 'import json; m=json.load(open("vcpkg.json")); m.pop("builtin-baseline"); json.dump(m,open("rebuild/vcpkg.json","w"))'
 ./vcpkg/vcpkg install --x-manifest-root="$PWD/rebuild" --binarysource=clear \
     --triplet="$TRIPLET" --host-triplet="$TRIPLET" --x-install-root="$PWD/installed"
 ```

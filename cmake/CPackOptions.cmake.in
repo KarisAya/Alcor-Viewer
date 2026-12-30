@@ -1,5 +1,9 @@
-# CPack loads this file once per generator. Only installers need these settings.
-if(CPACK_GENERATOR STREQUAL "NSIS")
+# Windows uses ZIP for both the portable application and the companion sources.
+if(CPACK_PACKAGE_FILE_NAME STREQUAL CPACK_SOURCE_PACKAGE_FILE_NAME)
+    set(CPACK_PACKAGE_DIRECTORY "${CPACK_PACKAGE_DIRECTORY}/sources")
+    set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY OFF)
+    set(CPACK_INSTALL_SCRIPTS "@PROJECT_BINARY_DIR@/ThirdPartySources.cmake")
+elseif(CPACK_GENERATOR STREQUAL "NSIS")
     set(CPACK_PACKAGE_FILE_NAME "@CPACK_PACKAGE_FILE_NAME@-Setup")
     set(CPACK_PACKAGE_INSTALL_DIRECTORY "@PROJECT_NAME@")
     set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "@PROJECT_NAME@")

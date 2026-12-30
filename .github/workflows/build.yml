@@ -71,6 +71,7 @@ jobs:
             -DALCOR_BUILD_INSTALLER=${{ matrix.installer && 'ON' || 'OFF' }}
           cmake --build --preset release
           cpack --preset release
+          cmake --build --preset release --target package_source
       - name: Check Debian installation, registration and removal
         if: runner.os == 'Linux'
         run: |
@@ -90,10 +91,6 @@ jobs:
           test ! -e /usr/lib/alcor-viewer
           test ! -e /usr/share/icons/hicolor/scalable/apps/org.alcorviewer.viewer.svg
           if grep -F org.alcorviewer.viewer.desktop /usr/share/applications/mimeinfo.cache; then exit 1; fi
-      - name: Package matching third-party sources
-        shell: bash
-        run: |
-          cmake --build --preset release --target third_party_sources
       - uses: actions/upload-artifact@v7
         with:
           path: build/*/release/packages/sources/Alcor-Viewer-*-sources.zip

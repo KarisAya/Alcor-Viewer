@@ -22,19 +22,25 @@ set(ALCOR_LICENSES_DIR "${ALCOR_NOTICES_DIR}/licenses")
 
 if(WIN32)
     set(CPACK_GENERATOR ZIP)
+    set(archive_extension zip)
     set(ALCOR_PLATFORM windows-x86_64)
 elseif(APPLE)
     set(CPACK_GENERATOR DragNDrop)
+    set(archive_extension dmg)
     set(ALCOR_PLATFORM macos-${CMAKE_SYSTEM_PROCESSOR})
 else()
     set(CPACK_GENERATOR TGZ)
+    set(archive_extension tar.gz)
     string(REPLACE aarch64 arm64 arch "${CMAKE_SYSTEM_PROCESSOR}")
     set(ALCOR_PLATFORM linux-${arch})
 endif()
 
 set(CPACK_PACKAGE_FILE_NAME "${PROJECT_NAME}-${PROJECT_VERSION}-${ALCOR_PLATFORM}")
 set(CPACK_PACKAGE_DIRECTORY "${PROJECT_BINARY_DIR}/packages")
-set(ALCOR_SOURCE_ARCHIVE "${CPACK_PACKAGE_FILE_NAME}-sources.zip")
+set(CPACK_SOURCE_GENERATOR ZIP)
+set(CPACK_SOURCE_PACKAGE_FILE_NAME "${CPACK_PACKAGE_FILE_NAME}-sources")
+# The source ZIP contains the deployed dependencies, collected by CPack's install hook.
+set(CPACK_SOURCE_INSTALLED_DIRECTORIES "")
 
 if(ALCOR_BUILD_INSTALLER AND (WIN32 OR LINUX))
     if(WIN32)
@@ -68,9 +74,6 @@ if(ALCOR_BUILD_INSTALLER AND (WIN32 OR LINUX))
             file(CREATE_LINK "${executable}" "${usr}/bin/@PROJECT_NAME@" SYMBOLIC)
         ]] @ONLY)
     endif()
-    set(installer_arg "--installer=${installer_name}")
-    set(CPACK_PROJECT_CONFIG_FILE "${PROJECT_BINARY_DIR}/Installer.cmake")
-    configure_file(cmake/Installer.cmake.in "${CPACK_PROJECT_CONFIG_FILE}" @ONLY)
 endif()
 
 install(TARGETS Alcor-Viewer BUNDLE DESTINATION . COMPONENT Runtime
@@ -99,6 +102,7 @@ if(ALCOR_BUILD_EXTENSIONS)
         set(ALCOR_PPOCR_LIBRARY libppocr_ncnn.so)
     endif()
     add_subdirectory(extensions/ppocr)
+    set(ALCOR_TOOLKIT_PORTS ffmpeg mp3lame openh264 opus aom x264 x265)
     add_subdirectory(extensions/ff_toolkit)
     set(plugins Videoframe ppocr ff_toolkit)
     alcor_attach_extensions(Alcor-Viewer ${plugins})
@@ -125,24 +129,18 @@ endforeach()
 qt_generate_deploy_app_script(TARGET Alcor-Viewer OUTPUT_SCRIPT deploy_viewer NO_TRANSLATIONS)
 install(SCRIPT "${deploy_viewer}" COMPONENT Runtime)
 
-# Keep ordinary builds and installs independent of the source download cache.
-find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
-if(Python3_Interpreter_FOUND)
-    get_filename_component(qt_prefix "${Qt6_DIR}/../../.." ABSOLUTE)
-    add_custom_target(third_party_sources
-        COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/cmake/package_sources.py"
-            --output "${CPACK_PACKAGE_DIRECTORY}/sources/${ALCOR_SOURCE_ARCHIVE}"
-            --qt-prefix "${qt_prefix}" --qt-version "${Qt6_VERSION}"
-            --platform "${ALCOR_PLATFORM}" --compiler "${CMAKE_CXX_COMPILER_ID}-${CMAKE_CXX_COMPILER_VERSION}"
-            --triplet "${VCPKG_TARGET_TRIPLET}" --extensions "$<IF:$<BOOL:${ALCOR_BUILD_EXTENSIONS}>,ON,OFF>"
-            --build-dir "${PROJECT_BINARY_DIR}" ${installer_arg}
-        VERBATIM USES_TERMINAL)
-endif()
-
 install(DIRECTORY extensions/videoframe DESTINATION examples COMPONENT SDK
     FILES_MATCHING PATTERN "*.cpp" PATTERN "*.json" PATTERN "*.ts" PATTERN "*.txt")
 
+set(CPACK_PROJECT_CONFIG_FILE "${PROJECT_BINARY_DIR}/CPackOptions.cmake")
+configure_file(cmake/CPackOptions.cmake.in "${CPACK_PROJECT_CONFIG_FILE}" @ONLY)
+configure_file(cmake/ThirdPartySources.cmake.in ThirdPartySources.cmake @ONLY)
 set(CPACK_INSTALL_CMAKE_PROJECTS "${PROJECT_BINARY_DIR};${PROJECT_NAME};Runtime;/")
 set(CPACK_PACKAGE_CHECKSUM SHA256)
 set(CPACK_PACKAGE_VENDOR AlcorViewer)
 include(CPack)
+
+# Compatibility with release scripts predating the native package_source target.
+add_custom_target(third_party_sources
+    COMMAND "${CMAKE_CPACK_COMMAND}" --config "${CPACK_SOURCE_OUTPUT_CONFIG_FILE}"
+    VERBATIM USES_TERMINAL)

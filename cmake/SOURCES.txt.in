@@ -5,7 +5,7 @@ Qt @Qt6_VERSION@ | Bundled extensions / 内置插件 = @ALCOR_BUILD_EXTENSIONS@
 
 请在提供此应用包的同一下载页面免费获取同版本、同平台的源码包
 
-    @ALCOR_SOURCE_ARCHIVE@
+    @CPACK_SOURCE_PACKAGE_FILE_NAME@.zip
 
 解压后参阅 README.md 和 SHA256SUMS。Qt、播放用 FFmpeg 及其构建脚本
 分别位于 qt/ 和 playback/。Qt Network 使用的公共后缀列表源码位于
