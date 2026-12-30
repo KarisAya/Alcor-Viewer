@@ -4,12 +4,18 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      release_run_id:
+        description: 'Draft a release from a successful tag build by run ID (leave blank to build only)'
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: inputs.release_run_id == ''
     name: Package ${{ matrix.runner }}
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -75,6 +81,7 @@ jobs:
           if-no-files-found: error
 
   sdk:
+    if: inputs.release_run_id == ''
     name: Package SDK
     runs-on: ubuntu-24.04
     steps:
@@ -87,3 +94,56 @@ jobs:
             sdk/
             LICENSE
           if-no-files-found: error
+
+  release:
+    name: Draft GitHub Release
+    needs: [build, sdk]
+    if: >-
+      !cancelled() && (
+        (github.event_name == 'push' && needs.build.result == 'success' && needs.sdk.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && inputs.release_run_id != '')
+      )
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_RUN: ${{ inputs.release_run_id || github.run_id }}
+    steps:
+      - name: Verify build and tag
+        shell: bash
+        run: |
+          tag=$GITHUB_REF_NAME
+          sha=$GITHUB_SHA
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+            [[ $SOURCE_RUN =~ ^[0-9]+$ ]] || { echo 'Expected a numeric run ID'; exit 1; }
+            run=$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN")
+            jq -e '.path == ".github/workflows/build.yml" and .event == "push" and .conclusion == "success"' <<< "$run" || {
+              echo 'Expected a successful tag build from build.yml'; exit 1;
+            }
+            tag=$(jq -r '.head_branch' <<< "$run")
+            sha=$(jq -r '.head_sha' <<< "$run")
+          fi
+          [[ $tag == v* ]] && git check-ref-format "refs/tags/$tag" || exit 1
+          current=$(gh api "repos/$GH_REPO/commits/refs/tags/$tag" --jq .sha)
+          [[ $current == "$sha" ]] || { echo 'Tag no longer matches the build'; exit 1; }
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
+          path: assets
+          merge-multiple: true
+          skip-decompress: true
+      - name: Create draft release with all nine assets
+        shell: bash
+        run: |
+          if [[ -f assets/Alcor-Viewer-SDK ]]; then
+            mv assets/Alcor-Viewer-SDK assets/Alcor-Viewer-SDK.zip
+          fi
+          shopt -s nullglob
+          files=(assets/Alcor-Viewer-*)
+          [[ ${#files[@]} == 9 && -s assets/Alcor-Viewer-SDK.zip ]] || { echo 'Incomplete release'; exit 1; }
+          gh release create "$RELEASE_TAG" "${files[@]}" --verify-tag --generate-notes --draft
