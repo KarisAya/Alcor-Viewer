@@ -9,10 +9,15 @@ FetchContent_Declare(ppocr_ncnn
     URL_HASH "SHA256=${sha256_${ALCOR_PLATFORM}}")
 FetchContent_MakeAvailable(ppocr_ncnn)
 
-set(ppocr_runtime "${ppocr_ncnn_SOURCE_DIR}/${ALCOR_PPOCR_LIBRARY}")
+if(WIN32)
+    set(ppocr_library ppocr_ncnn.dll)
+else()
+    set(ppocr_library "libppocr_ncnn${CMAKE_SHARED_LIBRARY_SUFFIX}")
+endif()
+set(ppocr_runtime "${ppocr_ncnn_SOURCE_DIR}/${ppocr_library}")
 alcor_add_plugin(ppocr ppocr.cpp plugin.json recognizer.h recognizer.cpp textlayout.h textlayout.cpp)
 target_include_directories(ppocr PRIVATE "${ppocr_ncnn_SOURCE_DIR}")
-target_compile_definitions(ppocr PRIVATE ALCOR_PPOCR_LIBRARY="${ALCOR_PPOCR_LIBRARY}")
+target_compile_definitions(ppocr PRIVATE ALCOR_PPOCR_LIBRARY="${ppocr_library}")
 target_compile_options(ppocr PRIVATE "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Wextra;-Wpedantic>")
 alcor_package_plugin(ppocr RESOURCES models/)
 

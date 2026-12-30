@@ -33,6 +33,7 @@ jobs:
           - { runner: ubuntu-24.04-arm, arch: linux_gcc_arm64, format: tar.gz, installer: .deb }
           - { runner: macos-15, arch: clang_64, format: dmg }
     env:
+      QT_VERSION: '6.12.1'
       VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/build/vcpkg-cache,readwrite
 
     steps:
@@ -47,7 +48,7 @@ jobs:
       - uses: jurplel/install-qt-action@v4
         id: qt
         with:
-          version: '6.12.1'
+          version: ${{ env.QT_VERSION }}
           arch: ${{ matrix.arch }}
           modules: qtmultimedia qtimageformats
           tools: ${{ matrix.tools }}
@@ -71,7 +72,6 @@ jobs:
             -DALCOR_BUILD_INSTALLER=${{ matrix.installer && 'ON' || 'OFF' }}
           cmake --build --preset release
           cpack --preset release
-          cmake --build --preset release --target package_source
       - name: Check Debian installation, registration and removal
         if: runner.os == 'Linux'
         run: |
@@ -91,10 +91,30 @@ jobs:
           test ! -e /usr/lib/alcor-viewer
           test ! -e /usr/share/icons/hicolor/scalable/apps/org.alcorviewer.viewer.svg
           if grep -F org.alcorviewer.viewer.desktop /usr/share/applications/mimeinfo.cache; then exit 1; fi
+      - name: Collect shared third-party sources
+        if: github.event_name == 'push' && matrix.arch == 'linux_gcc_64'
+        run: cmake -P cmake/ThirdPartySources.cmake
+      - name: Save platform build settings
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          QT_ROOT: ${{ steps.qt.outputs.qt-root-dir }}
+        run: |
+          settings="$PWD/build/sources/platforms/${{ matrix.arch }}"
+          mkdir -p "$settings"
+          cp build/*/release/SOURCES.txt "$settings/"
+          for options in "$QT_ROOT"/config_{qtbase,qtimageformats,qtmultimedia,qtsvg,qttranslations,qtdeclarative,qtwayland}.opt; do
+            if [[ -f "$options" ]]; then cp "$options" "$settings/"; fi
+          done
+          cd build/*/release/extensions/ff_toolkit/vcpkg_installed/*/tools/ffmpeg
+          ./ffmpeg -hide_banner -buildconf > "$settings/ffmpeg.txt" 2>&1
+          ./ffprobe -hide_banner -buildconf > "$settings/ffprobe.txt" 2>&1
       - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push'
         with:
-          path: build/*/release/packages/sources/Alcor-Viewer-*-sources.zip
-          archive: false
+          name: sources-${{ matrix.arch }}
+          path: build/sources/
+          compression-level: 0
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
@@ -162,24 +182,34 @@ jobs:
         with:
           github-token: ${{ github.token }}
           run-id: ${{ env.SOURCE_RUN }}
+          pattern: Alcor-Viewer-*
           path: assets
           merge-multiple: true
           skip-decompress: true
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
+          pattern: sources-*
+          path: sources
+          merge-multiple: true
+      - name: Package third-party sources
+        if: hashFiles('sources/README.md') != ''
+        working-directory: sources
+        run: |
+          zip -0qr -MM ../assets/ThirdParty-Sources.zip README.md LICENSE qt playback toolkit windows \
+            platforms/{win64_mingw,linux_gcc_64,linux_gcc_arm64,clang_64}
       - name: Create draft release with archives, installers, sources and SDK
         shell: bash
         run: |
           if [[ -f assets/Alcor-Viewer-SDK ]]; then
             mv assets/Alcor-Viewer-SDK assets/Alcor-Viewer-SDK.zip
           fi
-          shopt -s failglob
-          files=(
-            assets/Alcor-Viewer-SDK.zip
-            assets/Alcor-Viewer-*-windows-x86_64{.zip,-Setup.exe,-sources.zip}
-            assets/Alcor-Viewer-*-linux-{x86_64,arm64}{.tar.gz,.deb,-sources.zip}
-            assets/Alcor-Viewer-*-macos-*{.dmg,-sources.zip}
-          )
-          [[ ${#files[@]} == 12 ]] || { echo 'Unexpected release assets'; exit 1; }
-          for file in "${files[@]}"; do
-            [[ -s "$file" ]] || { echo "Missing or empty: $file"; exit 1; }
-          done
+          # Older tag builds already include the source ZIPs named in their SOURCES.txt.
+          shopt -s nullglob
+          files=(assets/Alcor-Viewer-*)
+          if [[ -s assets/ThirdParty-Sources.zip ]]; then
+            files+=(assets/ThirdParty-Sources.zip)
+          fi
+          [[ ${#files[@]} -ge 9 && -s assets/Alcor-Viewer-SDK.zip ]] || { echo 'Incomplete release'; exit 1; }
           gh release create "$RELEASE_TAG" "${files[@]}" --verify-tag --generate-notes --draft

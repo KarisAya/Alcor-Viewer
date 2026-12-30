@@ -2,7 +2,7 @@
 
 Alcor-Viewer 自有代码、插件 SDK 和示例采用 Apache License 2.0。第三方组件各自适用下列许可。Windows 和 Linux 的声明目录为 `share/Alcor-Viewer/`，macOS 为 `Alcor-Viewer.app/Contents/Resources/`。下文路径均相对于声明目录。
 
-**获取源码**　请在应用包的同一下载页面免费获取对应的 `Alcor-Viewer-<版本>-<平台>-sources.zip`。随包的 `SOURCES.txt` 给出完整文件名、实际 Qt 版本和插件开关。源码包中的 `README.md` 说明如何重建各组件。以下版本对应采用官方 Qt 6.12.1 套件的发布配置，可选组件随平台和插件开关变化。
+**获取源码**　请在本版本的发布页免费下载 `ThirdParty-Sources.zip`。各平台共用一份源码，重建步骤见包内的 `README.md`，各平台的构建参数见 `platforms/`。随应用提供的 `SOURCES.txt` 列出实际 Qt 版本、编译器、vcpkg 目标和插件开关。以下版本对应采用官方 Qt 6.12.1 套件的发布配置，可选组件随平台和插件开关变化。
 
 ## Qt 与媒体播放
 

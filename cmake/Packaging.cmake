@@ -1,15 +1,3 @@
-function(alcor_attach_extensions host)
-    # QCoreApplication::applicationDirPath() includes the configuration and bundle layout.
-    foreach(plugin IN LISTS ARGN)
-        get_property(subdir TARGET ${plugin} PROPERTY ALCOR_PLUGIN_SUBDIR)
-        set(output "$<TARGET_FILE_DIR:${host}>/extensions${subdir}")
-        set_target_properties(${plugin} PROPERTIES
-            LIBRARY_OUTPUT_DIRECTORY "${output}"
-            RUNTIME_OUTPUT_DIRECTORY "${output}")
-    endforeach()
-    add_dependencies(${host} ${ARGN})
-endfunction()
-
 if(APPLE)
     set(ALCOR_EXTENSIONS_DIR "${PROJECT_NAME}.app/Contents/MacOS/extensions")
     set(ALCOR_NOTICES_DIR "${PROJECT_NAME}.app/Contents/Resources")
@@ -22,30 +10,22 @@ set(ALCOR_LICENSES_DIR "${ALCOR_NOTICES_DIR}/licenses")
 
 if(WIN32)
     set(CPACK_GENERATOR ZIP)
-    set(archive_extension zip)
     set(ALCOR_PLATFORM windows-x86_64)
 elseif(APPLE)
     set(CPACK_GENERATOR DragNDrop)
-    set(archive_extension dmg)
     set(ALCOR_PLATFORM macos-${CMAKE_SYSTEM_PROCESSOR})
 else()
     set(CPACK_GENERATOR TGZ)
-    set(archive_extension tar.gz)
     string(REPLACE aarch64 arm64 arch "${CMAKE_SYSTEM_PROCESSOR}")
     set(ALCOR_PLATFORM linux-${arch})
 endif()
 
 set(CPACK_PACKAGE_FILE_NAME "${PROJECT_NAME}-${PROJECT_VERSION}-${ALCOR_PLATFORM}")
 set(CPACK_PACKAGE_DIRECTORY "${PROJECT_BINARY_DIR}/packages")
-set(CPACK_SOURCE_GENERATOR ZIP)
-set(CPACK_SOURCE_PACKAGE_FILE_NAME "${CPACK_PACKAGE_FILE_NAME}-sources")
-# The source ZIP contains the deployed dependencies, collected by CPack's install hook.
-set(CPACK_SOURCE_INSTALLED_DIRECTORIES "")
 
 if(ALCOR_BUILD_INSTALLER AND (WIN32 OR LINUX))
     if(WIN32)
         list(APPEND CPACK_GENERATOR NSIS)
-        set(installer_name "${CPACK_PACKAGE_FILE_NAME}-Setup.exe")
         find_program(CPACK_NSIS_EXECUTABLE makensis HINTS "[HKEY_LOCAL_MACHINE\\SOFTWARE\\NSIS;]" REGISTRY_VIEW BOTH)
         if(NOT CPACK_NSIS_EXECUTABLE)
             include(FetchContent)
@@ -63,7 +43,6 @@ if(ALCOR_BUILD_INSTALLER AND (WIN32 OR LINUX))
         configure_file(cmake/WindowsAssociations.nsh.in WindowsAssociations.nsh @ONLY)
     else()
         list(APPEND CPACK_GENERATOR DEB)
-        set(installer_name "${CPACK_PACKAGE_FILE_NAME}.deb")
         # Expose only the launcher and desktop data outside the private Qt runtime.
         file(CONFIGURE OUTPUT DebianLayout.cmake CONTENT [[
             set(runtime "${CPACK_TEMPORARY_DIRECTORY}${CPACK_PACKAGING_INSTALL_PREFIX}")
@@ -74,6 +53,8 @@ if(ALCOR_BUILD_INSTALLER AND (WIN32 OR LINUX))
             file(CREATE_LINK "${executable}" "${usr}/bin/@PROJECT_NAME@" SYMBOLIC)
         ]] @ONLY)
     endif()
+    set(CPACK_PROJECT_CONFIG_FILE "${PROJECT_BINARY_DIR}/CPackOptions.cmake")
+    configure_file(cmake/CPackOptions.cmake.in "${CPACK_PROJECT_CONFIG_FILE}" @ONLY)
 endif()
 
 install(TARGETS Alcor-Viewer BUNDLE DESTINATION . COMPONENT Runtime
@@ -94,19 +75,15 @@ endif()
 
 if(ALCOR_BUILD_EXTENSIONS)
     add_subdirectory(extensions/videoframe)
-    if(WIN32)
-        set(ALCOR_PPOCR_LIBRARY ppocr_ncnn.dll)
-    elseif(APPLE)
-        set(ALCOR_PPOCR_LIBRARY libppocr_ncnn.dylib)
-    else()
-        set(ALCOR_PPOCR_LIBRARY libppocr_ncnn.so)
-    endif()
     add_subdirectory(extensions/ppocr)
-    set(ALCOR_TOOLKIT_PORTS ffmpeg mp3lame openh264 opus aom x264 x265)
     add_subdirectory(extensions/ff_toolkit)
-    set(plugins Videoframe ppocr ff_toolkit)
-    alcor_attach_extensions(Alcor-Viewer ${plugins})
-    foreach(plugin IN LISTS plugins)
+    foreach(plugin IN ITEMS Videoframe ppocr ff_toolkit)
+        get_property(subdir TARGET ${plugin} PROPERTY ALCOR_PLUGIN_SUBDIR)
+        set(output "$<TARGET_FILE_DIR:Alcor-Viewer>/extensions${subdir}")
+        set_target_properties(${plugin} PROPERTIES
+            LIBRARY_OUTPUT_DIRECTORY "${output}"
+            RUNTIME_OUTPUT_DIRECTORY "${output}")
+        add_dependencies(Alcor-Viewer ${plugin})
         alcor_install_plugin(${plugin} "${ALCOR_EXTENSIONS_DIR}" COMPONENT Runtime)
     endforeach()
 endif()
@@ -132,15 +109,6 @@ install(SCRIPT "${deploy_viewer}" COMPONENT Runtime)
 install(DIRECTORY extensions/videoframe DESTINATION examples COMPONENT SDK
     FILES_MATCHING PATTERN "*.cpp" PATTERN "*.json" PATTERN "*.ts" PATTERN "*.txt")
 
-set(CPACK_PROJECT_CONFIG_FILE "${PROJECT_BINARY_DIR}/CPackOptions.cmake")
-configure_file(cmake/CPackOptions.cmake.in "${CPACK_PROJECT_CONFIG_FILE}" @ONLY)
-configure_file(cmake/ThirdPartySources.cmake.in ThirdPartySources.cmake @ONLY)
 set(CPACK_INSTALL_CMAKE_PROJECTS "${PROJECT_BINARY_DIR};${PROJECT_NAME};Runtime;/")
-set(CPACK_PACKAGE_CHECKSUM SHA256)
 set(CPACK_PACKAGE_VENDOR AlcorViewer)
 include(CPack)
-
-# Compatibility with release scripts predating the native package_source target.
-add_custom_target(third_party_sources
-    COMMAND "${CMAKE_CPACK_COMMAND}" --config "${CPACK_SOURCE_OUTPUT_CONFIG_FILE}"
-    VERBATIM USES_TERMINAL)

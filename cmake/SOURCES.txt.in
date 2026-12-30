@@ -1,25 +1,18 @@
 @PROJECT_NAME@ @PROJECT_VERSION@ (@ALCOR_PLATFORM@)
-Qt @Qt6_VERSION@ | Bundled extensions / 内置插件 = @ALCOR_BUILD_EXTENSIONS@
+Qt @Qt6_VERSION@ | @CMAKE_CXX_COMPILER_ID@ @CMAKE_CXX_COMPILER_VERSION@ | @VCPKG_TARGET_TRIPLET@
+Bundled extensions / 内置插件 = @ALCOR_BUILD_EXTENSIONS@
 
-第三方源码及重建说明
+第三方源码及重建说明 / Third-party sources and build instructions
 
-请在提供此应用包的同一下载页面免费获取同版本、同平台的源码包
+    ThirdParty-Sources.zip
 
-    @CPACK_SOURCE_PACKAGE_FILE_NAME@.zip
+请在本版本的发布页免费下载上述源码包。各平台共用一份源码，重建步骤见包内的
+README.md。各组件的许可声明见应用所附的 THIRD_PARTY.md 和 licenses/。
 
-解压后参阅 README.md 和 SHA256SUMS。Qt、播放用 FFmpeg 及其构建脚本
-分别位于 qt/ 和 playback/。Qt Network 使用的公共后缀列表源码位于
-qtbase 的 src/3rdparty/libpsl/。启用内置插件时，工具箱的独立程序
-ffmpeg 和 ffprobe、编解码库源码及 vcpkg 构建材料位于 toolkit/。
-各组件的授权说明和许可正文见同目录的 THIRD_PARTY.md 和 licenses/。
-
-Third-party source and rebuilding
-
-Download the archive named above free of charge beside the matching application
-package. See README.md and SHA256SUMS inside. Look in qt/ and playback/ for Qt
-and the playback FFmpeg sources and build scripts, including the MPL-covered
-files in qtbase/src/3rdparty/libpsl/ and FFmpeg. With bundled extensions enabled,
-toolkit/ includes sources, patches and build recipes for ffmpeg and ffprobe.
+Download the archive above free of charge from the same release page as this
+application. Its README.md describes how to rebuild Qt, the playback FFmpeg
+libraries and the standalone FFmpeg tools for each platform. MPL-covered files
+are in qt/ (including qtbase/src/3rdparty/libpsl/) and playback/.
 
 Qt is used under LGPLv3 and the playback FFmpeg libraries under LGPLv2.1 or
 later. You may replace these shared libraries with interface-compatible

@@ -1,8 +1,6 @@
-# 应用包与第三方源码一起发布
+# 构建与发布
 
-先生成应用包，再运行 CPack 的 `package_source` 目标。该目标按平台收集 Qt、播放用 FFmpeg 和工具箱依赖的源码，生成 `packages/sources/Alcor-Viewer-<版本>-<平台>-sources.zip`。只有这一步需要获取配套源码。GitHub 自动提供的源码归档包含该标签的项目文件。
-
-## 生成和核对
+## 本地打包
 
 使用 CMake 3.25 及以上版本、Ninja、发布工作流指定的 Qt 6.12.1 官方套件、Git 和清单指定的 vcpkg 基线。Windows 使用 Qt 配套的 MinGW 15.1.0。`VCPKG_ROOT` 应指向包含该提交的 vcpkg Git 仓库。
 
@@ -12,17 +10,17 @@ Windows 和 Linux 在配置时启用 `ALCOR_BUILD_INSTALLER`，CPack 会同时�
 cmake --preset release -DALCOR_BUILD_INSTALLER=ON
 cmake --build --preset release
 cpack --preset release
-cmake --build --preset release --target package_source
 ```
 
-只生成便携包时设为 `-DALCOR_BUILD_INSTALLER=OFF`（默认）。macOS 使用 `cmake --workflow --preset release` 生成 DMG，再构建 `package_source`。仅构建主程序时可在配置时设置 `-DALCOR_BUILD_EXTENSIONS=OFF`。变更配置后请重新构建和打包。
+默认只生成便携包（`ALCOR_BUILD_INSTALLER=OFF`）。macOS 使用 `cmake --workflow --preset release` 生成 DMG。仅构建主程序时可设置 `-DALCOR_BUILD_EXTENSIONS=OFF`。产物位于构建目录的 `packages/` 下。
 
-推送 `v*` 标签后，GitHub Actions 会在 Linux 上验证 `.deb` 的安装、打开方式注册和卸载清理。Release 草稿共 12 个附件，包括 Windows 的 `-Setup.exe`、Linux 两种架构的 `.deb`、四个原有应用包、四份配套源码包和插件 SDK。
+## GitHub Release
 
-- `packages/` 中的应用包和 `packages/sources/` 中的 `*-sources.zip` 需要放到**同一下载页**，保留原名并提供同等、免费的下载入口。可以直接在二进制下载旁标注“对应源码与重建说明”。同时维护旧版本的对应下载，检查匿名访问和链接有效性。CI 构建产物有保留期限，不能单独代替对外发布。
-- 源码包中的 `build.json` 给出应用包的文件名和 SHA-256，启用安装包时还会记录 `installer`。解压源码包后核对 `SHA256SUMS`，阅读[重建说明](REBUILD.md)。检查安装目录、解压目录或挂载的 `.app`，确认 `LICENSE`、`THIRD_PARTY.md`、`SOURCES.txt` 和 `licenses/` 均在应用内，测试同架构的兼容共享库能替换使用。
-- 工具箱依赖的版本和来源取自已安装的 `vcpkg.spdx.json`。源码来自 `VCPKG_DOWNLOADS` 或 `$VCPKG_ROOT/downloads`，命中二进制缓存但缺少源码时由 `vcpkg install --only-downloads` 补齐。其余下载默认缓存到构建目录的 `source-cache/`，可设置 `ALCOR_SOURCE_CACHE` 复用。
-- 更换 Qt、工具链、vcpkg 基线或编解码器时，复查部署清单和 `ffmpeg -L`、`ffmpeg -buildconf`。同步更新 `cmake/ThirdPartySources.cmake.in`、`docs/licenses/`、组件说明及重建步骤。自定义套件和额外补丁需要另行核对并纳入对应源码。各平台的系统库、签名和额外插件以最终部署结果为准。
+推送 `v*` 标签后，GitHub Actions 创建含 9 个附件的草稿，包括四个应用包、Windows 安装包、两个 Linux 安装包、插件 SDK 和一份 `ThirdParty-Sources.zip`。GitHub 自动提供该标签的项目源码。
+
+Linux x64 任务运行 `cmake -P cmake/ThirdPartySources.cmake` 收集共用源码、vcpkg 补丁及构建脚本。各平台提供 Qt 配置和 FFmpeg 构建参数，发布任务将它们合并到源码包的 `platforms/` 目录。手动运行工作流时，留空 `release_run_id` 仅构建应用和 SDK，填写成功的标签构建 ID 可复用该次构建的产物创建草稿。
+
+请在每个版本的应用下载页保留同版本源码包的免费下载入口。升级依赖时同步更新[源码清单](../cmake/ThirdPartySources.cmake)、[第三方组件说明](THIRD_PARTY.md)、许可文件和[重建步骤](REBUILD.md)。
 
 ## 声明的来源
 

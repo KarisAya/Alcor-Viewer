@@ -1,11 +1,18 @@
 # Rebuilding the distributed libraries and tools
 
-`build.json` gives the matching binary package name and SHA-256, compiler,
-Qt version, vcpkg target triplet and bundled-extension setting. When an
-installer is included, `installer` gives its name and SHA-256. Check this
-source archive after unpacking with `sha256sum -c SHA256SUMS` or
-`shasum -a 256 -c SHA256SUMS`. Each upstream archive retains its own license
-and notices. `LICENSE` covers Alcor-Viewer's own packaging files.
+Use `ThirdParty-Sources.zip` from the same release as the application.
+Choose the folder under `platforms/` for your build. Its `SOURCES.txt` lists
+the application version, Qt version, compiler and vcpkg target triplet.
+
+| Platform | Folder |
+| --- | --- |
+| Windows x64 | `win64_mingw` |
+| Linux x64 | `linux_gcc_64` |
+| Linux ARM64 | `linux_gcc_arm64` |
+| macOS | `clang_64` |
+
+Each upstream archive retains its own license and notices. `LICENSE` covers
+Alcor-Viewer's own packaging files.
 
 ## Playback FFmpeg and Qt
 
@@ -39,7 +46,7 @@ and notices. `LICENSE` covers Alcor-Viewer's own packaging files.
 3. Unpack the individual Qt archives. Build shared `qtbase` with CMake and
    Ninja using the same compiler, architecture and ABI as the application.
    Build the other modules using the installed `qt-configure-module` and
-   `cmake --build` / `cmake --install`. Use the kit's `config_*.opt` files
+   `cmake --build` / `cmake --install`. Use your platform's `config_*.opt` files
    where present as references, replacing the Qt build farm paths, tools and
    optional dependencies with your own. Set `FFMPEG_DIR` for `qtmultimedia`
    to the shared FFmpeg installation. Where Quick is used, build
@@ -51,14 +58,12 @@ and notices. `LICENSE` covers Alcor-Viewer's own packaging files.
    installed application. Keep the original filenames and plugin layout.
    See `THIRD_PARTY.md` in the binary package for locations and permissions.
 
-## Standalone FFmpeg Toolkit (when `toolkit/` is present)
+## Standalone FFmpeg Toolkit
 
 The tools use FFmpeg 9.1 with GPL features. `toolkit/downloads/` holds the
 source archives for FFmpeg, LAME, OpenH264, Opus, libaom, x264 and x265.
-`toolkit/spdx/` records each installed port's source, version, build metadata
-date and patch file checksums. `toolkit/patches.txt` indexes the patch files
-by port. `toolkit/ffmpeg.txt` and `toolkit/ffprobe.txt` record the feature
-flags reported by the two executables.
+The `ffmpeg.txt` and `ffprobe.txt` files in your platform folder record the
+build flags reported by the two executables.
 
 Unpack `toolkit/vcpkg-*.tar.gz`. The snapshot is the `builtin-baseline` in
 `toolkit/vcpkg.json`. Each `ports/<name>/portfile.cmake` specifies the edits,
@@ -73,7 +78,7 @@ matching compiler, CMake, Ninja, Git and the platform build prerequisites
 including NASM on x86. On Linux these include Make, pkg-config, zip, unzip,
 curl and the Autotools build tools. Bootstrap and build tools may require
 network access.
-Set `TRIPLET` to the value in `build.json`. The bundled `rebuild/vcpkg.json`
+Set `TRIPLET` to the vcpkg triplet in `SOURCES.txt`. The bundled `rebuild/vcpkg.json`
 uses the same dependencies as `vcpkg.json` and omits the Git baseline lookup
 because the unpacked snapshot already contains the pinned ports.
 
@@ -87,9 +92,9 @@ export VCPKG_DOWNLOADS="$PWD/downloads"
 Find `ffmpeg` and `ffprobe` under `installed/<triplet>/tools/ffmpeg/`. Check
 `-L` and `-buildconf` and copy both to the plugin's `ff_toolkit/tools/`.
 
-## MinGW runtime (when `windows/` is present)
+## Windows MinGW runtime
 
-Unpack GCC 15.1.0 and the MinGW-Builds scripts. The reference scripts include
+Unpack GCC 15.1.0 and the MinGW-Builds scripts from `windows/`. The scripts include
 the GCC patches named in the Qt MinGW 15.1.0 kit's `build-info.txt`. Use the
 GCC archive as the local input and the upstream build prerequisites. The
 kit's build arguments, with a local build root, are
