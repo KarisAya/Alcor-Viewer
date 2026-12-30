@@ -323,10 +323,6 @@
         <translation>管理插件</translation>
     </message>
     <message>
-        <source>Drop an image, animation, or video here. Use ← and → to browse this folder.</source>
-        <translation>拖入静态图片、动图或视频，使用 ← → 浏览同目录文件。</translation>
-    </message>
-    <message>
         <source>Open File</source>
         <translation>打开文件</translation>
     </message>

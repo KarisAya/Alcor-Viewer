@@ -323,10 +323,6 @@
         <translation>プラグインを管理</translation>
     </message>
     <message>
-        <source>Drop an image, animation, or video here. Use ← and → to browse this folder.</source>
-        <translation>画像、アニメーション、動画をここにドロップしてください。← と → でフォルダー内のファイルを切り替えられます。</translation>
-    </message>
-    <message>
         <source>Open File</source>
         <translation>ファイルを開く</translation>
     </message>

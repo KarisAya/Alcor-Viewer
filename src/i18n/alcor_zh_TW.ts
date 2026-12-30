@@ -323,10 +323,6 @@
         <translation>管理外掛程式</translation>
     </message>
     <message>
-        <source>Drop an image, animation, or video here. Use ← and → to browse this folder.</source>
-        <translation>將圖片、動畫或影片拖曳至此。使用 ← 和 → 瀏覽此資料夾中的檔案。</translation>
-    </message>
-    <message>
         <source>Open File</source>
         <translation>開啟檔案</translation>
     </message>
