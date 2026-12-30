@@ -1,40 +1,10 @@
 #include "mediafiles.h"
 
 #include <QCoreApplication>
-#include <QStringList>
 #include <QStringView>
 
-namespace {
-const QStringList pictures = {
-    "jpg",
-    "jpeg",
-    "jpe",
-    "jfif",
-    "png",
-    "bmp",
-    "webp",
-    "gif",
-    "tif",
-    "tiff",
-    "avif",
-    "avifs",
-    "heic",
-    "ico",
-};
-const QStringList movies = {
-    "mp4",
-    "m4v",
-    "webm",
-    "mov",
-    "mkv",
-    "avi",
-    "wmv",
-    "mpg",
-    "mpeg",
-    "ts",
-    "m2ts",
-};
-}  // namespace
+#include "mediaformats.h"
+
 
 MediaFiles::Candidate MediaFiles::candidate(const QString& path) {
     const auto dot = path.lastIndexOf('.');

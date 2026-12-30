@@ -6,15 +6,21 @@
 
 使用发布工作流指定的 Qt 6.12.1 官方套件、Git、Python 3.10 以上版本及清单指定的 vcpkg 基线。Windows 使用 Qt 配套的 MinGW 15.1.0。`VCPKG_ROOT` 应指向包含该提交的 vcpkg Git 仓库。
 
+Windows 和 Linux 在配置时启用 `ALCOR_BUILD_INSTALLER`，CPack 会同时生成便携包和安装包。Windows 优先使用本机的 NSIS 3.03 或以上版本，找不到 `makensis` 时会下载并校验便携版 NSIS 3.13。使用仓库示例的 `windows-release` 预设时，运行 `build.cmd` 即可。Ubuntu 24.04 的 x64 和 ARM64 构建环境均需安装 `dpkg-dev`、`file` 和桌面运行库。
+
 ```sh
-cmake --workflow --preset release
+cmake --preset release -DALCOR_BUILD_INSTALLER=ON
+cmake --build --preset release
+cpack --preset release
 cmake --build --preset release --target third_party_sources
 ```
 
-使用仓库示例的 `windows-release` 预设时，执行 `build.cmd --sources` 即可完成上述步骤。仅构建主程序时可在配置时设置 `-DALCOR_BUILD_EXTENSIONS=OFF`。变更配置后请重新构建和打包。
+只生成便携包时设为 `-DALCOR_BUILD_INSTALLER=OFF`（默认）。macOS 使用 `cmake --workflow --preset release` 生成 DMG，再构建 `third_party_sources`。仅构建主程序时可在配置时设置 `-DALCOR_BUILD_EXTENSIONS=OFF`。变更配置后请重新构建和打包。
+
+推送 `v*` 标签后，GitHub Actions 会在 Linux 上验证 `.deb` 的安装、打开方式注册和卸载清理。Release 草稿共 12 个附件，包括 Windows 的 `-Setup.exe`、Linux 两种架构的 `.deb`、四个原有应用包、四份配套源码包和插件 SDK。
 
 - `packages/` 中的应用包和 `packages/sources/` 中的 `*-sources.zip` 需要放到**同一下载页**，保留原名并提供同等、免费的下载入口。可以直接在二进制下载旁标注“对应源码与重建说明”。同时维护旧版本的对应下载，检查匿名访问和链接有效性。CI 构建产物有保留期限，不能单独代替对外发布。
-- 源码包中的 `build.json` 给出应用包的文件名和 SHA-256。解压源码包后核对 `SHA256SUMS`，阅读[重建说明](REBUILD.md)。检查最终解压目录或挂载的 `.app`，确认 `LICENSE`、`THIRD_PARTY.md`、`SOURCES.txt` 和 `licenses/` 均在应用内，测试同架构的兼容共享库能替换使用。
+- 源码包中的 `build.json` 给出应用包的文件名和 SHA-256，启用安装包时还会记录 `installer`。解压源码包后核对 `SHA256SUMS`，阅读[重建说明](REBUILD.md)。检查安装目录、解压目录或挂载的 `.app`，确认 `LICENSE`、`THIRD_PARTY.md`、`SOURCES.txt` 和 `licenses/` 均在应用内，测试同架构的兼容共享库能替换使用。
 - 工具箱输入来自 `VCPKG_DOWNLOADS` 或 `$VCPKG_ROOT/downloads`。命中二进制缓存但缺少源文件时，脚本调用 vcpkg 补下载。其他下载默认缓存到构建目录的 `source-cache/`，可设置 `ALCOR_SOURCE_CACHE` 复用。脚本会比对 CPack 校验值、vcpkg 端口版本、工具文件及源码哈希，并回读源码包。校验失败时应先检查下载、基线和套件版本。
 - 更换 Qt、工具链、vcpkg 基线或编解码器时，复查部署清单和 `ffmpeg -L`、`ffmpeg -buildconf`。同步更新 `cmake/package_sources.py`、`docs/licenses/`、组件说明及重建步骤。自定义套件和额外补丁需要另行核对并纳入对应源码。各平台的系统库、签名和额外插件以最终部署结果为准。
 

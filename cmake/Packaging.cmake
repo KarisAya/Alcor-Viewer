@@ -36,6 +36,43 @@ set(CPACK_PACKAGE_FILE_NAME "${PROJECT_NAME}-${PROJECT_VERSION}-${ALCOR_PLATFORM
 set(CPACK_PACKAGE_DIRECTORY "${PROJECT_BINARY_DIR}/packages")
 set(ALCOR_SOURCE_ARCHIVE "${CPACK_PACKAGE_FILE_NAME}-sources.zip")
 
+if(ALCOR_BUILD_INSTALLER AND (WIN32 OR LINUX))
+    if(WIN32)
+        list(APPEND CPACK_GENERATOR NSIS)
+        set(installer_name "${CPACK_PACKAGE_FILE_NAME}-Setup.exe")
+        find_program(CPACK_NSIS_EXECUTABLE makensis HINTS "[HKEY_LOCAL_MACHINE\\SOFTWARE\\NSIS;]" REGISTRY_VIEW BOTH)
+        if(NOT CPACK_NSIS_EXECUTABLE)
+            include(FetchContent)
+            FetchContent_Declare(nsis
+                URL "https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip"
+                URL_HASH SHA256=ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8)
+            FetchContent_MakeAvailable(nsis)
+            set(CPACK_NSIS_EXECUTABLE "${nsis_SOURCE_DIR}/Bin/makensis.exe")
+        endif()
+        foreach(type IN ITEMS image video)
+            foreach(ext IN LISTS alcor_${type}_extensions)
+                string(APPEND alcor_associations "    !insertmacro \${action} .${ext} AlcorViewer.${type}\n")
+            endforeach()
+        endforeach()
+        configure_file(cmake/WindowsAssociations.nsh.in WindowsAssociations.nsh @ONLY)
+    else()
+        list(APPEND CPACK_GENERATOR DEB)
+        set(installer_name "${CPACK_PACKAGE_FILE_NAME}.deb")
+        # Expose only the launcher and desktop data outside the private Qt runtime.
+        file(CONFIGURE OUTPUT DebianLayout.cmake CONTENT [[
+            set(runtime "${CPACK_TEMPORARY_DIRECTORY}${CPACK_PACKAGING_INSTALL_PREFIX}")
+            set(usr "${CPACK_TEMPORARY_DIRECTORY}/usr")
+            file(RENAME "${runtime}/@CMAKE_INSTALL_DATADIR@" "${usr}/share")
+            file(MAKE_DIRECTORY "${usr}/bin")
+            file(RELATIVE_PATH executable "${usr}/bin" "${runtime}/@CMAKE_INSTALL_BINDIR@/@PROJECT_NAME@")
+            file(CREATE_LINK "${executable}" "${usr}/bin/@PROJECT_NAME@" SYMBOLIC)
+        ]] @ONLY)
+    endif()
+    set(installer_arg "--installer=${installer_name}")
+    set(CPACK_PROJECT_CONFIG_FILE "${PROJECT_BINARY_DIR}/Installer.cmake")
+    configure_file(cmake/Installer.cmake.in "${CPACK_PROJECT_CONFIG_FILE}" @ONLY)
+endif()
+
 install(TARGETS Alcor-Viewer BUNDLE DESTINATION . COMPONENT Runtime
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT Runtime)
 
@@ -98,7 +135,7 @@ if(Python3_Interpreter_FOUND)
             --qt-prefix "${qt_prefix}" --qt-version "${Qt6_VERSION}"
             --platform "${ALCOR_PLATFORM}" --compiler "${CMAKE_CXX_COMPILER_ID}-${CMAKE_CXX_COMPILER_VERSION}"
             --triplet "${VCPKG_TARGET_TRIPLET}" --extensions "$<IF:$<BOOL:${ALCOR_BUILD_EXTENSIONS}>,ON,OFF>"
-            --build-dir "${PROJECT_BINARY_DIR}"
+            --build-dir "${PROJECT_BINARY_DIR}" ${installer_arg}
         VERBATIM USES_TERMINAL)
 endif()
 

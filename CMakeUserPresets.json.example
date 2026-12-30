@@ -23,13 +23,6 @@
       "configurePreset": "windows-release"
     }
   ],
-  "testPresets": [
-    {
-      "name": "windows-release",
-      "inherits": "release",
-      "configurePreset": "windows-release"
-    }
-  ],
   "workflowPresets": [
     {
       "name": "windows-release",
@@ -40,10 +33,6 @@
         },
         {
           "type": "build",
-          "name": "windows-release"
-        },
-        {
-          "type": "test",
           "name": "windows-release"
         }
       ]

@@ -1,0 +1,54 @@
+!define ALCOR_EXE "$INSTDIR\@CMAKE_INSTALL_BINDIR@\@PROJECT_NAME@.exe"
+!define ALCOR_APP "Software\Classes\Applications\@PROJECT_NAME@.exe"
+!define ALCOR_CAPS "Software\AlcorViewer\@PROJECT_NAME@\Capabilities"
+
+!macro AlcorHandler key
+    WriteRegStr HKLM "${key}\DefaultIcon" "" '"${ALCOR_EXE}",0'
+    WriteRegStr HKLM "${key}\shell\open\command" "" '"${ALCOR_EXE}" -- "%1"'
+!macroend
+
+!macro RegisterExtension ext progid
+    WriteRegStr HKLM "${ALCOR_CAPS}\FileAssociations" "${ext}" "${progid}"
+    WriteRegStr HKLM "${ALCOR_APP}\SupportedTypes" "${ext}" ""
+    WriteRegStr HKLM "Software\Classes\${ext}\OpenWithProgids" "${progid}" ""
+!macroend
+
+!macro UnregisterExtension ext progid
+    DeleteRegValue HKLM "Software\Classes\${ext}\OpenWithProgids" "${progid}"
+    DeleteRegKey /ifempty HKLM "Software\Classes\${ext}\OpenWithProgids"
+    DeleteRegKey /ifempty HKLM "Software\Classes\${ext}"
+!macroend
+
+!macro AlcorExtensions action
+@alcor_associations@!macroend
+
+!macro RegisterAlcorViewer
+    SetRegView 64
+    WriteRegStr HKLM "${ALCOR_APP}" "FriendlyAppName" "@PROJECT_NAME@"
+    !insertmacro AlcorHandler "${ALCOR_APP}"
+    WriteRegStr HKLM "Software\Classes\AlcorViewer.image" "" "Alcor-Viewer Image"
+    WriteRegStr HKLM "Software\Classes\AlcorViewer.video" "" "Alcor-Viewer Video"
+    !insertmacro AlcorHandler "Software\Classes\AlcorViewer.image"
+    !insertmacro AlcorHandler "Software\Classes\AlcorViewer.video"
+    WriteRegStr HKLM "${ALCOR_CAPS}" "ApplicationName" "@PROJECT_NAME@"
+    WriteRegStr HKLM "${ALCOR_CAPS}" "ApplicationDescription" "Image viewer and video player"
+    WriteRegStr HKLM "${ALCOR_CAPS}" "ApplicationIcon" '"${ALCOR_EXE}",0'
+    !insertmacro AlcorExtensions RegisterExtension
+    WriteRegStr HKLM "Software\RegisteredApplications" "@PROJECT_NAME@" "${ALCOR_CAPS}"
+    SetRegView 32
+    System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+!macroend
+
+!macro UnregisterAlcorViewer
+    SetRegView 64
+    DeleteRegValue HKLM "Software\RegisteredApplications" "@PROJECT_NAME@"
+    !insertmacro AlcorExtensions UnregisterExtension
+    DeleteRegKey HKLM "${ALCOR_CAPS}"
+    DeleteRegKey /ifempty HKLM "Software\AlcorViewer\@PROJECT_NAME@"
+    DeleteRegKey /ifempty HKLM "Software\AlcorViewer"
+    DeleteRegKey HKLM "${ALCOR_APP}"
+    DeleteRegKey HKLM "Software\Classes\AlcorViewer.image"
+    DeleteRegKey HKLM "Software\Classes\AlcorViewer.video"
+    SetRegView 32
+    System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+!macroend

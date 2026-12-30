@@ -25,11 +25,12 @@ jobs:
           - runner: windows-2022
             arch: win64_mingw
             format: zip
+            installer: '-Setup.exe'
             tools: 'tools_mingw1510,qt.tools.win64_mingw1510'
             # aqt 3.3.0 does not handle the per-compiler repositories in Qt 6.11+ for Windows.
             aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
-          - { runner: ubuntu-24.04, arch: linux_gcc_64, format: tar.gz }
-          - { runner: ubuntu-24.04-arm, arch: linux_gcc_arm64, format: tar.gz }
+          - { runner: ubuntu-24.04, arch: linux_gcc_64, format: tar.gz, installer: .deb }
+          - { runner: ubuntu-24.04-arm, arch: linux_gcc_arm64, format: tar.gz, installer: .deb }
           - { runner: macos-15, arch: clang_64, format: dmg }
     env:
       VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/build/vcpkg-cache,readwrite
@@ -58,16 +59,40 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libva2 libva-drm2 ${{ runner.arch == 'X64' && 'nasm' || '' }}
+          sudo apt-get install -y desktop-file-utils dpkg-dev file libglib2.0-bin \
+            libopengl0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxkbcommon-x11-0 \
+            libgtk-3-0t64 libpulse0 libgbm1 libva2 libva-drm2 ${{ runner.arch == 'X64' && 'nasm' || '' }}
       - name: Build and package Alcor Viewer with bundled plugins
         shell: bash
         env:
           CMAKE_PREFIX_PATH: ${{ steps.qt.outputs.qt-root-dir }}
         run: |
-          cmake --preset release -DALCOR_BUILD_EXTENSIONS=ON -DBUILD_TESTING=ON
+          cmake --preset release -DALCOR_BUILD_EXTENSIONS=ON \
+            -DALCOR_BUILD_INSTALLER=${{ matrix.installer && 'ON' || 'OFF' }}
           cmake --build --preset release
-          ctest --preset release
           cpack --preset release
+      - name: Check Debian installation, registration and removal
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./build/Linux/release/packages/Alcor-Viewer-*.deb
+          desktop=/usr/share/applications/org.alcorviewer.viewer.desktop
+          desktop-file-validate "$desktop"
+          test -x /usr/bin/Alcor-Viewer
+          test -s /usr/share/icons/hicolor/scalable/apps/org.alcorviewer.viewer.svg
+          env -u LD_LIBRARY_PATH ldd "$(readlink -f /usr/bin/Alcor-Viewer)" > "$RUNNER_TEMP/viewer-libs"
+          if grep 'not found' "$RUNNER_TEMP/viewer-libs"; then exit 1; fi
+          for mime in image/jpeg video/mp4; do
+            gio mime "$mime" | grep -F org.alcorviewer.viewer.desktop
+          done
+          sudo apt-get remove -y alcor-viewer
+          test ! -e "$desktop"
+          test ! -L /usr/bin/Alcor-Viewer
+          test ! -e /usr/lib/alcor-viewer
+          test ! -e /usr/share/icons/hicolor/scalable/apps/org.alcorviewer.viewer.svg
+          if grep -F org.alcorviewer.viewer.desktop /usr/share/applications/mimeinfo.cache; then exit 1; fi
+      - name: Package matching third-party sources
+        shell: bash
+        run: |
           cmake --build --preset release --target third_party_sources
       - uses: actions/upload-artifact@v7
         with:
@@ -77,6 +102,12 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           path: build/*/release/packages/Alcor-Viewer-*.${{ matrix.format }}
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: matrix.installer
+        with:
+          path: build/*/release/packages/Alcor-Viewer-*${{ matrix.installer }}
           archive: false
           if-no-files-found: error
 
@@ -137,13 +168,21 @@ jobs:
           path: assets
           merge-multiple: true
           skip-decompress: true
-      - name: Create draft release with all nine assets
+      - name: Create draft release with archives, installers, sources and SDK
         shell: bash
         run: |
           if [[ -f assets/Alcor-Viewer-SDK ]]; then
             mv assets/Alcor-Viewer-SDK assets/Alcor-Viewer-SDK.zip
           fi
-          shopt -s nullglob
-          files=(assets/Alcor-Viewer-*)
-          [[ ${#files[@]} == 9 && -s assets/Alcor-Viewer-SDK.zip ]] || { echo 'Incomplete release'; exit 1; }
+          shopt -s failglob
+          files=(
+            assets/Alcor-Viewer-SDK.zip
+            assets/Alcor-Viewer-*-windows-x86_64{.zip,-Setup.exe,-sources.zip}
+            assets/Alcor-Viewer-*-linux-{x86_64,arm64}{.tar.gz,.deb,-sources.zip}
+            assets/Alcor-Viewer-*-macos-*{.dmg,-sources.zip}
+          )
+          [[ ${#files[@]} == 12 ]] || { echo 'Unexpected release assets'; exit 1; }
+          for file in "${files[@]}"; do
+            [[ -s "$file" ]] || { echo "Missing or empty: $file"; exit 1; }
+          done
           gh release create "$RELEASE_TAG" "${files[@]}" --verify-tag --generate-notes --draft

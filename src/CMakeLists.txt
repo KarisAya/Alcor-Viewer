@@ -30,7 +30,10 @@ qt_add_library(viewer STATIC
     ui/window/videocontrols.cpp ui/window/videocontrols.h
     ui/window/viewbar.cpp ui/window/viewbar.h
 )
-target_include_directories(viewer PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+string(JOIN "\", \"" image_suffixes ${alcor_image_extensions})
+string(JOIN "\", \"" video_suffixes ${alcor_video_extensions})
+configure_file(files/mediaformats.h.in mediaformats.h @ONLY)
+target_include_directories(viewer PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 set_property(TARGET viewer PROPERTY AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/ui/window")
 target_compile_features(viewer PUBLIC cxx_std_20)
 target_link_libraries(viewer

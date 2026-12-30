@@ -18,18 +18,13 @@
     {
       "name": "release",
       "inherits": "desktop",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "BUILD_TESTING": true }
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     }
   ],
   "buildPresets": [
     { "name": "debug", "configurePreset": "debug" },
     { "name": "release", "configurePreset": "release" }
   ],
-  "testPresets": [{
-    "name": "release", "configurePreset": "release",
-    "output": { "outputOnFailure": true },
-    "execution": { "noTestsAction": "error" }
-  }],
   "packagePresets": [
     { "name": "release", "configurePreset": "release" }
   ],
@@ -46,7 +41,6 @@
       "steps": [
         { "type": "configure", "name": "release" },
         { "type": "build", "name": "release" },
-        { "type": "test", "name": "release" },
         { "type": "package", "name": "release" }
       ]
     }

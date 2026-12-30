@@ -1,8 +1,11 @@
 [Desktop Entry]
 Type=Application
 Name=@PROJECT_NAME@
-Exec=@PROJECT_NAME@ %f
+GenericName=Image Viewer and Video Player
+GenericName[zh_CN]=图片查看器和视频播放器
+Exec=@PROJECT_NAME@ -- %f
 Icon=@ALCOR_APP_ID@
 StartupWMClass=@PROJECT_NAME@
 Terminal=false
-Categories=Graphics;Viewer;
+Categories=Graphics;Viewer;AudioVideo;Video;Player;
+MimeType=image/jpeg;image/png;image/bmp;image/webp;image/gif;image/tiff;image/avif;image/heif;image/vnd.microsoft.icon;image/avif-sequence;image/heic;image/x-icon;video/mp4;video/webm;video/quicktime;video/x-matroska;video/vnd.avi;video/x-ms-wmv;video/mpeg;video/mp2t;video/x-m4v;video/x-msvideo;

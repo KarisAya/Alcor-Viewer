@@ -188,6 +188,15 @@ def toolkit_sources(args, tmp):
         yield f"toolkit/{options.name}", options
 
 
+def package_digest(package, parser):
+    if not package.is_file():
+        parser.error(f"Run CPack first. Missing {package}")
+    checksum = digest(package)
+    if checksum != Path(f"{package}.sha256").read_text("utf-8").split()[0]:
+        parser.error(f"CPack checksum mismatch for {package}")
+    return checksum
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("output", "qt-prefix", "build-dir"):
@@ -195,6 +204,7 @@ def main():
     for key in ("platform", "qt-version", "compiler", "triplet"):
         parser.add_argument("--" + key, required=True)
     parser.add_argument("--extensions", choices=("ON", "OFF"), required=True)
+    parser.add_argument("--installer")
     args = parser.parse_args()
     system = args.platform.split("-")[0]
     if args.qt_version != QT or (system == "windows" and args.compiler != "GNU-15.1.0"):
@@ -202,11 +212,11 @@ def main():
     extension = {"windows": ".zip", "linux": ".tar.gz", "macos": ".dmg"}[system]
     output = args.output
     package = output.parent.parent / (output.name.removesuffix("-sources.zip") + extension)
-    if not package.is_file():
-        parser.error(f"Run CPack first. Missing {package}")
-    package_hash = digest(package)
-    if package_hash != Path(f"{package}.sha256").read_text("utf-8").split()[0]:
-        parser.error(f"CPack checksum mismatch for {package}")
+    info = {"package": package.name, "sha256": package_digest(package, parser), "compiler": args.compiler,
+            "qt": args.qt_version, "triplet": args.triplet, "extensions": args.extensions}
+    if args.installer:
+        installer = package.parent / args.installer
+        info["installer"] = {"package": installer.name, "sha256": package_digest(installer, parser)}
     cache = Path(os.environ.get("ALCOR_SOURCE_CACHE", args.build_dir / "source-cache"))
     cache.mkdir(parents=True, exist_ok=True)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -219,8 +229,6 @@ def main():
         files["LICENSE"] = ROOT / "LICENSE"
         files["SOURCES.txt"] = args.build_dir / "SOURCES.txt"
         files["package_sources.py"] = Path(__file__)
-        info = {"package": package.name, "sha256": package_hash, "compiler": args.compiler,
-                "qt": args.qt_version, "triplet": args.triplet, "extensions": args.extensions}
         files["build.json"] = tmp / "build.json"
         files["build.json"].write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
         archive = tmp / output.name

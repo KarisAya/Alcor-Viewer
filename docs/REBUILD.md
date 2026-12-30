@@ -1,7 +1,8 @@
 # Rebuilding the distributed libraries and tools
 
 `build.json` gives the matching binary package name and SHA-256, compiler,
-Qt version, vcpkg target triplet and bundled-extension setting. Check this
+Qt version, vcpkg target triplet and bundled-extension setting. When an
+installer is included, `installer` gives its name and SHA-256. Check this
 source archive after unpacking with `sha256sum -c SHA256SUMS` or
 `shasum -a 256 -c SHA256SUMS`. Each upstream archive retains its own license
 and notices. `LICENSE` covers Alcor-Viewer's own packaging files.

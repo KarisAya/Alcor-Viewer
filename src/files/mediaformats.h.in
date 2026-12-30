@@ -1,0 +1,8 @@
+#pragma once
+
+#include <QStringList>
+
+namespace MediaFiles {
+inline const QStringList pictures = {"@image_suffixes@"};
+inline const QStringList movies = {"@video_suffixes@"};
+}  // namespace MediaFiles

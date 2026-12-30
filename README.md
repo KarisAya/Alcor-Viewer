@@ -4,16 +4,23 @@ Alcor-Viewer 是一款基于 Qt 6 Widgets 的桌面图片、动图和视频查�
 
 ## 下载与启动
 
-选择与系统和处理器匹配的应用包。`Alcor-Viewer-SDK` 供插件开发者使用。
+在 [Releases](https://github.com/Alcor-Viewer/Alcor-Viewer/releases) 选择与系统和处理器匹配的安装包或便携包。下表列出文件名的结尾。`Alcor-Viewer-SDK` 供插件开发者使用。
 
-如需 Qt、播放用 FFmpeg 或工具箱命令行程序的对应源码，请在同一下载页选择同版本、同平台的 `Alcor-Viewer-<版本>-<平台>-sources.zip`。应用包内的 `SOURCES.txt` 列有完整文件名和获取说明。
+| 平台               | 安装包                     | 便携包                |
+| ------------------ | -------------------------- | --------------------- |
+| Windows x64        | `windows-x86_64-Setup.exe` | `windows-x86_64.zip`  |
+| Ubuntu 24.04 x64   | `linux-x86_64.deb`         | `linux-x86_64.tar.gz` |
+| Ubuntu 24.04 ARM64 | `linux-arm64.deb`          | `linux-arm64.tar.gz`  |
 
-| 平台              | 应用包                                       | 启动方式                          |
-| ----------------- | -------------------------------------------- | --------------------------------- |
-| Windows x64       | `windows-x86_64.zip`                         | 完整解压后运行 `Alcor-Viewer.exe` |
-| Linux x64 / ARM64 | `linux-x86_64.tar.gz` / `linux-arm64.tar.gz` | 解压后运行 `Alcor-Viewer`         |
+**Windows** 双击 `Setup.exe` 完成安装，之后可从开始菜单启动。在「设置 → 应用 → 已安装的应用」中卸载。
 
-请保留完整目录结构，从 `bin/` 启动应用。Linux 需要桌面环境和系统图形库。Ubuntu 24.04 精简安装如缺少 `libOpenGL.so.0` 或 XCB 平台插件的依赖，可安装以下运行库。
+**Ubuntu** 在下载目录中用 APT 安装或升级。以 x64 的 0.1.0 版为例，按实际下载的版本和架构替换文件名。
+
+```sh
+sudo apt install ./Alcor-Viewer-0.1.0-linux-x86_64.deb
+```
+
+**便携版** 完整解压后，从 `bin/` 启动 `Alcor-Viewer.exe` 或 `Alcor-Viewer`。Linux 需要桌面环境和系统图形库。Ubuntu 24.04 精简安装如缺少 `libOpenGL.so.0` 或 XCB 平台插件的依赖，可安装以下运行库。
 
 ```sh
 sudo apt install libopengl0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxkbcommon-x11-0
@@ -58,8 +65,6 @@ cd Alcor-Viewer
 ```sh
 cmake --workflow --preset release
 ```
-
-对外分发请使用 `build.cmd --sources` 或按[发布说明](docs/RELEASING.md)生成并一同提供第三方源码包。
 
 ## 插件开发与许可
 
