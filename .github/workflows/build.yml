@@ -58,9 +58,16 @@ jobs:
         env:
           CMAKE_PREFIX_PATH: ${{ steps.qt.outputs.qt-root-dir }}
         run: |
-          cmake --preset release -DALCOR_BUILD_EXTENSIONS=ON -DBUILD_TESTING=OFF
+          cmake --preset release -DALCOR_BUILD_EXTENSIONS=ON -DBUILD_TESTING=ON
           cmake --build --preset release
+          ctest --preset release
           cpack --preset release
+          cmake --build --preset release --target third_party_sources
+      - uses: actions/upload-artifact@v7
+        with:
+          path: build/*/release/packages/sources/Alcor-Viewer-*-sources.zip
+          archive: false
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
           path: build/*/release/packages/Alcor-Viewer-*.${{ matrix.format }}

@@ -1,26 +1,48 @@
-# 第三方组件
+# 第三方组件与源码
 
-Alcor-Viewer 的应用和示例沿用仓库中的 Apache License 2.0。此声明不改变下列组件各自的许可证。
+Alcor-Viewer 自有代码、插件 SDK 和示例采用 Apache License 2.0。第三方组件各自适用下列许可。Windows 和 Linux 的声明目录为 `share/Alcor-Viewer/`，macOS 为 `Alcor-Viewer.app/Contents/Resources/`。下文路径均相对于声明目录。
 
-- Qt Core、Gui、Widgets、Concurrent、Network、Multimedia 及对应的动态插件和翻译由 Qt 安装套件提供。测试另使用 Qt Test。模块和打包内容以实际构建为准。参见 [Qt 许可](https://doc.qt.io/qt-6/licensing.html) 和 [Qt 第三方声明](https://doc.qt.io/qt-6/qt-attribution.html)。
-- Qt Multimedia 在本次 Windows 构建中使用 Qt 套件附带的 FFmpeg 动态库。FFmpeg Toolkit 另从 vcpkg 构建启用 x264、x265 和 GPL 的 FFmpeg 9.1 命令行工具，并将 `ffmpeg` 与 `ffprobe` 放在 `extensions/ff_toolkit/tools/` 随插件分发。两套 FFmpeg 的用途和构建配置各自独立。
-- OCR 运行库由 PaddleOCR-ncnn-CPP 构建，封装项目采用 MIT 许可证，NCNN、OpenCV、Clipper2 和 zlib 的版权声明随运行库放在 `share/Alcor-Viewer/licenses/ppocr/`。检测和识别模型来自 PaddlePaddle 的 PP-OCRv6 Medium 模型，采用 Apache-2.0 许可证；模型来源说明随插件模型目录分发，Apache-2.0 全文也放在同一许可证目录。OCR 插件仅通过 `ppocr_ncnn` 导出的 C 接口调用运行库。
-- Windows 版本使用 MinGW-w64 GCC 运行库，包括 libgcc、libstdc++、winpthreads。许可证和 GCC Runtime Library Exception 见工具链 `licenses/` 目录。
-- GIF 使用 Qt GIF 插件。Qt Image Formats 可增加 TIFF 等解码器。具体第三方组件和版本见相应 Qt 模块的软件物料清单。来源为 [Qt 下载站](https://download.qt.io/) 的对应版本预编译套件。
+**获取源码**　请在应用包的同一下载页面免费获取对应的 `Alcor-Viewer-<版本>-<平台>-sources.zip`。随包的 `SOURCES.txt` 给出完整文件名、实际 Qt 版本和插件开关。源码包中的 `README.md` 说明如何重建各组件。以下版本对应采用官方 Qt 6.12.1 套件的发布配置，可选组件随平台和插件开关变化。
 
-### 随程序静态链接的解码器
+## Qt 与媒体播放
 
-| 组件                | 用途                                                    | 运行包中的声明文件（相对于 `share/Alcor-Viewer/licenses/`） |
-| ------------------- | ------------------------------------------------------- | ----------------------------------------------------------- |
-| libwebp 1.6.0       | WebP 静态解码、动图拆帧和合成                           | `libwebp.txt`                                               |
-| libavif 1.4.2       | AVIF 静态图片和序列解析、色彩转换                       | `libavif.txt`                                               |
-| libaom 3.15.3       | AVIF 的 AV1 解码                                        | `aom.txt`                                                   |
-| libyuv 1989         | 像素格式和色彩转换                                      | `libyuv.txt`                                                |
-| libjpeg-turbo 3.2.1 | libyuv 的 JPEG 支持                                     | `libjpeg-turbo.txt`                                         |
-| FFmpeg 9.1          | FFmpeg Toolkit 的媒体探测、音频提取、视频切片和格式转换 | `ff_toolkit/ffmpeg.txt`                                     |
-| LAME                | FFmpeg Toolkit 的 MP3 编码支持                          | `ff_toolkit/mp3lame.txt`                                    |
-| OpenH264 2.7.0      | FFmpeg Toolkit 的 H.264 编码支持                        | `ff_toolkit/openh264.txt`                                   |
-| x264                | FFmpeg Toolkit 的 H.264 编码支持                        | `ff_toolkit/x264.txt`                                       |
-| x265                | FFmpeg Toolkit 的 H.265 编码支持                        | `ff_toolkit/x265.txt`                                       |
-| Opus 1.6.1          | FFmpeg Toolkit 的 Opus 编码支持                         | `ff_toolkit/opus.txt`                                       |
-| libaom 3.15.3       | FFmpeg Toolkit 的 AV1 编码支持                          | `ff_toolkit/aom.txt`                                        |
+- 应用动态使用 [Qt](https://doc.qt.io/qt-6/licensing.html)（Copyright © The Qt Company Ltd. and other contributors），涉及 Core、Gui、Widgets、Concurrent、Network、PrintSupport、Multimedia、Svg 和平台、图片格式、多媒体等插件。采用 LGPL-3.0-only，随附 [LGPLv3](licenses/LGPL-3.0-only.txt) 和 [GPLv3](licenses/GPL-3.0-only.txt)。Windows 入口库 QtEntryPoint 和内嵌的 Qt 翻译另采用 [BSD-3-Clause](licenses/Qt-BSD-3-Clause.txt)。
+- Qt Multimedia 播放后端使用套件提供的 [FFmpeg 9.0.2](https://doc.qt.io/qt-6/qtmultimedia-attribution-ffmpeg.html) 共享库（Copyright © the FFmpeg developers），适用 [LGPL-2.1-or-later](licenses/LGPL-2.1-or-later.txt)。详见 [FFmpeg 许可说明](licenses/FFmpeg-9.0.2.md)和[附加声明](licenses/FFmpeg-notices.txt)。
+- 部分平台的媒体插件还依赖 Qt OpenGL、Quick 和 QML。Quick 和 QML 的源码在 `qtdeclarative` 中，QML 使用的 [JavaScriptCore Macro Assembler](licenses/Qt-QML.txt) 采用 BSD-2-Clause。
+- [Qt 内含组件的声明](licenses/Qt-third-party.txt)涵盖 FreeType、HarfBuzz、Signalsmith Stretch、TLSF、libpsl 等，也包括部分可选组件。参阅 [Qt 第三方清单](https://doc.qt.io/qt-6/licenses-used-in-qt.html)。受 [MPL-2.0](licenses/MPL-2.0.txt) 约束的文件可在源码包的 `qt/` 和 `playback/` 中获取，包括 `qtbase` 的 `src/3rdparty/libpsl/`。
+
+用户可以修改这些 LGPL 库，以接口兼容的版本替换随附共享库，并为调试这些修改而对应用进行逆向工程。请退出应用，在副本中替换相应的动态库并保留原有文件名、目录结构和架构。Windows 查看程序旁的 DLL 和 `plugins/`，Linux 查看 `lib/` 和 `plugins/`，macOS 查看 `Contents/Frameworks/` 和 `Contents/PlugIns/`。macOS 修改后可能需要为本地副本重新签名。
+
+This software is based in part on the work of the Independent JPEG Group.
+
+Portions of this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved.
+
+## 主程序静态链接的图像库
+
+| 组件 | 用途 | 随包声明 |
+| --- | --- | --- |
+| libwebp 1.6.0 | WebP 解码、动图拆帧与合成 | `licenses/libwebp.txt` |
+| libavif 1.4.2 | AVIF 解析与色彩转换 | `licenses/libavif.txt` |
+| libaom 3.15.3 | AV1 解码 | `licenses/aom.txt` |
+| libyuv 1989 | 像素格式与色彩转换 | `licenses/libyuv.txt` |
+| libjpeg-turbo 3.2.1 | libyuv 的 JPEG 支持 | `licenses/libjpeg-turbo.txt` |
+
+## 随内置插件分发的组件
+
+**FFmpeg Toolkit** 通过命令行和独立进程调用 `extensions/ff_toolkit/tools/` 中的 `ffmpeg`、`ffprobe`。两个工具由 vcpkg 的 FFmpeg 9.1 端口启用 GPL、x264 和 x265 构建，采用 GPL-2.0-or-later。可运行 `ffmpeg -L` 和 `ffprobe -L` 查看授权信息，用 `-buildconf` 查看配置。两者的源码、所含编解码库、补丁和构建脚本在源码包 `toolkit/` 中。播放器使用上节所述的另一套 FFmpeg。
+
+| 工具及所含库 | `licenses/ff_toolkit/` 下的声明 |
+| --- | --- |
+| FFmpeg 9.1（含 GPLv2 正文） | `ffmpeg.txt` |
+| LAME 3.100 | `mp3lame.txt` |
+| OpenH264 2.7.0 | `openh264.txt` |
+| x264 0.165.3222、x265 4.3 | `x264.txt`、`x265.txt` |
+| Opus 1.6.1、libaom 3.15.3 | `opus.txt`、`aom.txt` |
+
+**OCR** 通过 C 接口使用 [PaddleOCR-ncnn-CPP v0.2.0](https://github.com/KarisAya/PaddleOCR-ncnn-CPP/releases/tag/v0.2.0)。封装采用 MIT。ncnn、OpenCV、Clipper2、zlib 以及 macOS 版随附的 libomp 声明位于 `licenses/ppocr/`。PaddlePaddle 的 PP-OCRv6 Medium 模型及字典采用 Apache-2.0，详见 `licenses/ppocr/ppocr-models-apache-2.0.txt` 和插件 `models/README.md`。
+
+## 平台运行库
+
+**Windows** 的 MinGW-w64 构建随附 libgcc、libstdc++ 和 winpthreads。GCC 15.1 运行库涉及 GPLv3 和 GCC Runtime Library Exception 3.1。`licenses/windows/` 收录了 `GCC-exception-3.1.txt`、MinGW-w64 运行时、winpthreads，以及软件渲染库 `opengl32sw.dll` 所用 Mesa llvmpipe 和 LLVM 的声明。GCC 源码和构建脚本位于源码包 `windows/`。
+
+**Linux** 的 Qt 套件还提供 D-Bus、XCB、Wayland 支持和 ICU。`licenses/linux/` 收录 ICU 73.2、Wayland IVI 协议及 Qt 构建播放库使用的 nv-codec-headers 的声明。Qt Wayland 的源码位于源码包 `qt/`。播放后端的 `libQt6FFmpegStub-*` 辅助库按 LGPLv3 使用，其源码在 `qtmultimedia/src/plugins/multimedia/ffmpeg/symbolstubs/`。

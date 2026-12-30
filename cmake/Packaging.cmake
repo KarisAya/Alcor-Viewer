@@ -12,11 +12,13 @@ endfunction()
 
 if(APPLE)
     set(ALCOR_EXTENSIONS_DIR "${PROJECT_NAME}.app/Contents/MacOS/extensions")
+    set(ALCOR_NOTICES_DIR "${PROJECT_NAME}.app/Contents/Resources")
 else()
     set(ALCOR_EXTENSIONS_DIR "${CMAKE_INSTALL_BINDIR}/extensions")
+    set(ALCOR_NOTICES_DIR "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}")
 endif()
 
-set(ALCOR_LICENSES_DIR "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/licenses")
+set(ALCOR_LICENSES_DIR "${ALCOR_NOTICES_DIR}/licenses")
 
 if(WIN32)
     set(CPACK_GENERATOR ZIP)
@@ -29,6 +31,10 @@ else()
     string(REPLACE aarch64 arm64 arch "${CMAKE_SYSTEM_PROCESSOR}")
     set(ALCOR_PLATFORM linux-${arch})
 endif()
+
+set(CPACK_PACKAGE_FILE_NAME "${PROJECT_NAME}-${PROJECT_VERSION}-${ALCOR_PLATFORM}")
+set(CPACK_PACKAGE_DIRECTORY "${PROJECT_BINARY_DIR}/packages")
+set(ALCOR_SOURCE_ARCHIVE "${CPACK_PACKAGE_FILE_NAME}-sources.zip")
 
 install(TARGETS Alcor-Viewer BUNDLE DESTINATION . COMPONENT Runtime
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT Runtime)
@@ -64,19 +70,42 @@ if(ALCOR_BUILD_EXTENSIONS)
     endforeach()
 endif()
 
-qt_generate_deploy_app_script(TARGET Alcor-Viewer OUTPUT_SCRIPT deploy_viewer NO_TRANSLATIONS)
-install(SCRIPT "${deploy_viewer}" COMPONENT Runtime)
-install(FILES LICENSE docs/THIRD_PARTY.md DESTINATION "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}" COMPONENT Runtime)
+# Install inside the bundle before macdeployqt signs it.
+configure_file(cmake/SOURCES.txt.in SOURCES.txt @ONLY)
+install(FILES LICENSE docs/THIRD_PARTY.md "${PROJECT_BINARY_DIR}/SOURCES.txt"
+    DESTINATION "${ALCOR_NOTICES_DIR}" COMPONENT Runtime)
+install(DIRECTORY docs/licenses/ DESTINATION "${ALCOR_LICENSES_DIR}" COMPONENT Runtime
+    PATTERN "windows" EXCLUDE PATTERN "linux" EXCLUDE)
+if(MINGW)
+    install(DIRECTORY docs/licenses/windows DESTINATION "${ALCOR_LICENSES_DIR}" COMPONENT Runtime)
+elseif(LINUX)
+    install(DIRECTORY docs/licenses/linux DESTINATION "${ALCOR_LICENSES_DIR}" COMPONENT Runtime)
+endif()
 foreach(port IN ITEMS libwebp libavif aom libyuv libjpeg-turbo)
     install(FILES "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/${port}/copyright"
         DESTINATION "${ALCOR_LICENSES_DIR}" RENAME "${port}.txt" COMPONENT Runtime)
 endforeach()
+qt_generate_deploy_app_script(TARGET Alcor-Viewer OUTPUT_SCRIPT deploy_viewer NO_TRANSLATIONS)
+install(SCRIPT "${deploy_viewer}" COMPONENT Runtime)
+
+# Keep ordinary builds and installs independent of the source download cache.
+find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    get_filename_component(qt_prefix "${Qt6_DIR}/../../.." ABSOLUTE)
+    add_custom_target(third_party_sources
+        COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/cmake/package_sources.py"
+            --output "${CPACK_PACKAGE_DIRECTORY}/sources/${ALCOR_SOURCE_ARCHIVE}"
+            --qt-prefix "${qt_prefix}" --qt-version "${Qt6_VERSION}"
+            --platform "${ALCOR_PLATFORM}" --compiler "${CMAKE_CXX_COMPILER_ID}-${CMAKE_CXX_COMPILER_VERSION}"
+            --triplet "${VCPKG_TARGET_TRIPLET}" --extensions "$<IF:$<BOOL:${ALCOR_BUILD_EXTENSIONS}>,ON,OFF>"
+            --build-dir "${PROJECT_BINARY_DIR}"
+        VERBATIM USES_TERMINAL)
+endif()
+
 install(DIRECTORY extensions/videoframe DESTINATION examples COMPONENT SDK
     FILES_MATCHING PATTERN "*.cpp" PATTERN "*.json" PATTERN "*.ts" PATTERN "*.txt")
 
 set(CPACK_INSTALL_CMAKE_PROJECTS "${PROJECT_BINARY_DIR};${PROJECT_NAME};Runtime;/")
-set(CPACK_PACKAGE_DIRECTORY "${PROJECT_BINARY_DIR}/packages")
 set(CPACK_PACKAGE_CHECKSUM SHA256)
 set(CPACK_PACKAGE_VENDOR AlcorViewer)
-set(CPACK_PACKAGE_FILE_NAME "${PROJECT_NAME}-${PROJECT_VERSION}-${ALCOR_PLATFORM}")
 include(CPack)
