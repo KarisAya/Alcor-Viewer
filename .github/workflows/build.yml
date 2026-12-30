@@ -34,6 +34,7 @@ jobs:
           - { runner: macos-15, arch: clang_64, format: dmg }
     env:
       QT_VERSION: '6.12.1'
+      VCPKG_DOWNLOADS: ${{ github.workspace }}/build/vcpkg-downloads
       VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/build/vcpkg-cache,readwrite
 
     steps:
@@ -102,10 +103,7 @@ jobs:
         run: |
           settings="$PWD/build/sources/platforms/${{ matrix.arch }}"
           mkdir -p "$settings"
-          cp build/*/release/SOURCES.txt "$settings/"
-          for options in "$QT_ROOT"/config_{qtbase,qtimageformats,qtmultimedia,qtsvg,qttranslations,qtdeclarative,qtwayland}.opt; do
-            if [[ -f "$options" ]]; then cp "$options" "$settings/"; fi
-          done
+          cp build/*/release/SOURCES.txt "$QT_ROOT"/config_*.opt "$settings/"
           cd build/*/release/extensions/ff_toolkit/vcpkg_installed/*/tools/ffmpeg
           ./ffmpeg -hide_banner -buildconf > "$settings/ffmpeg.txt" 2>&1
           ./ffprobe -hide_banner -buildconf > "$settings/ffprobe.txt" 2>&1
@@ -134,7 +132,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
-      # Ship the header-only SDK once. Its installed CMake config is platform-specific.
+      # Ship the header-only SDK once.
       - uses: actions/upload-artifact@v7
         with:
           name: Alcor-Viewer-SDK

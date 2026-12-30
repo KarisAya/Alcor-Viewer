@@ -59,7 +59,7 @@ git clone https://github.com/Alcor-Viewer/Alcor-Viewer.git
 cd Alcor-Viewer
 ```
 
-2. 设置 `VCPKG_ROOT`。Windows 使用 Qt MinGW 时，按本机路径修改 `CMakeUserPresets.json.example` 并另存为 `CMakeUserPresets.json`，运行 `build.cmd`。
+2. 设置 `VCPKG_ROOT`。Windows 使用 Qt MinGW 时，按本机路径修改 `CMakeUserPresets.json.example` 并另存为 `CMakeUserPresets.json`。`build.cmd` 会同时生成便携包和安装包 [NSIS](docs/RELEASING.md#本地打包)。
 3. 其他平台将 `CMAKE_PREFIX_PATH` 指向 Qt 套件，使用 CMake 工作流构建项目。
 
 ```sh

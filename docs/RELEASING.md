@@ -4,7 +4,7 @@
 
 使用 CMake 3.25 及以上版本、Ninja、发布工作流指定的 Qt 6.12.1 官方套件、Git 和清单指定的 vcpkg 基线。Windows 使用 Qt 配套的 MinGW 15.1.0。`VCPKG_ROOT` 应指向包含该提交的 vcpkg Git 仓库。
 
-Windows 和 Linux 在配置时启用 `ALCOR_BUILD_INSTALLER`，CPack 会同时生成便携包和安装包。Windows 优先使用本机的 NSIS 3.03 或以上版本，找不到 `makensis` 时会下载并校验便携版 NSIS 3.13。使用仓库示例的 `windows-release` 预设时，运行 `build.cmd` 即可。Ubuntu 24.04 的 x64 和 ARM64 构建环境均需安装 `dpkg-dev`、`file` 和桌面运行库。
+Windows 和 Linux 在配置时启用 `ALCOR_BUILD_INSTALLER`，CPack 会同时生成便携包和安装包。Windows 安装包需要 NSIS 3.03 或以上版本。Ubuntu 24.04 的 x64 和 ARM64 构建环境均需安装 `dpkg-dev`、`file` 和桌面运行库。
 
 ```sh
 cmake --preset release -DALCOR_BUILD_INSTALLER=ON

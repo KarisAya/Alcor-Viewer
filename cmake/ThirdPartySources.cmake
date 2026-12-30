@@ -52,14 +52,18 @@ execute_process(COMMAND git -C "$ENV{VCPKG_ROOT}" archive --prefix=vcpkg/
 execute_process(COMMAND "$ENV{VCPKG_ROOT}/vcpkg" install --only-downloads --binarysource=clear
     "--x-manifest-root=${manifest}" "--x-install-root=${CMAKE_CURRENT_BINARY_DIR}/build/source-deps"
     COMMAND_ERROR_IS_FATAL ANY)
-set(downloads "$ENV{VCPKG_ROOT}/downloads")
 if(DEFINED ENV{VCPKG_DOWNLOADS})
     set(downloads "$ENV{VCPKG_DOWNLOADS}")
+else()
+    set(downloads "$ENV{VCPKG_ROOT}/downloads")
 endif()
-foreach(name IN ITEMS ffmpeg-ffmpeg lame cisco-openh264 xiph-opus aom videolan-x264 Multicorewareinc-x265)
-    file(GLOB archives "${downloads}/${name}-*.tar.gz")
-    if(NOT archives)
-        message(FATAL_ERROR "Missing vcpkg source archive for ${name}")
-    endif()
-    file(COPY ${archives} DESTINATION "${toolkit}/downloads")
-endforeach()
+file(COPY
+    "${downloads}/ffmpeg-ffmpeg-n9.1.tar.gz"
+    "${downloads}/lame-3.100.tar.gz"
+    "${downloads}/cisco-openh264-v2.7.0.tar.gz"
+    "${downloads}/xiph-opus-v1.6.1.tar.gz"
+    "${downloads}/aom-b141d9c45db236335351c8a4b2a14b3ade27c937.tar.gz"
+    "${downloads}/videolan-x264-b35605ace3ddf7c1a5d67a2eb553f034aef41d55.tar.gz"
+    "${downloads}/Multicorewareinc-x265-4.3.tar.gz"
+    DESTINATION "${toolkit}/downloads")
+    
