@@ -1,8 +1,11 @@
 !define ALCOR_EXE "$INSTDIR\@CMAKE_INSTALL_BINDIR@\@PROJECT_NAME@.exe"
 !define ALCOR_APP "Software\Classes\Applications\@PROJECT_NAME@.exe"
 !define ALCOR_CAPS "Software\AlcorViewer\@PROJECT_NAME@\Capabilities"
+!define ALCOR_IMAGE "Software\Classes\@ALCOR_APP_ID@.image"
+!define ALCOR_VIDEO "Software\Classes\@ALCOR_APP_ID@.video"
 
 !macro AlcorHandler key
+    WriteRegStr HKLM "${key}\Application" "ApplicationName" "@PROJECT_NAME@"
     WriteRegStr HKLM "${key}\DefaultIcon" "" '"${ALCOR_EXE}",0'
     WriteRegStr HKLM "${key}\shell\open\command" "" '"${ALCOR_EXE}" -- "%1"'
 !macroend
@@ -26,10 +29,10 @@
     SetRegView 64
     WriteRegStr HKLM "${ALCOR_APP}" "FriendlyAppName" "@PROJECT_NAME@"
     !insertmacro AlcorHandler "${ALCOR_APP}"
-    WriteRegStr HKLM "Software\Classes\AlcorViewer.image" "" "Alcor-Viewer Image"
-    WriteRegStr HKLM "Software\Classes\AlcorViewer.video" "" "Alcor-Viewer Video"
-    !insertmacro AlcorHandler "Software\Classes\AlcorViewer.image"
-    !insertmacro AlcorHandler "Software\Classes\AlcorViewer.video"
+    WriteRegStr HKLM "${ALCOR_IMAGE}" "" "@PROJECT_NAME@ Image"
+    WriteRegStr HKLM "${ALCOR_VIDEO}" "" "@PROJECT_NAME@ Video"
+    !insertmacro AlcorHandler "${ALCOR_IMAGE}"
+    !insertmacro AlcorHandler "${ALCOR_VIDEO}"
     WriteRegStr HKLM "${ALCOR_CAPS}" "ApplicationName" "@PROJECT_NAME@"
     WriteRegStr HKLM "${ALCOR_CAPS}" "ApplicationDescription" "Image viewer and video player"
     WriteRegStr HKLM "${ALCOR_CAPS}" "ApplicationIcon" '"${ALCOR_EXE}",0'
@@ -47,8 +50,8 @@
     DeleteRegKey /ifempty HKLM "Software\AlcorViewer\@PROJECT_NAME@"
     DeleteRegKey /ifempty HKLM "Software\AlcorViewer"
     DeleteRegKey HKLM "${ALCOR_APP}"
-    DeleteRegKey HKLM "Software\Classes\AlcorViewer.image"
-    DeleteRegKey HKLM "Software\Classes\AlcorViewer.video"
+    DeleteRegKey HKLM "${ALCOR_IMAGE}"
+    DeleteRegKey HKLM "${ALCOR_VIDEO}"
     SetRegView 32
     System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend
