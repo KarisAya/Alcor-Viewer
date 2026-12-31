@@ -1,4 +1,4 @@
-# Run once on the Linux x64 release runner, after vcpkg has built the toolkit.
+# Run once on the Linux x64 release runner after building the bundled extensions.
 cmake_minimum_required(VERSION 3.25)
 set(repo "${CMAKE_CURRENT_LIST_DIR}/..")
 set(stage "${CMAKE_CURRENT_BINARY_DIR}/build/sources")
@@ -38,32 +38,49 @@ set(mingw 0cb18c0ae12f2753de8dfaca26b526a613bb23d0)
 download("windows/mingw-builds-${mingw}.tar.gz" "https://codeload.github.com/niXman/mingw-builds/tar.gz/${mingw}"
     fc32908aaf47f5a09f9c9610b903abd04bd7f1fd87938b303c5a90ca5773d8b5)
 
-set(manifest "${repo}/extensions/ff_toolkit")
-set(toolkit "${stage}/toolkit")
-file(COPY "${manifest}/vcpkg.json" "${manifest}/CMakeLists.txt" DESTINATION "${toolkit}")
-file(READ "${manifest}/vcpkg.json" dependencies)
-string(JSON baseline GET "${dependencies}" builtin-baseline)
-string(JSON rebuild REMOVE "${dependencies}" builtin-baseline)
-file(WRITE "${toolkit}/rebuild/vcpkg.json" "${rebuild}\n")
-execute_process(COMMAND git -C "$ENV{VCPKG_ROOT}" archive --prefix=vcpkg/
-    -o "${toolkit}/vcpkg-${baseline}.tar.gz" "${baseline}" COMMAND_ERROR_IS_FATAL ANY)
-
-# Binary cache hits may have skipped the upstream downloads.
-execute_process(COMMAND "$ENV{VCPKG_ROOT}/vcpkg" install --only-downloads --binarysource=clear
-    "--x-manifest-root=${manifest}" "--x-install-root=${CMAKE_CURRENT_BINARY_DIR}/build/source-deps"
-    COMMAND_ERROR_IS_FATAL ANY)
 if(DEFINED ENV{VCPKG_DOWNLOADS})
     set(downloads "$ENV{VCPKG_DOWNLOADS}")
 else()
     set(downloads "$ENV{VCPKG_ROOT}/downloads")
 endif()
-file(COPY
-    "${downloads}/ffmpeg-ffmpeg-n9.1.tar.gz"
-    "${downloads}/lame-3.100.tar.gz"
-    "${downloads}/cisco-openh264-v2.7.0.tar.gz"
-    "${downloads}/xiph-opus-v1.6.1.tar.gz"
-    "${downloads}/aom-b141d9c45db236335351c8a4b2a14b3ade27c937.tar.gz"
-    "${downloads}/videolan-x264-b35605ace3ddf7c1a5d67a2eb553f034aef41d55.tar.gz"
-    "${downloads}/Multicorewareinc-x265-4.3.tar.gz"
-    DESTINATION "${toolkit}/downloads")
-    
+
+function(collect_extension_sources plugin folder)
+    set(manifest "${repo}/extensions/${plugin}")
+    set(dest "${stage}/${folder}")
+    file(MAKE_DIRECTORY "${dest}/rebuild" "${dest}/downloads")
+    file(COPY "${manifest}/vcpkg.json" "${manifest}/CMakeLists.txt" DESTINATION "${dest}")
+    file(READ "${manifest}/vcpkg.json" dependencies)
+    string(JSON baseline GET "${dependencies}" builtin-baseline)
+    string(JSON rebuild REMOVE "${dependencies}" builtin-baseline)
+    file(WRITE "${dest}/rebuild/vcpkg.json" "${rebuild}\n")
+    list(APPEND baselines "${baseline}")
+    set(baselines "${baselines}" PARENT_SCOPE)
+
+    # A binary cache hit may have skipped the source download. Let each port
+    # verify its upstream archive, even when both plugins use the same baseline.
+    execute_process(COMMAND "$ENV{VCPKG_ROOT}/vcpkg" install --only-downloads --binarysource=clear
+        "--x-manifest-root=${manifest}" "--x-install-root=${CMAKE_CURRENT_BINARY_DIR}/build/source-deps/${plugin}"
+        COMMAND_ERROR_IS_FATAL ANY)
+    foreach(archive IN LISTS ARGN)
+        file(COPY_FILE "${downloads}/${archive}" "${dest}/downloads/${archive}" ONLY_IF_DIFFERENT)
+    endforeach()
+endfunction()
+
+set(baselines)
+collect_extension_sources(ff_toolkit toolkit
+    ffmpeg-ffmpeg-n9.1.tar.gz
+    lame-3.100.tar.gz
+    cisco-openh264-v2.7.0.tar.gz
+    xiph-opus-v1.6.1.tar.gz
+    aom-b141d9c45db236335351c8a4b2a14b3ade27c937.tar.gz
+    videolan-x264-b35605ace3ddf7c1a5d67a2eb553f034aef41d55.tar.gz
+    Multicorewareinc-x265-4.3.tar.gz)
+collect_extension_sources(zxing_qrcode zxing_qrcode zxing-cpp-zxing-cpp-v3.2.2.tar.gz)
+
+# Share the complete port recipes, patches and build helpers across manifests.
+file(MAKE_DIRECTORY "${stage}/vcpkg")
+list(REMOVE_DUPLICATES baselines)
+foreach(baseline IN LISTS baselines)
+    execute_process(COMMAND git -C "$ENV{VCPKG_ROOT}" archive --prefix=vcpkg/
+        -o "${stage}/vcpkg/vcpkg-${baseline}.tar.gz" "${baseline}" COMMAND_ERROR_IS_FATAL ANY)
+endforeach()

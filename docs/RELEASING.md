@@ -20,7 +20,7 @@ cpack --preset release
 
 Linux x64 任务运行 `cmake -P cmake/ThirdPartySources.cmake` 收集共用源码、vcpkg 补丁及构建脚本。各平台提供 Qt 配置和 FFmpeg 构建参数，发布任务将它们合并到源码包的 `platforms/` 目录。手动运行工作流时，留空 `release_run_id` 仅构建应用和 SDK，填写成功的标签构建 ID 可复用该次构建的产物创建草稿。
 
-请在每个版本的应用下载页保留同版本源码包的免费下载入口。升级依赖时同步更新[源码清单](../cmake/ThirdPartySources.cmake)、[第三方组件说明](THIRD_PARTY.md)、许可文件和[重建步骤](REBUILD.md)。
+发布前确认同版本 `ThirdParty-Sources.zip` 可免费下载，并保留源码包中的 `README.md`、`LICENSE`、上游源码归档、vcpkg 端口快照和平台构建参数。应用包应保留 `LICENSE`、`THIRD_PARTY.md`、`SOURCES.txt` 和 `licenses/`。升级依赖时同步更新[源码清单](../cmake/ThirdPartySources.cmake)、[第三方组件说明](THIRD_PARTY.md)和[重建步骤](REBUILD.md)。
 
 ## 声明的来源
 

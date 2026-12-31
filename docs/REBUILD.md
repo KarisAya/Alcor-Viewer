@@ -65,12 +65,11 @@ source archives for FFmpeg, LAME, OpenH264, Opus, libaom, x264 and x265.
 The `ffmpeg.txt` and `ffprobe.txt` files in your platform folder record the
 build flags reported by the two executables.
 
-Unpack `toolkit/vcpkg-*.tar.gz`. The snapshot is the `builtin-baseline` in
-`toolkit/vcpkg.json`. Each `ports/<name>/portfile.cmake` specifies the edits,
-patches, order, platform conditions and build commands, including the FFmpeg
-fixes for configuration, platform headers, naming, dependencies, bin2c and
-compiler checks. Apply them through vcpkg exactly once. The viewer adds no
-further source edits. `toolkit/CMakeLists.txt` shows the install and copy steps.
+Read `toolkit/vcpkg.json` to find the `builtin-baseline`, then unpack the
+matching `vcpkg/vcpkg-<baseline>.tar.gz` archive into `toolkit/`. The snapshot
+contains the port recipes and build scripts used by the release. The viewer
+adds no further source edits. `toolkit/CMakeLists.txt` shows the install and
+copy steps.
 
 Use a short path without spaces. From `toolkit/`, bootstrap the unpacked
 snapshot. Use `bootstrap-vcpkg.bat` and `vcpkg.exe` on Windows. Install the
@@ -89,8 +88,19 @@ export VCPKG_DOWNLOADS="$PWD/downloads"
     --triplet="$TRIPLET" --host-triplet="$TRIPLET" --x-install-root="$PWD/installed"
 ```
 
-Find `ffmpeg` and `ffprobe` under `installed/<triplet>/tools/ffmpeg/`. Check
-`-L` and `-buildconf` and copy both to the plugin's `ff_toolkit/tools/`.
+Find `ffmpeg` and `ffprobe` under `installed/<triplet>/tools/ffmpeg/`.
+Check `-L` and `-buildconf` and copy both executables to the plugin's
+`ff_toolkit/tools/`.
+
+## QR code recognition
+
+`zxing_qrcode/downloads/zxing-cpp-zxing-cpp-v3.2.2.tar.gz` is the original
+ZXing-C++ archive, including its `LICENSE` and source notices. The binary
+package's generated declaration is `licenses/zxing_qrcode/nu-book-zxing-cpp.txt`.
+Extract the same vcpkg snapshot into `zxing_qrcode/`, then use the
+`zxing_qrcode/rebuild/vcpkg.json` manifest to rebuild the static
+`ZXing::ZXing` library. The port applies no source patches. Keep the generated
+license file with any redistributed copy.
 
 ## Windows MinGW runtime
 

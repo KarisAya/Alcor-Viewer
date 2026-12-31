@@ -7,12 +7,14 @@ Bundled extensions / 内置插件 = @ALCOR_BUILD_EXTENSIONS@
     ThirdParty-Sources.zip
 
 请在本版本的发布页免费下载上述源码包。各平台共用一份源码，重建步骤见包内的
-README.md。各组件的许可声明见应用所附的 THIRD_PARTY.md 和 licenses/。
+README.md。内置插件使用的 FFmpeg 工具和 ZXing-C++ 源码分别在 toolkit/ 和
+zxing_qrcode/。各组件的许可声明见应用所附的 THIRD_PARTY.md 和 licenses/。
 
 Download the archive above free of charge from the same release page as this
 application. Its README.md describes how to rebuild Qt, the playback FFmpeg
-libraries and the standalone FFmpeg tools for each platform. MPL-covered files
-are in qt/ (including qtbase/src/3rdparty/libpsl/) and playback/.
+libraries, standalone FFmpeg tools (toolkit/) and ZXing-C++ (zxing_qrcode/).
+MPL-covered files are in qt/ (including qtbase/src/3rdparty/libpsl/) and
+playback/.
 
 Qt is used under LGPLv3 and the playback FFmpeg libraries under LGPLv2.1 or
 later. You may replace these shared libraries with interface-compatible

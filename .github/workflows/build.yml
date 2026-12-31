@@ -198,7 +198,7 @@ jobs:
         if: hashFiles('sources/README.md') != ''
         working-directory: sources
         run: |
-          zip -0qr -MM ../assets/ThirdParty-Sources.zip README.md LICENSE qt playback toolkit windows \
+          zip -0qr -MM ../assets/ThirdParty-Sources.zip README.md LICENSE qt playback toolkit windows vcpkg zxing_qrcode \
             platforms/{win64_mingw,linux_gcc_64,linux_gcc_arm64,clang_64}
       - name: Create draft release with archives, installers, sources and SDK
         shell: bash

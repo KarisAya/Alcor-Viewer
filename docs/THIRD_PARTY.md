@@ -2,7 +2,7 @@
 
 Alcor-Viewer 自有代码、插件 SDK 和示例采用 Apache License 2.0。第三方组件各自适用下列许可。Windows 和 Linux 的声明目录为 `share/Alcor-Viewer/`，macOS 为 `Alcor-Viewer.app/Contents/Resources/`。下文路径均相对于声明目录。
 
-**获取源码**　请在本版本的发布页下载 `ThirdParty-Sources.zip`。
+**获取源码**　请在本版本发布页免费下载 `ThirdParty-Sources.zip`。同一标签的项目源码包含插件和 SDK。
 重建步骤见包内的 `README.md`，各平台的构建参数见 `platforms/`。
 随应用提供的 `SOURCES.txt` 列出实际 Qt 版本、编译器、vcpkg 目标和插件开关。
 以下版本对应采用官方 Qt 6.12.1 套件的发布配置，可选组件随平台和插件开关变化。
@@ -44,7 +44,9 @@ Portions of this software are copyright © 2026 The FreeType Project (www.freety
 
 **OCR** 通过 C 接口使用 [PaddleOCR-ncnn-CPP v0.2.0](https://github.com/KarisAya/PaddleOCR-ncnn-CPP/releases/tag/v0.2.0)。封装采用 MIT。ncnn、OpenCV、Clipper2、zlib 以及 macOS 版随附的 libomp 声明位于 `licenses/ppocr/`。PaddlePaddle 的 PP-OCRv6 Medium 模型及字典采用 Apache-2.0，详见 `licenses/ppocr/ppocr-models-apache-2.0.txt` 和插件 `models/README.md`。
 
-**二维码识别** 静态链接 [ZXing-C++ 3.2.2](https://github.com/zxing-cpp/zxing-cpp/releases/tag/v3.2.2)。ZXing-C++ 采用 Apache-2.0，随附的 libzueci 和 UTF-8 解码代码另含 BSD-3-Clause 和 Hoehrmann 许可声明，详见 `licenses/zxing_qrcode/nu-book-zxing-cpp.txt`。
+**二维码识别** 静态链接 [ZXing-C++ 3.2.2](https://github.com/zxing-cpp/zxing-cpp/tree/v3.2.2)，采用 Apache-2.0、BSD-3-Clause 和 Hoehrmann UTF-8 解码器许可。`licenses/zxing_qrcode/nu-book-zxing-cpp.txt` 是 vcpkg 根据上游 `LICENSE` 和相关源文件生成的完整声明。原始源码在 `zxing_qrcode/downloads/`。
+
+源码包中的 `toolkit/` 和 `zxing_qrcode/` 保留插件的 CMake 文件、依赖清单和上游源码归档。对应的 vcpkg 端口快照统一放在 `vcpkg/vcpkg-*.tar.gz` 中。
 
 ## 平台运行库
 
