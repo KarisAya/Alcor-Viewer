@@ -4,7 +4,7 @@ Alcor-Viewer 是一款基于 Qt 6 Widgets 的桌面图片、动图和视频查�
 
 ## 下载与启动
 
-在 [Releases](./releases) 选择与系统和处理器匹配的安装包或便携包。下表列出文件名的结尾。`Alcor-Viewer-SDK` 供插件开发者使用。
+在 [Releases](https://github.com/KarisAya/Alcor-Viewer/releases) 选择与系统和处理器匹配的安装包或便携包。下表列出文件名的结尾。`Alcor-Viewer-SDK` 供插件开发者使用。
 
 | 平台               | 安装包                     | 便携包                |
 | ------------------ | -------------------------- | --------------------- |
