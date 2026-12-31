@@ -1,6 +1,6 @@
 @echo off
 setlocal
-set "version=v0.1.0"
+set "version=v0.1.1"
 
 cd /d "%~dp0" || exit /b
 git tag -a "%version%" -m "Release %version%" || exit /b

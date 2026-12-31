@@ -5,7 +5,7 @@ if(CMAKE_HOST_WIN32)
     set(VCPKG_TARGET_TRIPLET x64-mingw-static-release CACHE STRING "vcpkg target triplet")
     set(VCPKG_HOST_TRIPLET "${VCPKG_TARGET_TRIPLET}" CACHE STRING "vcpkg host triplet")
 endif()
-project(Alcor-Viewer VERSION 0.1.0 LANGUAGES CXX)
+project(Alcor-Viewer VERSION 0.1.1 LANGUAGES CXX)
 
 set(ALCOR_APP_ID org.alcorviewer.viewer)
 set(CMAKE_CXX_EXTENSIONS OFF)
