@@ -1,0 +1,10 @@
+{
+  "id": "org.alcorviewer.zxing_qrcode",
+  "name": {
+    "en": "QR Code Recognition",
+    "zh_CN": "二维码识别",
+    "zh_TW": "QR 碼辨識",
+    "ja": "QR コードの読み取り"
+  },
+  "version": "0.1.0"
+}

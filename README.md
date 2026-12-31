@@ -36,6 +36,10 @@ sudo apt install libopengl0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxkbc
 
 ![在 WebP 图片上选中两行识别出的手写文字](docs/images/PPOCR功能演示.png)
 
+## 识别图片中的二维码
+
+将鼠标移到静态图片中已识别的二维码上，指针会变成手形。双击二维码后，默认浏览器会打开有效的 `http://` 或 `https://` 网页链接，其他内容会原样复制到剪贴板。
+
 ## FFmpeg 工具箱
 
 ![视频右键菜单中的复制当前帧和 FFmpeg 工具子菜单](docs/images/FFmpeg%20工具箱菜单栏.png)

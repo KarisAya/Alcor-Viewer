@@ -44,6 +44,8 @@ Portions of this software are copyright © 2026 The FreeType Project (www.freety
 
 **OCR** 通过 C 接口使用 [PaddleOCR-ncnn-CPP v0.2.0](https://github.com/KarisAya/PaddleOCR-ncnn-CPP/releases/tag/v0.2.0)。封装采用 MIT。ncnn、OpenCV、Clipper2、zlib 以及 macOS 版随附的 libomp 声明位于 `licenses/ppocr/`。PaddlePaddle 的 PP-OCRv6 Medium 模型及字典采用 Apache-2.0，详见 `licenses/ppocr/ppocr-models-apache-2.0.txt` 和插件 `models/README.md`。
 
+**二维码识别** 静态链接 [ZXing-C++ 3.2.2](https://github.com/zxing-cpp/zxing-cpp/releases/tag/v3.2.2)。ZXing-C++ 采用 Apache-2.0，随附的 libzueci 和 UTF-8 解码代码另含 BSD-3-Clause 和 Hoehrmann 许可声明，详见 `licenses/zxing_qrcode/nu-book-zxing-cpp.txt`。
+
 ## 平台运行库
 
 **Windows** 的 MinGW-w64 构建随附 libgcc、libstdc++ 和 winpthreads。GCC 15.1 运行库涉及 GPLv3 和 GCC Runtime Library Exception 3.1。`licenses/windows/` 收录了 `GCC-exception-3.1.txt`、MinGW-w64 运行时、winpthreads，以及软件渲染库 `opengl32sw.dll` 所用 Mesa llvmpipe 和 LLVM 的声明。GCC 源码和构建脚本位于源码包 `windows/`。
